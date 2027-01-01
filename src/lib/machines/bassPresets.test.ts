@@ -31,6 +31,23 @@ describe('Bass sounds', () => {
 		expect(new Set(rolls.map((v) => v.wave)).size).toBe(2);
 		expect(new Set(rolls.map(bassSoundKey)).size).toBe(300);
 	});
+
+	it('about one roll in four moves (item 105): each of the three, a saw, long enough to hear it', () => {
+		const r = seededRandom(11);
+		const rolls = Array.from({ length: 400 }, () => randomBassSound(r)), moving = rolls.filter((v) => v.move && v.move !== 'off');
+		expect(moving.length).toBeGreaterThan(60);
+		expect(moving.length).toBeLessThan(140);
+		expect([...new Set(moving.map((v) => v.move))].sort()).toEqual(['churn', 'growl', 'wobble']);
+		for (const v of moving) expect([v.wave, v.decayMs >= 450, v.moveDepth! >= 0.6]).toEqual(['saw', true, true]);
+	});
+
+	it('a sound\'s key: what moves counts, and how; while nothing does, it\'s the key it always had', () => {
+		const v = bassSoundOf(BASS_SOUNDS[0].sound), { move, moveSpeed, moveDepth, ...before } = v;
+		expect(move).toBe('off');
+		expect(bassSoundKey({ ...v, moveSpeed: '1/8', moveDepth: 0.2 })).toBe(bassSoundKey(before as typeof v));
+		const churn = { ...v, move: 'churn' as const };
+		expect(new Set([v, churn, { ...churn, moveSpeed: '1/8' as const }, { ...churn, moveDepth: 0.2 }].map(bassSoundKey)).size).toBe(4);
+	});
 });
 
 describe('Bass patterns', () => {

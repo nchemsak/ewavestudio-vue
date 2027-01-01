@@ -618,13 +618,14 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
     --pv-foot-h: 134px; // ...and the Just A key under them
     --pv-deck-w: 600px; // what the deck's controls need
     --pv-edge: 12px;
-    // A pedal's width: three across and the deck under them fit with the edge round them
+    // A pedal's width: four across (Pump's, the fourth, with one knob, narrower: item 105) and the
+    // deck under them fit with the edge round them
     --pv-pedal: min(240px,
-        (100cqw - 2 * var(--pv-gap) - 2 * var(--pv-edge)) / 3,
+        (100cqw - 3 * var(--pv-gap) - 2 * var(--pv-edge)) / 3.7,
         (100cqh - var(--pv-deck-h) - var(--pv-foot-h) - 2 * var(--pv-gap) - 2 * var(--pv-edge)) * 118 / 183);
     container-type: size;
     display: grid;
-    grid-template-columns: repeat(3, auto) !important;
+    grid-template-columns: repeat(4, auto) !important;
     grid-template-rows: auto auto auto;
     align-items: stretch !important;
     justify-content: center !important;
@@ -680,11 +681,15 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
 .pv-page.pv-fx > :nth-child(-n + 3) {
     width: var(--pv-pedal);
 }
-// The deck as wide as the three, or as its controls need on a small page (the group then as wide
+.pv-page.pv-fx > :nth-child(4) {
+    width: calc(var(--pv-pedal) * .7);
+    justify-self: end;
+}
+// The deck as wide as the four, or as its controls need on a small page (the group then as wide
 // as the deck, the pedals at its ends and in its middle), never past the edge
-.pv-page.pv-fx > :nth-child(n + 4) {
+.pv-page.pv-fx > :nth-child(n + 5) {
     grid-column: 1 / -1;
-    width: min(100cqw - 2 * var(--pv-edge), max(var(--pv-deck-w), 3 * var(--pv-pedal) + 2 * var(--pv-gap)));
+    width: min(100cqw - 2 * var(--pv-edge), max(var(--pv-deck-w), 3.7 * var(--pv-pedal) + 3 * var(--pv-gap)));
 }
 .pv-page.pv-fx > :first-child {
     justify-self: start;
@@ -693,20 +698,41 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
     justify-self: center;
 }
 .pv-page.pv-fx > :nth-child(3) {
-    justify-self: end;
+    justify-self: center;
 }
-.pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) {
+.pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal) {
     width: 100%;
     height: auto !important;
     aspect-ratio: 118 / 183;
 }
-// The three one height, the tallest's (the reverb's knobs can need a few px more than its shape
+// The four one height, the tallest's (the reverb's knobs can need a few px more than its shape
 // on a small page): each fills its cell in the row
-.pv-page.pv-fx > :nth-child(-n + 3) .knob-stack {
+.pv-page.pv-fx > :nth-child(-n + 4) .knob-stack {
     height: 100%;
 }
-.pv-page.pv-fx > :nth-child(-n + 3) :is(.delay-pedal, .drive-pedal, .reverb-pedal) {
+.pv-page.pv-fx > :nth-child(-n + 4) :is(.delay-pedal, .drive-pedal, .reverb-pedal, .pump-pedal) {
     height: 100% !important;
+}
+// Never lower than their knobs and treadle need (four across, they're narrower than their shape's height asks)
+.pv-page.pv-fx > :nth-child(-n + 4) {
+    min-height: var(--pv-low, 268px);
+}
+// Pump's (item 105): its window over the ON / OFF over its treadle, and what it does in words, where there's room
+.pv-page.pv-fx .pump-pedal {
+    aspect-ratio: auto;
+}
+.pv-page.pv-fx.pedalboard .pump-pedal .panel-seam {
+    bottom: calc(var(--pv-tread, 72px) + 30px) !important;
+    height: 34px;
+}
+.pv-page.pv-fx.pedalboard .pump-pedal .panel-top {
+    padding-bottom: calc(var(--pv-tread, 72px) + 68px) !important;
+}
+.pv-page.pv-fx .pump-says {
+    font-size: var(--fs-1);
+}
+@media (max-height: 800px), (max-width: 700px) {
+    .pv-page.pv-fx .pump-says { display: none; }
 }
 .pv-page.pv-fx .knob-wrapper {
     width: var(--pv-knob) !important;
@@ -715,7 +741,7 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
     font-size: var(--fs-1) !important;
     width: auto !important;
 }
-.pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .footswitch {
+.pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal) .footswitch {
     height: 72px !important;
 }
 // Room over the treadle for its ON / OFF (item 71), clear of the lower knobs' names: the
@@ -732,8 +758,10 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
 @media (max-height: 660px), (max-width: 640px) {
     .pv-page.pv-fx {
         --pv-knob: 52px;
+        --pv-tread: 50px;
+        --pv-low: 232px;
     }
-    .pv-page.pv-fx.pedalboard :is(.delay-pedal, .drive-pedal, .reverb-pedal) .footswitch {
+    .pv-page.pv-fx.pedalboard :is(.delay-pedal, .drive-pedal, .reverb-pedal, .pump-pedal) .footswitch {
         height: 50px !important;
     }
     .pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal) .panel-top {
@@ -743,8 +771,10 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
 @media (max-height: 640px) {
     .pv-page.pv-fx {
         --pv-knob: 44px;
+        --pv-tread: 42px;
+        --pv-low: 204px;
     }
-    .pv-page.pv-fx.pedalboard :is(.delay-pedal, .drive-pedal, .reverb-pedal) .footswitch {
+    .pv-page.pv-fx.pedalboard :is(.delay-pedal, .drive-pedal, .reverb-pedal, .pump-pedal) .footswitch {
         height: 42px !important;
     }
     .pv-page.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal) .panel-top {
@@ -804,136 +834,136 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
 // the window with the reels (or the record) larger, then AGE, WOBBLE, TAPE | VINYL and PHONE
 // spread evenly along the rest; its light in its top right corner. (The `.pedalboard` in each
 // selector outranks the Full view's deck rules, scoped in DrumSequencer.vue.)
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck {
     height: var(--pv-deck-h);
     border-radius: 10px;
 }
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-bottom {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck .panel-bottom {
     gap: var(--sp-3);
     padding: var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-5);
     border-radius: 10px 0 0 10px;
 }
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .effect-label {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck .effect-label {
     font-size: var(--fs-4);
 }
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .footswitch {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck .footswitch {
     width: 96px;
     height: 52px;
     border-radius: 8px;
 }
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .footswitch::after {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck .footswitch::after {
     bottom: -11px;
 }
 // (on a lower deck, beside the Just A key: a lower treadle, so the name fits under it)
 @media (max-height: 760px), (max-width: 640px), (orientation: portrait) and (max-height: 1159.98px) {
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-bottom {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .panel-bottom {
         gap: var(--sp-2);
         padding-block: var(--sp-2);
     }
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .footswitch {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .footswitch {
         height: 44px;
     }
 }
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-seam {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck .panel-seam {
     padding: 0 var(--sp-5);
 }
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .tape-window {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck .deck-window {
     width: 168px;
     height: 72px;
     padding: 0 16px;
     border-radius: 10px;
 }
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .reel {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck .reel {
     width: 44px;
     height: 44px;
     background:
         radial-gradient(circle, #2d2b2f 0 6px, transparent 6.5px),
         conic-gradient(#d9d4c8 0 40deg, #6c655a 40deg 120deg, #d9d4c8 120deg 160deg, #6c655a 160deg 240deg, #d9d4c8 240deg 280deg, #6c655a 280deg 360deg);
 }
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .tape-run {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck .tape-run {
     margin-top: 38px;
     height: 3px;
 }
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .record {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck .record {
     width: 56px;
     height: 56px;
     background:
         radial-gradient(circle, #e9c46a 0 8px, transparent 8.5px),
         conic-gradient(#0f0e10 0 70deg, #3a373d 90deg, #0f0e10 110deg 250deg, #3a373d 270deg, #0f0e10 290deg);
 }
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .arm {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck .arm {
     right: 28px;
     top: 14px;
     width: 46px;
     height: 3px;
 }
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-top {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck .panel-top {
     grid-template-columns: repeat(4, auto);
     justify-content: space-evenly;
     column-gap: var(--sp-4);
     padding: 0 var(--sp-5) 0 0;
 }
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .check-led {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck .check-led {
     top: 10px;
     right: 12px;
     width: 11px;
     height: 11px;
 }
-.pv-page.pv-fx.pedalboard .tape-pedal.is-deck .knob-cell {
+.pv-page.pv-fx.pedalboard .deck-pedal.is-deck .knob-cell {
     padding-bottom: 18px;
 }
 // A narrower deck (a small tablet: 960 × 600, or 600 × 960 upright) closes up: a smaller
 // treadle and window, the controls closer; then smaller knobs (the deck is a container, its
 // width: TapeEffect.vue)
 @container (max-width: 660px) {
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-bottom {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .panel-bottom {
         padding: var(--sp-3);
     }
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .footswitch {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .footswitch {
         width: 84px;
         height: 48px;
     }
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-seam {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .panel-seam {
         padding: 0 var(--sp-3);
     }
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .tape-window {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .deck-window {
         width: 140px;
         height: 64px;
         padding: 0 12px;
     }
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .reel {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .reel {
         width: 40px;
         height: 40px;
     }
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .tape-run {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .tape-run {
         margin-top: 34px;
     }
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-top {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .panel-top {
         column-gap: 10px;
         padding-right: 14px;
     }
 }
 @container (max-width: 540px) {
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .panel-top {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .panel-top {
         --pv-knob: 52px;
         column-gap: 8px;
         padding-right: 12px;
     }
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .footswitch {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .footswitch {
         width: 72px;
     }
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .tape-window {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .deck-window {
         width: 116px;
         padding: 0 8px;
     }
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .reel {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .reel {
         width: 34px;
         height: 34px;
     }
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .tape-run {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .tape-run {
         margin-top: 31px;
     }
-    .pv-page.pv-fx.pedalboard .tape-pedal.is-deck .record {
+    .pv-page.pv-fx.pedalboard .deck-pedal.is-deck .record {
         width: 48px;
         height: 48px;
     }
@@ -1026,8 +1056,8 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
 //    stairs on its card, and how much of it goes into the pedals is on the FX page ──
 .pv-page.pv-bass {
     --pv-knob: 60px;
-    grid-template-columns: minmax(96px, .35fr) minmax(0, 1fr) !important;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(180px, .5fr) minmax(0, 1fr) !important;
+    grid-template-rows: minmax(210px, 1fr) auto;
     grid-template-areas: "osc big" "knobs knobs" !important;
 }
 .pv-page.pv-bass :is(.bs-kcap, .bs-kval, .knob-label) {
@@ -1039,13 +1069,28 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
 .pv-page.pv-bass .bass-sound :is(.bs-kcap, .bs-kval, .bs-read) {
     line-height: normal;
 }
-// Its wave keys a key's height, the Sub knob under them, the three in the middle of their column
+// Its five sounds two across, Sub the sixth (item 105), none lower than a finger
 .pv-page.pv-bass .bs-tiles {
-    grid-template-rows: repeat(2, minmax(var(--row), 112px)) auto !important;
+    grid-auto-rows: minmax(var(--row), 130px) !important;
     align-content: center;
+    gap: var(--sp-2) !important;
 }
-.pv-page.pv-bass .bs-subtile {
-    padding: var(--sp-2) 0;
+.pv-page.pv-bass .bass-sound .bs-tile > svg {
+    width: 52px;
+    height: 26px;
+}
+// Move's stepper at a finger's size
+.pv-page.pv-bass .bm {
+    --bm-arr: 44px;
+    --bm-h: 44px;
+    --bm-win: 84px;
+}
+.pv-page.pv-bass .bm-row {
+    grid-template-columns: auto auto;
+    column-gap: var(--sp-4);
+}
+.pv-page.pv-bass :is(.bm-cap, .bm-win, .bm-item, .bm-arr) {
+    font-size: var(--fs-2);
 }
 @media (min-height: 760px) {
     .pv-page.pv-bass { --pv-knob: 72px; }
@@ -1083,6 +1128,26 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
     grid-template-columns: repeat(3, auto);
     gap: var(--sp-4);
 }
+// Upright: Filter beside Note, Move under them; a small tablet sideways: the three in a row
+@media (orientation: portrait), (max-width: 1100px) {
+    .pv-page.pv-bass .bass-sound.compact .bs-knobcard {
+        gap: var(--sp-2) !important;
+    }
+    .pv-page.pv-bass .bs-kgroup {
+        padding: var(--sp-2);
+    }
+    .pv-page.pv-bass .bm {
+        --bm-arr: 40px;
+        --bm-win: 72px;
+    }
+    .pv-page.pv-bass .bm-row {
+        column-gap: var(--sp-2);
+    }
+}
+@media (orientation: portrait) and (max-width: 740px) {
+    .pv-page.pv-bass { --pv-knob: 56px; }
+    .pv-page.pv-bass .bs-kgrid { gap: var(--sp-2); }
+}
 // A small tablet sideways (under 700 px tall): the knobs 52 px and closer, so the groups
 // stay in one row and the wave keys keep their room
 @media (max-height: 700px) and (orientation: landscape) {
@@ -1091,9 +1156,6 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
     }
     .pv-page.pv-bass .bs-kgrid {
         gap: var(--sp-3);
-    }
-    .pv-page.pv-bass .bs-tiles {
-        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto !important;
     }
 }
 

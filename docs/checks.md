@@ -155,7 +155,9 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
     A line of the app's letters must be 11 px tall at 10 px, as in Chromium (item 85: docs/conventions.md,
     "The type"). A press counts once it goes down: WebKit sends no click for one on a lit pad, whose light, under
     the pointer, goes as it's let go; asked for the click, the check pressed it twice, off and on again (item 100).
-    `--shots=<folder>` keeps a screenshot of each. Run it alone: two at once on one computer are too slow for its waits. It has no touch screen, so phone mode isn't
+    `--shots=<folder>` keeps a screenshot of each. Run it alone: two at once on one computer are too slow for its waits (and one stopped half way
+    leaves its browser going for a while). Even alone it misses a step now and then, as it does on a build that passed before ("the backs didn't turn to their fronts", in PR 228):
+    run it again, and look into what fails twice. It has no touch screen, so phone mode isn't
     seen. Run it after a change to a template's markup or to what runs as the app starts, and
     for anything an iPhone or iPad does differently. Its output names the error, which a real
     device hides. On a device, Chrome's `chrome://inspect` (Start logging, then open the app in
@@ -227,6 +229,9 @@ Item 98's guitar helper is a chunk of its own (18 kB); its keys and settings bro
 are: 794.5 kB.
 Item 103's Flat theme is CSS (the app's stylesheet went from 373 to 436 kB, 69.6 to 76.4 kB gzipped, the rules
 `build-plugins/flatTheme.js` writes): the main chunk is 790.2 kB.
+Item 105 passed it (806.6 kB) and split off **the pedals** (`components/modules/pedals.ts`, the five of them, 21 kB and
+33 kB of CSS): always mounted, so fetched at start, beside the app, in one request. 24 pictures of them, eight sizes in three
+themes, are the same as before but for the scope's line (which moves). The main chunk is 787.6 kB.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

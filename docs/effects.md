@@ -1,7 +1,7 @@
 # The pedals
 
 The delay, overdrive, reverb and lo-fi pedals: their switches (CRUSH, PING PONG, REV, PHONE),
-the lo-fi pedal in full, and the delay's time; Chop, the fifth pedal, in the rail (item 65);
+the lo-fi pedal in full, and the delay's time; Pump, which dips on the kick (item 105); Chop, a pedal in the rail (item 65);
 the ambient sounds, in the rail too (item 82); and a pattern's own pedals and mix (item 73). Moved here from CLAUDE.md word for word (PR 164,
 the plan's item 47; only a note's pointer to text now in another file was changed). Read it
 before changing a pedal, and update it in the same PR. CLAUDE.md ("These notes, and docs/")
@@ -109,7 +109,7 @@ until then, as in most of these notes.
   delay; "Worn" was the other idea): its name on the panel, its title, its switch ("Lo-fi pedal")
   and MIDI learn's names ("Lo-fi age", "Lo-fi wobble"). The code, the CSS and the saved
   `fx.tape` keep "tape", and TAPE | VINYL is still its mode switch.
-- The fourth pedal, last in the chain (`src/audio/tape.ts`, both engines; `TapeEffect.vue`):
+- The last pedal in the chain (`src/audio/tape.ts`, both engines; `TapeEffect.vue`):
   the synth with its drive, the echoes, the reverb and the noise layer all go through it.
   Saved as `fx.tape` { enabled, age, wobble, mode } (off, 0.4, 0.3, `'tape'`; a project saved
   before it gets it off at those values; knobs kept within 0–1, an unknown mode is tape). A
@@ -248,8 +248,36 @@ until then, as in most of these notes.
 - `DelayEffect.vue` only shows the division and time; turning its knob emits both. It never
   sets the time or tone by itself, so loading a project doesn't change them.
 
+## Pump
+- **Pump** (item 105, the maintainer's note 14 after PR 224: "everything dips on the kick"): the fifth pedal
+  (`PumpEffect.vue`, `src/audio/pump.ts`). **Everything but the drums** dips on each kick and comes back before the next: the Synth and
+  its noise, Bass, Drift, and what comes back from the delay and the reverb. On or off, and **Amount**, how far down
+  (`pump.amount`, MIDI-learnable).
+- **Planned from the kick, not heard from it**: the kick is Drums' **first row** (`pumpHits()`), as for Drift's Duck. So it's on
+  time, and the same live and exported. Chance and Every count, a swung kick's dip is late with it, and the chain's bars each
+  have their own kicks. **A kick that's muted still pumps** (a "ghost kick"); **a pattern with none doesn't**, and the deck says
+  "No kick here: Drums' first row". Down in 4 ms, back within nine tenths of a beat, or just before a nearer kick.
+- **The shape is Steady** (`pumpRise()`, x to the 1.6): picked by ear of three on a listening page (`scripts/audition-bass-105/`);
+  Late rushed back at the end, Snappy was back halfway.
+- **One moving source feeds every gain it dips** (`createPump()`), so the parts move together and an export's stems still add up
+  to the mix. It starts the first time it's needed, so a song without Pump has none of it.
+- **Where** (look A of two mockups; B was a switch on the rail's mixer): a low deck under the lo-fi's in the Pedals part, blue
+  (`--pedal-pump`), as wide, with a picture of a bar of it and what it does in words. In the Simple view it's the fourth pedal
+  across, narrower, lo-fi's deck still under them; on a phone the fourth of five. The two decks share `deckPedal.css`.
+- **Saved** as `fx.pump` { enabled, amount }, only once it's been used, so a project from before has it off at 60 %. **A pattern
+  can have its own** (below). It's the song's, not a sound's: picking a Synth sound, or the sound die, leaves it.
+- **Pump and Drift's Duck** (docs/drift.md, Pulse): Duck is the same dip on Drift alone. Both can be on by hand, and then Drift
+  dips twice. Roll a song never does that: where a song pumps, Drift's Pulse isn't Duck (`songPulse()`, `rollStyledSong`).
+- **Pump and Chop** (the maintainer: "Does pump also overlap some of the usage that the CHOP CUT patterns … Or will they work well
+  together?"). They don't do the same: Chop cuts on a grid, every 16th or 8th or a trance pattern, hard on and off, the whole
+  mix with its drums; Pump follows the kick, once for each, smoothly, and leaves the drums alone. They work
+  together (Chop comes first, then the pedals), so 1/16, 1/8 and Trance stay.
+- **Roll a song** sets it in every song: on in three kinds (docs/patterns.md, "Styles"), off in the others.
+- Tests: `pump.test.ts` (the dip and its way back, kicks close together, swing, Every, no kick), `ownSoundState.test.ts`; in the
+  browser "item 105: Pump…" (the deck, a pattern's own, undone; the export's dips, its drums and stems; live).
+
 ## Chop
-- **Chop** (the plan's item 65, the maintainer's 6 after PR 175): a fifth pedal that cuts the
+- **Chop** (the plan's item 65, the maintainer's 6 after PR 175): a pedal that cuts the
   whole mix in time, before the other pedals. Not the turned-down slicer (a live input chopped
   by the pattern, docs/plan.md); near the Maybe "Horizon", but in time and in the export.
   Settings in `src/lib/machines/chop.ts`, the sound in `src/audio/chop.ts`, the row in
@@ -267,7 +295,7 @@ until then, as in most of these notes.
   machine (a click on it picks none; it isn't a fifth row of the mixer). From the left: the **Chop** toggle (a cap
   with its LED, as Song's, where the machines' LED and name are), **Cut** and **Fill** (windows
   in the LCD colours of the headers' preset steppers, each opening a list of its own (Fill's
-  eight since item 101, Cut's seven since item 79) with a word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
+  eight since item 101, Cut's four since item 105) with a word or two on each; ← → on a window steps it, ↑ ↓ move in the list, Esc or a click elsewhere
   closes it; it opens upwards where the window ends too soon under it, item 83; with Chop off the windows fade, but a list opens solid and on top: item 74, note
   6b, as it faded with its window it was see-through and under the things nearby; faded to 0.7 since item 85, as a window
   still says what it's set to, 0.45 until then), **Every** (a cap: 1, 2, 4, 8 bars and At change, item 75; Shift+click back) and **Depth** (a mini knob,
@@ -283,6 +311,11 @@ until then, as in most of these notes.
   longest word at 10 px (Cut's window 46 px for SCATTER, Fill's 34 for BRAKE, EVERY and DEPTH 29; 48, 48,
   20 and 22 until then), so the screen still starts where the machines' steps do. In the Song part, from
   1200 px, the row is 58 px tall and its words 11 px since item 96 (docs/rail.md, "The machine rail").
+- **Skip, Spread and Scatter left the Cut list** (item 105; the maintainer: "I know some definitely do not like SKIP SPREAD
+  and SCATTER"), and Roll a song with them: the list is Off, 1/16, 1/8 and Trance (`cutsOffered()`). A song saved with one
+  still opens, plays and exports with it, and has it in its list, last, until another is picked. Garden lost its chop, Jersey and
+  Hyperpop their Cut, and **Cut-up**, whose character Scatter was, now gets a repeat, a climb, a spin or a stop at up to four of its
+  turning points (it's out of Roll a song's list since item 94; its songs still roll).
 - **Cut**, through every bar (`gateWindows()`): **Off**; **1/16**, open for the first half of
   each 16th (2 ms edges); **1/8**, open for 60 % of each 8th (12 ms edges, softer); **Trance**,
   runs of open 16ths (`TRANCE`, 1 0 1 1 0 1 0 1 1 0 1 1 0 1 1 0; 3 ms edges, shut 4 ms before
@@ -300,7 +333,7 @@ until then, as in most of these notes.
   (`scripts/audition-sounds-79/`, the app's own renders of three songs with each): **Skip**
   (A), **Drop-out** (B, a 16th or an 8th gone silent now and then: dropped) and **Spread** (C);
   the maintainer kept A and C. In the list between the gates and Scatter, from gentlest to
-  most. In Roll a song, Jersey has Skip (item 87) and Hyperpop's build Spread, beside Scatter (item 101).
+  most. In Roll a song, Jersey had Skip (item 87) and Hyperpop's build Spread, beside Scatter (item 101), until item 105.
 - **Fill**, at the end of every 1, 2, 4 or 8 bars (`barMove()`, `moveStart()`): **Roll**, the
   last half bar from beat 3: its first 8th twice, its first 16th twice, then its first 32nd to
   the bar line (with Every 2 or more, a **short roll** halfway: the last 8th repeats its first
@@ -407,7 +440,7 @@ until then, as in most of these notes.
   `src/lib/machines/chop.test.ts`, with At change and `chopMoves()`; `slots.test.ts`, the song's
   marks and changes; `snapshot.test.ts`, a project from before), browser (the row
   under Drift's and over the patterns, its screen under the Steps, picking no machine, the
-  lists (Cut's seven, Skip's and Spread's words), Every, Depth, saved, one undo step each, File → New; the export: 1/16 halving each
+  lists (Cut's four since item 105, a saved Scatter a fifth), Every, Depth, saved, one undo step each, File → New; the export: 1/16 halving each
   16th, Depth 50 % mixing it back, Stop's pitch falling and fading by the bar line, Echo out's two echoes at their
   levels, Half speed an octave down, Drift with
   its FX off and Bass at Pedals 0 uncut, the machine stems adding up with Trance and a roll; live:
@@ -497,7 +530,7 @@ until then, as in most of these notes.
 
 ## A pattern's own pedals and mix
 - **A pattern can have pedals and a mix of its own** (the plan's item 73, the maintainer's 12
-  and 13b after PR 182): the four pedals (on or off, and every setting of each) and the rail's
+  and 13b after PR 182): the pedals (four, and Pump since item 105; on or off, and every setting of each) and the rail's
   mixer (each instrument's Level, Pedals and FX), **opt-in**: a pattern plays the song's until
   it's given its own. The first part of the Maybe "sound moves per pattern"; **never the
   instruments' sounds** (a sound per pattern was turned down, docs/plan.md, item 45). Chop,

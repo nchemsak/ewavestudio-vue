@@ -93,7 +93,7 @@
 				</div>
 				<!-- Bass shown (PR 118): its Sound section, compact, with a Mix group (Level, Pedals, the meter) -->
 				<div v-else-if="bassChosen" class="pl-bass-sound" :class="{ 'pv-page pv-bass': playActive }">
-					<BassSound compact :sound="bass" :noteHz="bassScreenHz" :noteName="nearestNote(bassScreenHz)" @preview="auditionBass(bassScreenHz)">
+					<BassSound compact :moveUnder="!playActive" :sound="bass" :noteHz="bassScreenHz" :noteName="nearestNote(bassScreenHz)" @preview="auditionBass(bassScreenHz)">
 						<template v-if="!playActive" #mix>
 							<div class="bs-kgroup pl-mix" role="group" aria-label="Bass mix">
 								<span class="bs-kcap">Mix <LevelMeter :read="() => machineLevel('bass')" :active="viewSource.active" label="Bass level meter" /></span>
@@ -273,6 +273,7 @@
 						v-model:mix="reverbMix" v-model:decay="reverbDecay" v-model:tone="reverbTone"
 						v-model:reverse="reverbReverse" :noReverse="playActive"
 						v-model:swell="reverbSwell" />
+					<PumpEffect v-model:enabled="pumpEnabled" v-model:amount="pumpAmount" :kick="hasKick" />
 					<TapeEffect v-model:enabled="tapeEnabled" v-model:age="tapeAge" v-model:wobble="tapeWobble"
 						v-model:mode="tapeMode" v-model:phone="tapePhone" :playing="isPlaying" :layout="playActive ? 'deck' : 'pedal'" />
 					<!-- The Simple view's only, under the deck: the ambient sounds (item 82) and the Just A
@@ -815,6 +816,8 @@
 								     (option C of three mockups; the phone's FX page has it as a pedal) -->
 								<TapeEffect :data-own="ownTag('tape')" v-model:enabled="tapeEnabled" v-model:age="tapeAge" v-model:wobble="tapeWobble"
 									v-model:mode="tapeMode" v-model:phone="tapePhone" :playing="isPlaying" layout="deck" />
+								<!-- Pump (item 105): the same deck again, under it -->
+								<PumpEffect :data-own="ownTag('pump')" v-model:enabled="pumpEnabled" v-model:amount="pumpAmount" :kick="hasKick" layout="deck" />
 							</div>
 						</SectionWrap>
 					</div>
@@ -917,14 +920,12 @@ import { ref, reactive, watch, onMounted, onBeforeUnmount, nextTick, computed, m
 import { SONG_ROLLS } from './diceRolls';
 import Knob from './Knob.vue';
 import PillSwitch from './PillSwitch.vue';
-import DelayEffect from './modules/DelayEffect.vue';
 import { DEFAULT_DELAY_DIVISION, DEFAULT_DELAY_TIME, DEFAULT_TEMPO, followDelaySync } from '../lib/delaySync';
 import { DEFAULT_SWELL } from '../audio/reverb/reverse';
 import { TEMPO_DETENTS, SWING_DETENTS, TRIPLET_SWING } from '../lib/knobDetents';
 import { feelText } from '../lib/tempoKeys';
 import { NOTE_TO_SEMITONE, shortestInterval, remapScale, nearestRootHz, patternCenterHz, chordPitchClasses, type KeyScale } from '../lib/melody/theory';
 import { createKeyMover, KEY_HOME, placeOfKey, songNotes, type KeyAt, type Pads } from '../lib/melody/keyPlace';
-import DriveEffect from './modules/DriveEffect.vue';
 import UnisonEffect from './modules/UnisonEffect.vue';
 import LFOGroup from './modules/LFOGroup.vue';
 import MachineRail from './MachineRail.vue';
@@ -1000,14 +1001,14 @@ import type { StepSequencerState } from '../audio/export/scheduleStepSequencer';
 import type { ExportProgress } from '../audio/export/exportFiles';
 
 // Reverb
-import ReverbEffect from './modules/ReverbEffect.vue';
-import TapeEffect from './modules/TapeEffect.vue';
 import { TAPE_DEFAULTS, type TapeMode } from '../audio/tape';
+import { bassTile, tileSets } from '../lib/bassTiles';
+import { PUMP_DEFAULTS, pumps } from '../audio/pump';
 
 // Live sound engine
 import { useLiveEngine } from '../audio/liveEngine';
 import { createRhythm, rhythmVoice } from '../lib/machines/rhythm';
-import { bassVoice, createBass, createBassLane } from '../lib/machines/bass';
+import { applyBassSound, bassVoice, createBass, createBassLane } from '../lib/machines/bass';
 import { useLfoVisual } from '../composables/useLfoVisual';
 import { useDriftMotion } from '../composables/useDriftMotion';
 import { usePlayhead } from '../composables/usePlayhead';
@@ -1104,6 +1105,9 @@ const DrumSound = defineAsyncComponent(() => import('./DrumSound.vue'));
 const BassSound = defineAsyncComponent(() => import('./BassSound.vue'));
 const PedalPatterns = defineAsyncComponent(() => import('./PedalPatterns.vue'));
 const PatternTools = defineAsyncComponent(() => import('./PatternTools.vue'));
+// The pedals (item 105), likewise
+const pedal = (name: 'DelayEffect' | 'DriveEffect' | 'ReverbEffect' | 'TapeEffect' | 'PumpEffect') => defineAsyncComponent(() => import('./modules/pedals').then((m) => m[name] as any));
+const DelayEffect = pedal('DelayEffect'), DriveEffect = pedal('DriveEffect'), ReverbEffect = pedal('ReverbEffect'), TapeEffect = pedal('TapeEffect'), PumpEffect = pedal('PumpEffect');
 // Drift's pads in the Full view (item 98), as phone mode's: fetched at start too, so they're there before
 // Drift is picked
 const loadDriftPads = () => import('./DriftPads.vue');
@@ -1506,6 +1510,8 @@ function setDriftMark(kind: 'strike' | 'lift', bar: number, on: boolean) {
 // Pulse (the chain's cells', the plan's item 40; else the pattern showing's, the voice's)
 // Following the patterns (item 53): each bar's chord is its slot's bar (`barSlots`: the chain's
 // bars' slots; else the pattern showing's, every bar)
+// Pump's kicks (item 105): Drums' slot 1's row, or each bar's with the chain (heard or not)
+const pumpKicks = (barRows?: DrumRow[][]) => (barRows ?? [drums.rows]).map((rows) => copyDrumRow(rows[0]));
 function driftExport(barRows?: DrumRow[][], barPulses?: DriftPulse[], barSlots?: number[]) {
 	const follow = drift.follow ? (barSlots ?? [currentSlot.value]) : null;
 	const bars = follow ? follow.map((slotIdx) => slotIdx % Math.max(1, drift.length)) : null;
@@ -2315,7 +2321,7 @@ const justNow = computed(() => !!ownSounds.value[currentSlot.value]);
 const ownMixNow = computed(() => !!ownSounds.value[currentSlot.value]?.mix);
 const ownMarks = computed(() => ownSounds.value.map((o) => !!o));
 const keptMarks = computed(() => ownAside.value.map((o) => !!o));
-const PEDAL_NAMES = { delay: 'Delay', drive: 'Overdrive', reverb: 'Reverb', tape: 'Lo-fi' };
+const PEDAL_NAMES = { delay: 'Delay', drive: 'Overdrive', reverb: 'Reverb', tape: 'Lo-fi', pump: 'Pump' };
 const notTheSongs = computed(() => (ownSounds.value[currentSlot.value]?.pedals ? pedalsThatDiffer(readPedals(projectState), songPedals(projectState)) : []));
 const ownTag = (pedal: keyof typeof PEDAL_NAMES) => (notTheSongs.value.includes(pedal) ? '' : undefined);
 function setJust(on: boolean) {
@@ -2751,6 +2757,12 @@ const tapePhone = ref(TAPE_DEFAULTS.phone); // PHONE: 300 Hz–3.4 kHz in mono (
 
 // Tape END
 
+// Pump (item 105, src/audio/pump.ts): everything but the drums dips on each kick. The song's: a Synth
+// sound leaves it as it is
+const pumpEnabled = ref(PUMP_DEFAULTS.enabled);
+const pumpAmount = ref(PUMP_DEFAULTS.amount); // 0..1
+const hasKick = computed(() => drums.rows[0].steps.some(Boolean)); // (nothing to dip on without one)
+
 // -----------------------------------------------------------------------------------------------------------------------------------------
 
 // Unison / Detune START
@@ -2900,6 +2912,10 @@ const exportState = computed<StepSequencerState>(() => {
 				mode: tapeMode.value,
 				phone: tapePhone.value,
 			},
+			pump: {
+				enabled: pumpEnabled.value,
+				amount: pumpAmount.value,
+			},
 		},
 
 		// The Bass machine, unless it isn't heard (muted, or another's solo) or has no step on
@@ -2917,6 +2933,7 @@ const exportState = computed<StepSequencerState>(() => {
 		rhythmPedals: rhythmPedals.value,
 		// The machines whose FX is off: dry, round every pedal
 		dryMachines: { ...Object.fromEntries((['rhythm', 'bass', 'drums', 'drift'] as const).map((id) => [id, dry(id, machineMix)])) },
+		kicks: pumpKicks(), // (Pump's)
 		// Chop, while it changes the sound
 		chop: chopActive(chop) ? { cut: chop.cut, fill: chop.fill, every: chop.every, depth: chop.depth } : undefined,
 		// The ambient sounds of the pattern showing (item 82), unless an instrument is soloed
@@ -3013,6 +3030,7 @@ const projectState: ProjectState = {
 		drive: { enabled: driveEnabled, type: driveType, amount: driveAmount, tone: driveTone, mix: driveMix, crush: driveCrush },
 		reverb: { enabled: reverbEnabled, mix: reverbMix, decay: reverbDecay, tone: reverbTone, reverse: reverbReverse, swell: reverbSwell },
 		tape: { enabled: tapeEnabled, age: tapeAge, wobble: tapeWobble, mode: tapeMode, phone: tapePhone },
+		pump: { enabled: pumpEnabled, amount: pumpAmount },
 	},
 	instruments,
 	bass: { sound: bass, lane: bassLane },
@@ -3094,6 +3112,7 @@ const {
 	drive: projectState.fx.drive,
 	reverb: projectState.fx.reverb,
 	tape: projectState.fx.tape,
+	pump: projectState.fx.pump,
 	onBarStart: (time: number) => { chainBar(); runQueued(); take.barStart(time); playBar.value++; },
 });
 
@@ -3428,7 +3447,7 @@ const exportBending = computed(() => exportPedalSets.value.some((p) => p.drive.e
 // A pattern's pedals for the export (as exportState's `fx`)
 function exportFx(p: Pedals): StepSequencerState['fx'] {
 	const { division: _, ...delay } = p.delay;
-	return { delay, drive: { ...p.drive, type: 'overdrive' }, reverb: { ...p.reverb }, tape: { ...p.tape } };
+	return { delay, drive: { ...p.drive, type: 'overdrive' }, reverb: { ...p.reverb }, tape: { ...p.tape }, pump: { ...p.pump } };
 }
 
 // The chain for the Export dialog (PR 111): each bar's pattern, in order (the slot showing from
@@ -3509,7 +3528,7 @@ async function runExport(options: ExportOptions) {
 		await renderMadeHits().catch(() => { });
 		const files = await (await exportEngine()).buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns, chopSong: chainNow?.chopSong,
 			barSounds: chainNow?.barSounds, ambience: ambienceExport(chainNow?.ambience),
-			bass: chainNow ? bassChain : exportState.value.bass,
+			bass: chainNow ? bassChain : exportState.value.bass, kicks: pumpKicks(chainNow?.drumRows),
 			drums: chainNow ? drumsExport(chainNow.drumRows, chainNow.crashSong) : drumsExport(),
 			drift: chainNow ? driftExport(chainNow.drumRows, chainNow.pulses, chainNow.barSlots) : exportState.value.drift }, options, {
 			project: project.name || 'Untitled',
@@ -3711,7 +3730,7 @@ const activeBassPatternId = computed<string | null>(() => {
 	return BASS_PATTERNS.find((p) => bassPatternKey(bassPatternFrom(p.steps, bassHz())) === key)?.id ?? null;
 });
 function applyBassVoice(v: ReturnType<typeof bassSoundOf>) {
-	for (const k of ['wave', 'sub', 'cutoff', 'resonance', 'envAmount', 'decayMs', 'accent', 'slideMs'] as const) (bass[k] as any).value = v[k];
+	applyBassSound(bass, v);
 }
 function chooseBassSound(id: string) {
 	const p = BASS_SOUNDS.find((x) => x.id === id);
@@ -4283,7 +4302,7 @@ function songContext(drifting: boolean): SongContext {
 	return {
 		root: melodyUi.keyRoot, scale: melodyUi.keyScale as KeyScale, n: stepLength.value, padRange: [MIN_PAD_HZ, MAX_PAD_HZ],
 		drumKinds: drumSlotKinds(),
-		drifting,
+		drifting, pumping: pumps({ enabled: pumpEnabled.value, amount: pumpAmount.value }),
 		bass: bassVoice(bass), tempo: tempo.value,
 	};
 }
@@ -4492,6 +4511,10 @@ function rollStyledSong(rc: StyleRecipe) {
 	melodyUi.keyScale = scale;
 	melodyUi.keyAt = null; // (the key's place is where the new notes are)
 	applyPreset(projectState, R().styleSynthSound(rc.synth, r));
+	// Pump (item 105): the style's, or off
+	const pumping = R().stylePump(rc, r);
+	pumpEnabled.value = pumping.enabled;
+	pumpAmount.value = pumping.amount;
 	// Chop (item 76): the style's, or off, its knobs as they were (its marks come with the song,
 	// rollSongDice)
 	Object.assign(chop, R().styleChop(rc.chop, r) ?? { enabled: false });
@@ -4505,6 +4528,7 @@ function rollStyledSong(rc: StyleRecipe) {
 		drums.rows = drumRowsFrom(R().styleDrumPattern(rc.drums, r), n);
 	} else drums.rows = drumRowsFrom([[], [], [], []], n);
 	const drifting = R().styleDrift(rc.drift, r);
+	if (pumping.enabled && drifting.sound.pulseMode === 'duck') drifting.sound.pulseMode = 'off'; // (not dipped twice)
 	setDriftSound(drifting.sound);
 	const p = R().styleDriftProgression(rc.drift, randomDriftProgression, r);
 	setDriftProgression(p.length, p.bars);
@@ -4525,6 +4549,7 @@ function rollWholeSong() {
 			styleFlavor.value = flavor.id;
 			rollStyledSong(flavor.recipe);
 		} else {
+			pumpEnabled.value = false;
 			rollRandomSound(false); rollRandomPattern(false);
 			rollBassSound(false); rollBassPattern(false);
 			rollDrumKit(false); rollDrumPattern(false);
@@ -4820,7 +4845,7 @@ const soundPresetName = computed(() => soundPresets.value.presets.find((x) => x.
 	?? (isRolled(`sound:${machine.value}`) ? 'Rolled' : 'Your own'));
 const pedalsNow = computed(() => [ // (as the pedals stand)
 	{ id: 'delay', name: 'Delay', on: delayEnabled.value }, { id: 'drive', name: 'Overdrive', on: driveEnabled.value },
-	{ id: 'reverb', name: 'Reverb', on: reverbEnabled.value }, { id: 'tape', name: 'Lo-fi', on: tapeEnabled.value },
+	{ id: 'reverb', name: 'Reverb', on: reverbEnabled.value }, { id: 'tape', name: 'Lo-fi', on: tapeEnabled.value }, { id: 'pump', name: 'Pump', on: pumpEnabled.value },
 ]);
 const meterOf = (id: string) => machineLevel(id as MachineId);
 const levelNow = () => machineLevel(machine.value);
@@ -4841,9 +4866,9 @@ const cableState = computed<PatchState>(() => ({
 	machines: MACHINE_IDS.map((id) => ({ id, name: MACHINE_NAMES[id], fx: machineMix.fx[id], muted: machineIsMuted(id) })),
 	chosen: machine.value, mode: melodyUi.mode,
 	lfo: lfoTarget.value, lfoOn: lfoEnabled.value, pulseInUse: pulseInUse.value, fmInUse: fmInUse.value,
-	bassWave: bass.wave.value, pulse: drift.pulseMode,
+	bassWave: bassTile({ wave: bass.wave.value, move: bass.move.value }), pulse: drift.pulseMode,
 	drums: drums.slots.map((x, k) => ({ name: drumNames.value[k], hue: drumHues.value[k], muted: x.muted })),
-	pedals: { drive: driveEnabled.value, delay: delayEnabled.value, reverb: reverbEnabled.value, tape: tapeEnabled.value },
+	pedals: { drive: driveEnabled.value, delay: delayEnabled.value, reverb: reverbEnabled.value, tape: tapeEnabled.value, pump: pumpEnabled.value },
 }));
 function patch(act: Act) {
 	count('cables/patch');
@@ -4856,7 +4881,7 @@ function patch(act: Act) {
 			if (machineIsMuted(act[1])) onRailMute(act[1]);
 			return;
 		case 'pedal': {
-			const pedal = { drive: driveEnabled, delay: delayEnabled, reverb: reverbEnabled, tape: tapeEnabled }[act[1]];
+			const pedal = { drive: driveEnabled, delay: delayEnabled, reverb: reverbEnabled, tape: tapeEnabled, pump: pumpEnabled }[act[1]];
 			pedal.value = !pedal.value;
 			return;
 		}
@@ -4864,7 +4889,7 @@ function patch(act: Act) {
 			if (lfoEnabled.value && lfoTarget.value === act[1]) { lfoEnabled.value = false; return; }
 			lfoEnabled.value = true;
 			return chooseLfoTarget(act[1]);
-		case 'wave': bass.wave.value = act[1]; return;
+		case 'wave': { const to = tileSets(act[1]); bass.wave.value = to.wave; bass.move.value = to.move; return; }
 		case 'pulse': drift.pulseMode = drift.pulseMode === act[1] ? 'off' : act[1]; return;
 		case 'slot': return toggleDrumSlotMute(act[1]);
 		case 'mode': melodyUi.mode = act[1]; return;
@@ -5689,8 +5714,14 @@ useAudioRest(audioCtx, {
 		grid-template-columns: repeat(3, 128px) minmax(0, 372px);
 		justify-content: center;
 		align-items: center;
-		column-gap: 18px;
+		gap: 0 18px;
 	}
+
+	/* (the two decks one over the other beside them, as tall as they are; the one under it lower than
+	   its half's middle, so "not the song's" fits between) */
+	.module.fx .fx-pair > :nth-child(-n + 3) { grid-row: 1 / span 2; }
+	.module.fx .fx-pair > :nth-child(4) { align-self: start; margin-top: 7px; }
+	.module.fx .fx-pair > :nth-child(5) { align-self: end; margin-bottom: 7px; }
 
 	/* ...their words with them, so these are the smaller sizes: 10 px or more once enlarged */
 	.module.fx .fx-pair :deep(.ps-label) { font-size: 7.68px; line-height: 7.68px; min-height: 15.36px; }
@@ -6251,10 +6282,10 @@ useAudioRest(audioCtx, {
 /* LAYOUT END */
 
 /* PHONE START: the phone layout's Sound, FX and Key pages (PhoneLayout.vue's slots) */
-/* Bass's Sound page (PR 118): the tiles, the screen, the knobs and Mix in one row */
+/* Bass's Sound page (PR 118): the tiles, the screen (Move under it: item 105), the knobs and Mix in one row */
 .pl-bass-sound {
 	display: grid;
-	grid-template-columns: minmax(96px, 0.7fr) minmax(0, 1.6fr) minmax(170px, 1fr);
+	grid-template-columns: minmax(112px, 0.7fr) minmax(0, 1.6fr) minmax(170px, 1fr);
 	grid-template-areas: "osc big knobs";
 	gap: 8px;
 	height: 100%;
@@ -6538,12 +6569,20 @@ useAudioRest(audioCtx, {
 /* The pedals near their desktop proportions (118 × 239 there), centred: stretched across the
    phone's width they were 262 px wide and looked fat */
 .fx-pair.pl-fx {
-	grid-template-columns: repeat(4, minmax(0, 150px));
+	/* (Pump's, with one knob, narrower: item 105) */
+	grid-template-columns: repeat(3, minmax(0, 137px)) minmax(0, 100px) minmax(0, 137px);
 	justify-content: center;
 	align-content: center;
 	align-items: start;
-	column-gap: 20px;
+	column-gap: 16px;
 	height: 100%;
+}
+
+@media (max-width: 720px) {
+	.fx-pair.pl-fx {
+		grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, .72fr) minmax(0, 1fr);
+		column-gap: 5px;
+	}
 }
 
 /* Key: the Melody Maker, compact (PR 106), filling the page: nothing scrolls at 568 × 320 */
@@ -7298,9 +7337,9 @@ useAudioRest(audioCtx, {
 }
 
 /* EFFECTS PEDALS (PR 99, option D1 of four rounds of mockups) START
-   Delay, overdrive and reverb across, the lo-fi deck under them, as wide as the three
-   (TapeEffect's `deck` layout), or beside them from 1200 px (item 83: the page's width, LAYOUT);
-   the phone's FX page (.pl-fx) keeps four tall pedals. Each pedal
+   Delay, overdrive and reverb across, the lo-fi deck and Pump's (item 105) under them, as wide as the
+   three (their `deck` layout, deckPedal.css), or beside them from 1200 px (item 83: the page's width, LAYOUT);
+   the phone's FX page (.pl-fx) keeps five tall pedals. Each pedal
    is 183 px tall, as before, so the card keeps its size:
    - its name runs down a painted ribbon on its left edge, with its LED at the top;
    - its face has corner screws and a bevel, two jack sockets stand on its top edge;
@@ -7309,7 +7348,7 @@ useAudioRest(audioCtx, {
    - the footswitch is a ribbed rubber treadle across the foot of the face.
    The deck has the same ribbon (across its left end), screws and treadle. */
 @media (max-width: 1199.98px) {
-	.module.fx .fx-pair> :last-child {
+	.module.fx .fx-pair> :nth-child(n + 4) {
 		grid-column: 1 / -1;
 	}
 }
@@ -7318,7 +7357,7 @@ useAudioRest(audioCtx, {
 	padding: 0;
 }
 
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal)) {
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal)) {
 	position: relative;
 	grid-template-columns: 24px minmax(0, 1fr);
 	grid-template-rows: 1fr;
@@ -7326,8 +7365,8 @@ useAudioRest(audioCtx, {
 }
 
 /* Two jack sockets on the top edge, as on a pedal */
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal)::before),
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal)::after) {
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal)::before),
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal)::after) {
 	content: '';
 	position: absolute;
 	top: -5px;
@@ -7338,20 +7377,20 @@ useAudioRest(audioCtx, {
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal)::before) {
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal)::before) {
 	left: 38px;
 }
 
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal)::after) {
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal)::after) {
 	right: 12px;
 }
 
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .panel-seam) {
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal) .panel-seam) {
 	display: none;
 }
 
 /* The ribbon: the pedal's colour, darker, with its name in light letters, bottom to top */
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .panel-bottom) {
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal) .panel-bottom) {
 	grid-column: 1;
 	grid-row: 1;
 	display: flex;
@@ -7363,7 +7402,7 @@ useAudioRest(audioCtx, {
 	box-shadow: inset -2px 0 3px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .effect-label) {
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal) .effect-label) {
 	writing-mode: vertical-rl;
 	transform: rotate(180deg);
 	padding: 0;
@@ -7374,7 +7413,7 @@ useAudioRest(audioCtx, {
 }
 
 /* The face: screws in its corners, a bevel, room at its foot for the treadle */
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .panel-top) {
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal) .panel-top) {
 	grid-column: 2;
 	grid-row: 1;
 	border-radius: 0 8px 8px 0;
@@ -7399,26 +7438,26 @@ useAudioRest(audioCtx, {
 }
 
 /* The LED at the top of the ribbon */
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .check-led) {
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal) .check-led) {
 	position: absolute;
 	left: -18px;
 	top: 8px;
 	z-index: 1;
 }
 
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .pedal-switch) {
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal) .pedal-switch) {
 	position: static;
 	grid-area: sw;
 }
 
 /* Every caption under its own knob */
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .knob-cell .knob-wrapper) {
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal) .knob-cell .knob-wrapper) {
 	display: flex;
 	flex-direction: column-reverse;
 	align-items: center;
 }
 
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .knob-cell .knob-wrapper .knob-label) {
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal) .knob-cell .knob-wrapper .knob-label) {
 	position: static;
 	transform: none; /* (the lo-fi pedal's stood left of their knobs on the phone until item 85) */
 	width: auto;
@@ -7427,7 +7466,7 @@ useAudioRest(audioCtx, {
 }
 
 /* The footswitch: a ribbed rubber treadle across the foot of the face (the deck's at its end) */
-.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .footswitch) {
+.fx-pair.pedalboard :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal) .footswitch) {
 	position: absolute;
 	left: 40px;
 	bottom: 9px;
@@ -7454,7 +7493,7 @@ useAudioRest(audioCtx, {
 }
 
 /* The lo-fi deck: the same screws and bevel, its name and treadle on a painted stripe */
-.fx-pair.pedalboard :deep(.tape-pedal.is-deck) {
+.fx-pair.pedalboard :deep(.deck-pedal.is-deck) {
 	background:
 		radial-gradient(circle at 8px 8px, #ededed 0 1.4px, #8c8c8c 2.2px, #3a3a3a 3px, transparent 3.6px),
 		radial-gradient(circle at calc(100% - 8px) 8px, #ededed 0 1.4px, #8c8c8c 2.2px, #3a3a3a 3px, transparent 3.6px),
@@ -7464,7 +7503,7 @@ useAudioRest(audioCtx, {
 	box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), inset 0 -2px 0 rgba(0, 0, 0, 0.22);
 }
 
-.fx-pair.pedalboard :deep(.tape-pedal.is-deck .panel-bottom) {
+.fx-pair.pedalboard :deep(.deck-pedal.is-deck .panel-bottom) {
 	padding-left: 14px;
 	padding-right: 10px;
 	border-radius: 8px 0 0 8px;
@@ -7472,27 +7511,27 @@ useAudioRest(audioCtx, {
 	box-shadow: inset -2px 0 3px rgba(0, 0, 0, 0.3);
 }
 
-.fx-pair.pedalboard :deep(.tape-pedal.is-deck .effect-label) {
+.fx-pair.pedalboard :deep(.deck-pedal.is-deck .effect-label) {
 	color: rgba(255, 255, 255, 0.93);
 	text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
 }
 
-.fx-pair.pedalboard :deep(.tape-pedal.is-deck .footswitch) {
+.fx-pair.pedalboard :deep(.deck-pedal.is-deck .footswitch) {
 	width: 44px;
 	height: 24px;
 	border-radius: 5px;
 }
 
 /* Its LED on the stripe, as the pedals' are on their ribbons (placed against the deck itself) */
-.fx-pair.pedalboard :deep(.tape-pedal.is-deck) {
+.fx-pair.pedalboard :deep(.deck-pedal.is-deck) {
 	position: relative;
 }
 
-.fx-pair.pedalboard :deep(.tape-pedal.is-deck .panel-top) {
+.fx-pair.pedalboard :deep(.deck-pedal.is-deck .panel-top) {
 	position: static;
 }
 
-.fx-pair.pedalboard :deep(.tape-pedal.is-deck .check-led) {
+.fx-pair.pedalboard :deep(.deck-pedal.is-deck .check-led) {
 	grid-area: auto; /* not the pedal layout's 'led' area, which the deck's grid hasn't got */
 	left: 4px;
 	right: auto;
@@ -7550,17 +7589,24 @@ useAudioRest(audioCtx, {
 	pointer-events: none;
 }
 
-.fx-pair.pedalboard :deep(.tape-pedal.is-deck .footswitch::after) {
+.fx-pair.pedalboard :deep(.deck-pedal.is-deck .footswitch::after) {
 	content: "ON/OFF";
 	bottom: -9px;
 	color: rgb(255 255 255 / .8);
 }
 
-.fx-pair.pl-fx :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal) .footswitch::after) {
+.fx-pair.pl-fx :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .pump-pedal) .footswitch::after) {
 	content: "▼ ON / OFF ▼";
 	bottom: auto;
 	top: -17px;
+	left: -20px;
+	right: -20px;
 	font-size: 10px;
+	white-space: nowrap;
+}
+
+.fx-pair.pl-fx :deep(.pump-pedal .footswitch::after) {
+	content: "ON / OFF"; /* (a narrow one) */
 }
 
 .fx-pair.pl-fx :deep(.tape-pedal.is-pedal .footswitch) {
@@ -7583,24 +7629,24 @@ useAudioRest(audioCtx, {
 	min-height: 20px;
 }
 
-.fx-pair.pl-fx :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal)) {
+.fx-pair.pl-fx :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal)) {
 	height: 236px;
 }
 
-.fx-pair.pl-fx :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .panel-top) {
+.fx-pair.pl-fx :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal) .panel-top) {
 	padding-bottom: 66px;
 }
 
-.fx-pair.pl-fx :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal.is-pedal) .footswitch) {
+.fx-pair.pl-fx :deep(:is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.is-pedal) .footswitch) {
 	height: 48px;
 }
 
-.fx-pair.pl-fx :deep(.tape-pedal.is-pedal .panel-top) {
+.fx-pair.pl-fx :deep(.deck-pedal.is-pedal .panel-top) {
 	padding-bottom: 96px;
 	grid-template-rows: auto 1fr auto;
 }
 
-.fx-pair.pl-fx :deep(.tape-pedal.is-pedal .panel-seam) {
+.fx-pair.pl-fx :deep(.deck-pedal.is-pedal .panel-seam) {
 	display: grid;
 	position: absolute;
 	left: 24px;
@@ -7611,33 +7657,53 @@ useAudioRest(audioCtx, {
 	box-shadow: none;
 }
 
-.fx-pair.pl-fx :deep(.tape-pedal.is-pedal .tape-window) {
+.fx-pair.pl-fx :deep(.deck-pedal.is-pedal .deck-window) {
 	display: flex;
 	width: 80%;
 	height: 24px;
 }
 
-.fx-pair.pl-fx :deep(.tape-pedal.is-pedal .tape-window .reel) {
+.fx-pair.pl-fx :deep(.deck-pedal.is-pedal .deck-window .reel) {
 	width: 17px;
 	height: 17px;
 }
 
-.fx-pair.pl-fx :deep(.tape-pedal.is-pedal .tape-window .record) {
+.fx-pair.pl-fx :deep(.deck-pedal.is-pedal .deck-window .record) {
 	width: 20px;
 	height: 20px;
 	margin: 0 auto;
 }
 
-.fx-pair.pl-fx :deep(.tape-pedal.is-pedal .tape-window .tape-run) {
+.fx-pair.pl-fx :deep(.deck-pedal.is-pedal .deck-window .tape-run) {
 	margin-top: 12px;
 }
 
-.fx-pair.pl-fx :deep(.tape-pedal.is-pedal .name-spin) {
+.fx-pair.pl-fx :deep(.deck-pedal.is-pedal .name-spin) {
 	display: none;
 }
 
-.fx-pair.pl-fx :deep(.tape-pedal.is-pedal .effect-label) {
+.fx-pair.pl-fx :deep(.deck-pedal.is-pedal .effect-label) {
 	height: auto;
+}
+
+/* Pump's (item 105): its window over the ON / OFF over its treadle; on the phone its words are left out (no
+   room for them on so narrow a face) */
+.fx-pair.pl-fx :deep(.pump-pedal.is-pedal .panel-top) {
+	padding-bottom: 116px;
+	grid-template-rows: auto 1fr auto;
+}
+
+.fx-pair.pl-fx :deep(.pump-pedal.is-pedal .panel-seam) {
+	bottom: 80px;
+}
+
+.fx-pair.pl-fx :deep(.pump-pedal.is-pedal .footswitch) {
+	left: 30px;
+	width: calc(100% - 36px);
+}
+
+.fx-pair.pl-fx:not(.pv-fx) :deep(.pump-says) {
+	display: none;
 }
 
 /* EFFECTS PEDALS END */

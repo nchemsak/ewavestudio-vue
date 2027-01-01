@@ -34,7 +34,7 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   - **Four boxes** (`PartBoxes.vue`), 82 px tall: **Compose** (Pattern Tools, Melody Maker), **Sound**
     (the instrument's), **Pedals** and **Song** (the machine rail: mixer, scope and spectrogram, Chop,
     the ambient sounds, patterns A–F and the chain). Each has a picture of its part, live: a keyboard
-    with the key lit, a wave as tall as the instrument is loud, the four pedals with their lights, the
+    with the key lit, a wave as tall as the instrument is loud, the pedals (five since item 105) with their lights, the
     chain with the cell playing; and a line of words (`A minor`, `Synth · Pluck`, `Reverb on`,
     `Mixer · 40 bars`).
   - **One order, front and back** (item 96, the maintainer's note 2 after PR 217): you write it, shape it,
@@ -138,8 +138,8 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   | Plate | On it |
   |---|---|
   | Compose | It writes a melody or an arpeggio; its tunes, into the Synth or Bass on Sound (loose while Drums or Drift is on the pads: "Tunes are for the Synth or Bass"); a sticker with the app's logo and name |
-  | Sound | The bay of the instrument on the pads: what the Synth's LFO moves; Bass's wave; a key for each drum; what Drift pulses in. Under it, tunes in, and each instrument's sound out |
-  | Pedals | A key for each pedal, in the sound's order, joined by short black cables; the four instruments in; their way out |
+  | Sound | The bay of the instrument on the pads: what the Synth's LFO moves; Bass's wave (five since item 105: Saw, Square, Churn, Growl, Wobble); a key for each drum; what Drift pulses in. Under it, tunes in, and each instrument's sound out |
+  | Pedals | A key for each pedal, in the sound's order, joined by short black cables; Pump's key on its own, under "Kick", as it isn't a step on the sound's way (item 105); the four instruments in; their way out |
   | Song | Into the mix: the pedals, and each instrument that goes past them; the speakers |
 
 - **Sand in the cables** (item 100, the maintainer's note 10 after PR 220: "Try one that has like sand or tons of

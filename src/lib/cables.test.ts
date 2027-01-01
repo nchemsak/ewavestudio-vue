@@ -12,7 +12,7 @@ function state(over: Partial<PatchState> = {}): PatchState {
 		machines: MACHINE_IDS.map((id) => ({ id, name: names[id], fx: true, muted: false })),
 		chosen: 'rhythm', mode: 'random', lfo: 'filter', lfoOn: true, pulseInUse: true, fmInUse: false, bassWave: 'saw', pulse: 'off',
 		drums: ['Kick', 'Snare', 'Tom', 'Hat'].map((name, k) => ({ name, hue: k * 90, muted: false })),
-		pedals: { drive: false, delay: false, reverb: true, tape: false }, ...over,
+		pedals: { drive: false, delay: false, reverb: true, tape: false, pump: false }, ...over,
 	};
 }
 /** ...with some instruments set another way */
@@ -25,9 +25,9 @@ const cable = (b: Back, id: string) => b.cables.find((c) => c.id === id)!;
 /** Settings that show every cable: each instrument picked, muted or past the pedals, everything on or off */
 const states: [string, PatchState][] = MACHINE_IDS.flatMap((chosen): [string, PatchState][] => [
 	[`${chosen}, a new project`, state({ chosen })],
-	[`${chosen}, everything on`, state({ chosen, pulse: 'duck', mode: 'arp', pedals: { drive: true, delay: true, reverb: true, tape: true } })],
+	[`${chosen}, everything on`, state({ chosen, pulse: 'duck', mode: 'arp', pedals: { drive: true, delay: true, reverb: true, tape: true, pump: true } })],
 	[`${chosen}, everything off`, state({
-		chosen, lfoOn: false, bassWave: 'square', pedals: { drive: false, delay: false, reverb: false, tape: false },
+		chosen, lfoOn: false, bassWave: 'square', pedals: { drive: false, delay: false, reverb: false, tape: false, pump: false },
 		machines: state().machines.map((m, i) => ({ ...m, fx: i % 2 === 0, muted: true })), drums: state().drums.map((d) => ({ ...d, muted: true })),
 	})],
 ]);
@@ -100,7 +100,7 @@ describe('each cable has a length and a hang of its own', () => {
 	it('a cable that stays where it is hangs the same whatever else is switched', () => {
 		const was = hangs(allBacks(state()));
 		const others: [string, PatchState][] = [
-			['every pedal', state({ pedals: { drive: true, delay: true, reverb: true, tape: true } })], ['no LFO', state({ lfoOn: false })],
+			['every pedal', state({ pedals: { drive: true, delay: true, reverb: true, tape: true, pump: true } })], ['no LFO', state({ lfoOn: false })],
 			['an arpeggio', state({ mode: 'arp' })], ['Bass on the pads', state({ chosen: 'bass' })],
 			...MACHINE_IDS.flatMap((id): [string, PatchState][] => [[`${id} unplugged`, withMachines({ [id]: { muted: true } })], [`${id} past the pedals`, withMachines({ [id]: { fx: false } })]]),
 		];
@@ -147,7 +147,7 @@ describe('the cables that are switches', () => {
 	it('Sound has the bay of the instrument on the pads', () => {
 		const first = (chosen: MachineId) => allBacks(state({ chosen })).plates[1].rows[0].map((b) => [b.title, ...b.jacks.map((j) => j.name)]);
 		expect(first('rhythm')).toEqual([['The LFO moves', 'LFO', 'Pitch', 'Filter', 'Pulse', 'Level', 'FM']]);
-		expect(first('bass')).toEqual([['Bass plays a', 'Wave', 'Saw', 'Square']]);
+		expect(first('bass')).toEqual([['Bass plays a', 'Wave', 'Saw', 'Square', 'Churn', 'Growl', 'Wobble']]);
 		expect(first('drums')).toEqual([['The kit', 'Kick', 'Snare', 'Tom', 'Hat']]);
 		expect(first('drift')).toEqual([['Drift pulses in', 'Pulse', '1/4', '1/8', '1/16', '1/32', 'Duck']]);
 	});
@@ -156,7 +156,8 @@ describe('the cables that are switches', () => {
 		const b = allBacks(state({ chosen: 'drift' }));
 		const acts = (kind: string) => jacks(b).filter((j) => j.act?.[0] === kind).map((j) => (j.act as Act)[1]);
 		expect(new Set(acts('pulse'))).toEqual(new Set(PULSE_MODES.filter((p) => p !== 'off')));
-		expect(acts('pedal')).toEqual(PEDAL_ORDER.map((p) => p.id));
+		// (Pump, item 105, beside them: the sound doesn't go through it in its turn)
+		expect(acts('pedal')).toEqual([...PEDAL_ORDER.map((p) => p.id), 'pump']);
 		expect(PEDAL_ORDER.map((p) => p.id)).toEqual(['drive', 'delay', 'reverb', 'tape']);
 	});
 

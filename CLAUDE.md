@@ -11,14 +11,14 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
   the Sound section. **Synth** (called Rhythm in the code and in saved projects): one 16-step
   lane, per step pitch, velocity, wave, repeats, and Accent, Slide and Noise rows; amp, pitch
   and filter envelopes, noise, FM, unison, an LFO, and a sound recorded from the microphone.
-  **Bass**: one note at a time, per step Accent, Slide and Tie. **Drums**: four slots × 16
+  **Bass**: one note at a time, a saw, a square or one of three that move (Churn, Growl, Wobble), per step Accent, Slide and Tie. **Drums**: four slots × 16
   steps of recorded hits, each step with repeats, chance, every and ghost. **Drift**: held
   chords, from six plates spelling the key's chord, a chord a bar. A distorted shoegaze **guitar**: three of
   Drift's sounds (strummed chords) and one of the Synth's waves (Sing, one long note).
 - **Shared by all four**: tempo, swing and Feel (Tight to Loose), the key and scale (the Melody
   Maker), six patterns A–F with a chain (16 cells, each ×1–×8: a song) and the Song dice, a mixer in
-  the rail (Level, Pedals, FX, Solo), the pedals (delay, overdrive, reverb, lo-fi) and Chop (a fifth,
-  in the rail: the mix cut in time), ambient sounds (rain, waves…, on or off in each pattern), and a
+  the rail (Level, Pedals, FX, Solo), the pedals (delay, overdrive, reverb, lo-fi, and Pump: all but the
+  drums dips on the kick) and Chop (in the rail: the mix cut in time), ambient sounds (rain, waves…, on or off in each pattern), and a
   limiter on the output.
 - Each machine has six sound presets and six pattern presets, with a dice for a random one.
   Projects are kept in IndexedDB, in three albums, with a safety copy of what isn't saved, JSON
@@ -65,7 +65,7 @@ They moved there word for word in PR 164; nothing was dropped.
 | docs/deploy.md | Deploy (automatic, to /studio2/); Install as an app (PWA); When the app can't start; Testing a PR | the workflows, the service worker, the manifest, `rescue.html` |
 | docs/engine.md | Audio engine (live), in `src/audio/liveEngine.ts`; Feel; The master switch; Smooth playback | `src/audio/`, a note, the LFO, the limiter, the export engine, what the sound costs |
 | docs/synth.md | The shape cards; The pads (PR 127, the plan's item 9); The Synth's rows (Accent, Slide, Noise); Pad settings (the ⋮ popover); The Noise card's pad buttons; Sample a sound; LFO visualizer; Pad and spectrogram colours | the Synth's cards, pads and rows |
-| docs/effects.md | Effect switches; The tape pedal (named lo-fi since PR 99); Delay time; Chop; Ambient sounds; A pattern's own pedals and mix | a pedal, Chop, the ambient sounds, a pattern's own pedals and mix |
+| docs/effects.md | Effect switches; The tape pedal (named lo-fi since PR 99); Delay time; Pump; Chop; Ambient sounds; A pattern's own pedals and mix | a pedal, Pump, Chop, the ambient sounds, a pattern's own pedals and mix |
 | docs/rail.md | The views (the big screen, spread around); The machine rail; The rail's mixer; Play and REC, Record a take | the rail, its views, the mixer, Play, REC |
 | docs/cables.md | The Full view in pieces; The backs and their cables | what sits where in the Full view, the boxes, the instruments' keys, the backs, a cable |
 | docs/bass.md | The Bass machine | Bass |
@@ -207,7 +207,7 @@ src/components/
                          pads, the backs of all four and their cables (docs/cables.md)
   PedalPatterns.vue      The Pedals part's header: the patterns A–F, SONG'S | JUST B (docs/effects.md)
   modules/*.vue          The cards and pedals: Envelope, Filter, PitchEnv, Noise, FM, Unison,
-                         LFOGroup, Delay, Drive, Reverb, Tape; PedalSwitch.vue (docs/synth.md,
+                         LFOGroup, Delay, Drive, Reverb, Tape, Pump (the pedals a chunk, pedals.ts); PedalSwitch.vue (docs/synth.md,
                          docs/effects.md, docs/engine.md)
   ShapePad.vue           A card's screen you drag, and the shape cards' styles (docs/synth.md)
   cardViews.ts, spectrumView.ts, hitView.ts  The spectrum behind Filter, the hit behind
@@ -220,7 +220,7 @@ src/components/
   GuitarStrip.vue        Sing under the wave tiles, Howl and Clear in a song that has them (docs/guitar.md)
   GuitarHelper.vue, GuitarNeck.vue, GuitarIcon.vue  The guitar helper, off until it's turned on: the chord
                          now and the next over a guitar's neck, a chunk of its own (docs/guitar.md)
-  BassPads.vue, BassSound.vue                 Bass (docs/bass.md)
+  BassPads.vue, BassSound.vue, BassMove.vue   Bass (docs/bass.md)
   DrumPads.vue, DrumSound.vue, DrumMarks.vue  Drums (docs/drums.md)
   DriftPads.vue, DriftSound.vue, DriftSoundPage.vue, driftTips.ts, DriftXYPad.vue,
   DriftPhonePads.vue, DriftModPage.vue  Drift (docs/drift.md)
@@ -275,7 +275,8 @@ src/audio/               The sound, for both engines (docs/engine.md unless name
   chop.ts                Chop: the chopper and a bar's plan (docs/effects.md, "Chop")
   ambience.ts, ambienceSounds.ts  Rain, waves...: the loops, made in code (docs/effects.md,
                          "Ambient sounds")
-  bass.ts                Bass (docs/bass.md)
+  bass.ts, bassMove.ts   Bass, and its three sounds that move (docs/bass.md)
+  pump.ts                Pump, everything but the drums dipping on the kick (docs/effects.md)
   crash.ts               The song's crash, Sizzle or Backwards (docs/patterns.md, "Patterns A–F")
   drums.ts, drumKit.ts, drumKitData.ts, drumKitData2.ts  Drums; the kit's data (two
                          files) is GENERATED by scripts/render-drum-kit.mjs (docs/drums.md)
@@ -313,7 +314,7 @@ src/lib/                 Pure logic, unit-tested
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
   cables.ts, cord.ts, sand.ts  The backs' sockets, keys and cables, worked out from the front's switches; a
                          cord's curve and spring; the sand that runs in it (docs/cables.md)
-  noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, drumPicture.ts, padColour.ts, bassView.ts, driftView.ts,
+  noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, drumPicture.ts, padColour.ts, bassView.ts, bassTiles.ts, driftView.ts,
   guitar.ts, guitarSong.ts  The guitar helper's shapes, capo and solo notes; each bar's chord (docs/guitar.md)
   tapTempo.ts, tempoKeys.ts, lfoMoves.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts,
   random.ts, meter.ts, tour.ts,
@@ -546,13 +547,13 @@ docs/patterns.md, docs/effects.md, "A pattern's own pedals and mix"). Item 103 w
 Simple view's Mod page without false knobs, and a screen for Noise; its four drums told apart while they're off; the Flat theme,
 beside Dark in the gear: docs/play-view.md, "The Play view", "The look of item 103", docs/conventions.md, "Themes and colours"). Item 104
 was PR 227 (new sounds: Sing the Synth's one guitar; the song's crash, Sizzle or Backwards, with Level and Tune; Downtempo, Afro house
-and Ritual in Roll a song: docs/guitar.md, docs/patterns.md, "Patterns A–F", "Styles").
+and Ritual in Roll a song: docs/guitar.md, docs/patterns.md, "Patterns A–F", "Styles"). Item 105 was PR 228 (a bass that moves: Churn, Growl, Wobble;
+Pump, the fifth pedal; the songs that use them; Chop without Skip, Spread and Scatter: docs/bass.md, docs/effects.md, "Pump").
 
 Next, in this order (the last week of January is for faults only: what isn't in by then goes to v3):
 
-105. **A bass that moves**, and **Pump** (everything dips on the kick), with the styles that use them: a listening page first, made in
-     the app itself (note 14, as are the next three).
-106. **A real drummer** (a break that's never quite the same, in a room) and **sweeps** into the drop: a listening page first.
+106. **A real drummer** (a break that's never quite the same, in a room) and **sweeps** into the drop: a listening page first, made
+     in the app itself (note 14, as are the next two).
 107. **Chopped voices**: a listening page first; there's nothing to hear yet, and it's the hardest to make sound good.
 108. **Patterns two bars long**: the largest, as it touches the pads, the saves, the export and every view. Mockups first, and the
      maintainer decides then whether it fits before the end of January or opens v3.

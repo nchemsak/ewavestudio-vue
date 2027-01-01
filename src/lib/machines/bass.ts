@@ -8,6 +8,7 @@
 
 import { reactive, ref, type Ref } from 'vue';
 import { BASS_RANGES, clampBassWave, type BassPattern, type BassVoice, type BassWave } from '../../audio/bass';
+import { clampBassMove, clampMoveSpeed, type BassMove, type MoveSpeed } from '../../audio/bassMove';
 import type { DrumEvery } from '../../audio/drums';
 
 export type BassSettings = {
@@ -19,6 +20,10 @@ export type BassSettings = {
 	decayMs: Ref<number>;
 	accent: Ref<number>;
 	slideMs: Ref<number>;
+	// Move (item 105, src/audio/bassMove.ts): what moves, how fast and how far
+	move: Ref<BassMove>;
+	moveSpeed: Ref<MoveSpeed>;
+	moveDepth: Ref<number>;
 };
 
 // The lane being edited (the current slot's Bass track), as the pads read and write it
@@ -29,6 +34,7 @@ export type BassLane = BassPattern & { every: DrumEvery[]; muted: boolean; level
 // The factory sound: a fresh page and File → New
 export const BASS_DEFAULTS = {
 	wave: 'saw' as BassWave, sub: 0.5, cutoff: 320, resonance: 0.55, envAmount: 3, decayMs: 260, accent: 0.6, slideMs: 60,
+	move: 'off' as BassMove, moveSpeed: '1/4' as MoveSpeed, moveDepth: 1,
 };
 export const BASS_LEVEL_DEFAULT = 0.6;
 
@@ -39,11 +45,12 @@ export function createBass(): BassSettings {
 	return {
 		wave: ref<BassWave>(d.wave), sub: ref(d.sub), cutoff: ref(d.cutoff), resonance: ref(d.resonance),
 		envAmount: ref(d.envAmount), decayMs: ref(d.decayMs), accent: ref(d.accent), slideMs: ref(d.slideMs),
+		move: ref<BassMove>(d.move), moveSpeed: ref<MoveSpeed>(d.moveSpeed), moveDepth: ref(d.moveDepth),
 	};
 }
 
 export function resetBassSound(b: BassSettings) {
-	for (const k of BASS_SOUND_KEYS) (b[k] as Ref<unknown>).value = BASS_DEFAULTS[k];
+	for (const k of [...BASS_SOUND_KEYS, 'move', 'moveSpeed', 'moveDepth'] as const) (b[k] as Ref<unknown>).value = BASS_DEFAULTS[k];
 }
 
 /** An empty Bass pattern: every step off, at full velocity, on `hz`, no accent, slide or tie,
@@ -65,18 +72,25 @@ export function bassVoice(b: BassSettings): BassVoice {
 	return {
 		wave: b.wave.value, sub: b.sub.value, cutoff: b.cutoff.value, resonance: b.resonance.value,
 		envAmount: b.envAmount.value, decayMs: b.decayMs.value, accent: b.accent.value, slideMs: b.slideMs.value,
+		...moveOf(b),
 	};
 }
 
+// Move, only while it's on: a sound without it is saved, and compared, as it was before Move
+const moveOf = (b: BassSettings) => (b.move.value === 'off' ? {} : { move: b.move.value, moveSpeed: b.moveSpeed.value, moveDepth: b.moveDepth.value });
+
 /** The sound as saved */
 export function bassSoundSnapshot(b: BassSettings) {
-	return Object.fromEntries(BASS_SOUND_KEYS.map((k) => [k, b[k].value])) as BassVoice;
+	return { ...Object.fromEntries(BASS_SOUND_KEYS.map((k) => [k, b[k].value])), ...moveOf(b) } as unknown as BassVoice;
 }
 
 /** A saved sound back into the settings: missing or wrongly typed values are left as they are */
 export function applyBassSound(b: BassSettings, s: any) {
 	if (!s || typeof s !== 'object') return;
 	if (typeof s.wave === 'string') b.wave.value = clampBassWave(s.wave);
+	b.move.value = clampBassMove(s.move); // (a sound from before Move doesn't move)
+	b.moveSpeed.value = clampMoveSpeed(s.moveSpeed);
+	b.moveDepth.value = typeof s.moveDepth === 'number' && Number.isFinite(s.moveDepth) ? Math.min(1, Math.max(0, s.moveDepth)) : 1;
 	for (const k of BASS_SOUND_KEYS) {
 		if (k === 'wave') continue;
 		const x = s[k];

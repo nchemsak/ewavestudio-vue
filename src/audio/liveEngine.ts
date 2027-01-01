@@ -35,6 +35,7 @@ import { createWall, driftFades, isGuitarWave, isWall, RING_ALONE_S, type Wall }
 import { spinBarEnvelopes, spinRun, spinStarts } from './driftSpin';
 import { driftMotion, driftVoice, type Drift } from '../lib/machines/drift';
 import { motionAt, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo } from './driftMotion';
+import { createPump, layPump, pumpEvents, pumpHits, pumps } from './pump';
 import { applyPulse, duckHits, pulseStepEvents, releasePulse } from './driftPulse';
 import { lfoWaveAt } from './lfo';
 import { createTicker } from './ticker';
@@ -142,6 +143,8 @@ export type LiveEngineSettings = {
 	reverb: { enabled: R<boolean>; mix: R<number>; decay: R<number>; tone: R<number>; reverse: R<boolean>; swell: R<string> };
 	// The tape pedal, last in the chain (tape.ts): age and wobble 0..1
 	tape: { enabled: R<boolean>; age: R<number>; wobble: R<number>; mode: R<TapeMode>; phone: R<boolean> };
+	// Pump (pump.ts): everything but the drums dips on each kick, by amount 0..1 (missing: off)
+	pump?: { enabled: R<boolean>; amount: R<number> };
 	// Called just before a bar's first step is built (about 100 ms before it sounds), so a
 	// change waiting for the bar (DrumSequencer's BAR QUEUE) is applied in time for it
 	onBarStart?: (time: number) => void; // just before a bar's step 1 is built; `time` is when it sounds
@@ -608,23 +611,28 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// the lo-fi one too: its bus goes straight to masterGain (`around`), crossfaded in 10 ms; its
 	// Pedals keeps its value for when FX is back on
 	const machineDry = (id: MachineId) => !!s.mix && dry(id, s.mix);
-	type MachineBus = { bus: GainNode; send: GainNode; direct: GainNode; around: GainNode; meter: AnalyserNode; data: Float32Array<ArrayBuffer> };
-	function machineBus(pedals: () => number, isDry: () => boolean): MachineBus {
+	type MachineBus = { bus: GainNode; out: AudioNode; send: GainNode; direct: GainNode; around: GainNode; meter: AnalyserNode; data: Float32Array<ArrayBuffer> };
+	// Pump (the plan's item 105, pump.ts): a gate on what each machine but the drums plays, and on what
+	// comes back from the delay and the reverb, moved together, step by step (pumpStep(), below)
+	const pump = createPump(audioCtx);
+	const pumped = (from: AudioNode): AudioNode => { const g = pump.gate(); from.connect(g); return g; };
+	function machineBus(pedals: () => number, isDry: () => boolean, pumps = true): MachineBus {
 		const bus = audioCtx.createGain();
 		const send = audioCtx.createGain();
 		const direct = audioCtx.createGain();
 		const around = audioCtx.createGain();
 		const meter = audioCtx.createAnalyser();
 		meter.fftSize = 512;
-		bus.connect(send).connect(chopMain.input);
-		bus.connect(direct).connect(preMaster);
-		bus.connect(around).connect(masterGain);
-		bus.connect(meter);
+		const out = pumps ? pumped(bus) : bus;
+		out.connect(send).connect(chopMain.input);
+		out.connect(direct).connect(preMaster);
+		out.connect(around).connect(masterGain);
+		out.connect(meter);
 		const p = Math.max(0, Math.min(1, pedals())), d = isDry();
 		send.gain.value = d ? 0 : p;
 		direct.gain.value = d ? 0 : 1 - p;
 		around.gain.value = d ? 1 : 0;
-		return { bus, send, direct, around, meter, data: new Float32Array(meter.fftSize) };
+		return { bus, out, send, direct, around, meter, data: new Float32Array(meter.fftSize) };
 	}
 	function applyPedals(m: MachineBus, p: number, isDry: boolean) {
 		const v = Math.max(0, Math.min(1, p)), t = when();
@@ -637,7 +645,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const drumsPedals = () => s.drums?.pedals ?? 1;
 	const rhythmBus = machineBus(rhythmPedals, () => machineDry('rhythm'));
 	const bassBus = machineBus(bassPedals, () => machineDry('bass'));
-	const drumsBus = machineBus(drumsPedals, () => machineDry('drums'));
+	const drumsBus = machineBus(drumsPedals, () => machineDry('drums'), false);
 	// Rhythm's noise layer: straight to preMaster, as ever (round it with Rhythm's FX off), and
 	// into Rhythm's meter; Chop cuts as much of it as Rhythm's Pedals says, in a chopper of its own
 	// (the noise skips the other pedals)
@@ -646,10 +654,11 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const noiseChop = audioCtx.createGain();
 	const noiseAround = audioCtx.createGain();
 	const chopNoise = createChopper(audioCtx);
-	rhythmNoise.connect(noiseDirect).connect(preMaster);
-	rhythmNoise.connect(noiseChop).connect(chopNoise.input);
+	const noisePumped = pumped(rhythmNoise);
+	noisePumped.connect(noiseDirect).connect(preMaster);
+	noisePumped.connect(noiseChop).connect(chopNoise.input);
 	chopNoise.output.connect(preMaster);
-	rhythmNoise.connect(noiseAround).connect(masterGain);
+	noisePumped.connect(noiseAround).connect(masterGain);
 	const noiseGains = (p: number, d: boolean) => {
 		const v = Math.max(0, Math.min(1, p));
 		return { direct: d ? 0 : 1 - v, chop: d ? 0 : v, around: d ? 1 : 0 };
@@ -660,7 +669,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		noiseChop.gain.value = g.chop;
 		noiseAround.gain.value = g.around;
 	}
-	rhythmNoise.connect(rhythmBus.meter);
+	noisePumped.connect(rhythmBus.meter);
 	watch([rhythmPedals, () => machineDry('rhythm')], ([p, d]) => {
 		applyPedals(rhythmBus, p as number, d as boolean);
 		const t = when(), g = noiseGains(p as number, d as boolean);
@@ -696,8 +705,8 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// Chop: Drift's chords through a chopper of their own, into its direct path and its reverb
 	// send (not round every pedal, with its FX off); its meter and `around` take them as they come
 	const chopDrift = createChopper(audioCtx);
-	driftBus.bus.disconnect(driftBus.direct);
-	driftBus.bus.connect(chopDrift.input);
+	driftBus.out.disconnect(driftBus.direct);
+	driftBus.out.connect(chopDrift.input);
 	chopDrift.output.connect(driftBus.direct);
 
 	/** A machine's level now, its peak over the last ~10 ms (0..1 and over) */
@@ -720,7 +729,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// The reverb's return (the plain reverb's and REV's): Drift's Duck dips it too (item 39), so
 	// the tail doesn't fill the dip; 1 otherwise
 	const reverbReturn = audioCtx.createGain();
-	reverbReturn.connect(preMaster);
+	pumped(reverbReturn).connect(preMaster);
 
 	// The plain reverb's chains (item 73): the send (tone filter → its gain, which is MIX → a
 	// convolver → its return, at full). A decay turned, or a bar line whose pattern has another,
@@ -1133,7 +1142,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 
 
 	delayDry.connect(preMaster);
-	delayWet.connect(preMaster);
+	pumped(delayWet).connect(preMaster);
 
 	// Unison: build the waves its voices start with as soon as the setting changes, rather
 	// than on the first note (a few ms each, too long for a MIDI note played 3 ms ahead)
@@ -1297,7 +1306,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	const barSeconds = () => (stepLength.value * 60) / tempo.value / 4;
 	const driftKey = (hz: number) => hz.toFixed(2);
 	// The send into the reverb (its tone filter, as the drive's sum goes into it), after Chop
-	driftBus.bus.disconnect(driftBus.send);
+	driftBus.out.disconnect(driftBus.send);
 	chopDrift.output.connect(driftBus.send);
 	driftBus.send.disconnect();
 	driftBus.send.connect(reverbToneFilter);
@@ -1611,6 +1620,22 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		if (duckRev && events.length) revDuckLast = applyPulse(reverbReturn.gain, time, events, revDuckLast);
 		else if (!duckRev) revDuckLast = releasePulse(reverbReturn.gain, time, revDuckLast);
 	}
+	// Pump: the dip of a kick on this step (Drums' slot 1, heard or not)
+	let pumpLast = 0;
+	function pumpStep(step: number, len: number, time: number, stepS: number) {
+		const p = s.pump && { enabled: s.pump.enabled.value, amount: s.pump.amount.value };
+		if (!p || !pumps(p)) return;
+		pumpLast = layPump(pump.wake(), time, pumpEvents(p, step, len, stepS, swing.value,
+			pumpHits(s.drums?.rows[0], len, Math.max(0, barCount - 1))), pumpLast);
+	}
+	function resetPump(t: number) {
+		const move = pump.move;
+		if (!move) return;
+		if (typeof move.cancelAndHoldAtTime === 'function') move.cancelAndHoldAtTime(t);
+		else { move.cancelScheduledValues(t); move.setValueAtTime(move.value, t); }
+		move.linearRampToValueAtTime(0, t + 0.01);
+		pumpLast = t + 0.01;
+	}
 	/** A gain a gate or dip may have down back to full from `t`, in 10 ms (no click) */
 	function backToFull(g: AudioParam, last: { t: number; v: number }, t: number): { t: number; v: number } {
 		if (last.v === 1 && last.t <= t) { g.cancelScheduledValues(t); g.setValueAtTime(1, t); return { t, v: 1 }; }
@@ -1622,6 +1647,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	function resetPulse(t: number) {
 		pulseLast = backToFull(driftPulse.gain, pulseLast, t);
 		revDuckLast = backToFull(reverbReturn.gain, revDuckLast, t);
+		resetPump(t);
 	}
 
 	// Drift voice END
@@ -1827,6 +1853,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			// Drift's Motion: this step's points; its Pulse: this step's gate or dip
 			motionStep(barCount - 1, stepIndex, stepLength.value, startTime, stepDuration);
 			pulseStep(stepIndex, stepLength.value, startTime, stepDuration);
+			pumpStep(stepIndex, stepLength.value, startTime, stepDuration);
 			// The ambient sounds' Breathe (item 94), whether one is on or not, so one that comes in is in time
 			breathed = breatheStep(ambientBus.breath.gain, s.ambience?.breathe ?? 0, stepIndex, stepLength.value, startTime, stepDuration, breathed);
 			// REV with Next hit: a hit on this step, any machine's, swells until the next one
@@ -1883,7 +1910,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 				if (hit && hit.vel > 0) {
 					const t = startTime + (stepIndex % 2 === 1 ? stepDuration * swing.value : 0);
 					const kick = !!s.drums && machineHeard('drums') && !s.drums.slots[0]?.muted && kickPlays(s.drums.rows[0], stepIndex, barCount - 1);
-					playBass(bassNoteFromHit(hit, t, stepDuration, swing.value, bl.level, feltBass(feel, barCount - 1, stepIndex, stepDuration, kick)));
+					playBass(bassNoteFromHit(hit, t, stepDuration, swing.value, bl.level, feltBass(feel, barCount - 1, stepIndex, stepDuration, kick), (barCount - 1) * stepLength.value));
 				}
 			}
 

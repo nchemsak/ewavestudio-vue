@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyChop, chopActive, chopMoves, chopSnapshot, CHOP_DEFAULTS, createChop, resetChop, stepIn, CHOP_EVERY, CHOP_CUTS } from './chop';
+import { applyChop, chopActive, chopMoves, chopSnapshot, CHOP_DEFAULTS, createChop, resetChop, stepIn, CHOP_EVERY, CHOP_CUTS, cutsOffered } from './chop';
 
 describe('Chop\'s settings', () => {
 	it('start off; switched on, 1/16 and a roll every 4 bars at full depth', () => {
@@ -19,6 +19,16 @@ describe('Chop\'s settings', () => {
 		expect(chopActive(c)).toBe(false);
 		c.depth = 0.1;
 		expect(chopActive(c)).toBe(true);
+	});
+
+	it('the Cut list leaves out the three the maintainer didn\'t like (item 105), but shows a project\'s own', () => {
+		expect(cutsOffered('1/16')).toEqual(['off', '1/16', '1/8', 'trance']);
+		for (const cut of ['skip', 'spread', 'scatter'] as const) {
+			expect(cutsOffered(cut).filter((c) => !cutsOffered('off').includes(c))).toEqual([cut]);
+			const c = createChop();
+			applyChop(c, { enabled: true, cut }); // a project saved with one still has it
+			expect(c.cut).toBe(cut);
+		}
 	});
 
 	it('load what\'s valid, and the defaults for the rest', () => {

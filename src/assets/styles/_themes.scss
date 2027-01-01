@@ -304,6 +304,7 @@ $machines: (
     --pedal-delay: #f2857c;
     --pedal-reverb: #b9a2e4;
     --pedal-tape: #6cc9bd;
+    --pedal-pump: #6fa8dc;
 }
 
 /* The logo's three colours, from the top of the sun down (AppLogo.vue, item 93): each theme's own, a warm
@@ -352,6 +353,7 @@ $machines: (
     --pedal-delay: #d6894f;
     --pedal-reverb: #e8dec7;
     --pedal-tape: #b3ad72;
+    --pedal-pump: #6f9fc4;
 }
 
 .theme-flat {
@@ -363,6 +365,7 @@ $machines: (
     --pedal-delay: #f2734f;
     --pedal-reverb: #a99bf0;
     --pedal-tape: #45bfa8;
+    --pedal-pump: #5b9bea;
 }
 
 /* Sunrise: light, so dark ink wherever the dark themes have white (header-fg, text-strong, the
@@ -389,7 +392,7 @@ $machines: (
 }
 
 /* The effect pedals (PR 79, option A of three mockups): each keeps its own colour (an orange
-   delay, a yellow overdrive, a stone reverb, a green tape), shaded for the theme, with its name engraved in
+   delay, a yellow overdrive, a stone reverb, a green tape, a blue Pump), shaded for the theme, with its name engraved in
    dark ink (white with a glow was hard to read). The pedals read --pedal-hi / --pedal-lo (the
    body), --pedal-ink (the knobs' and switch's captions), --pedal-ink-off (a switch while its
    pedal is off), --pedal-name and --pedal-name-shadow; without a theme's values they keep
@@ -397,7 +400,8 @@ $machines: (
 .delay-pedal,
 .drive-pedal,
 .reverb-pedal,
-.tape-pedal {
+.tape-pedal,
+.pump-pedal {
     --pedal-ink: rgba(0, 0, 0, 0.9);
     --pedal-ink-off: rgba(0, 0, 0, 0.8); /* PR 93: 0.5 measured 1.2–1.9 : 1 on the pedals */
     --pedal-name: rgba(0, 0, 0, 0.86);
@@ -417,6 +421,7 @@ $machines: (
     .drive-pedal { --pedal-hi: #ffe27a; --pedal-lo: #f5b847; }
     .reverb-pedal { --pedal-hi: #cbbcf2; --pedal-lo: #9d88d8; }
     .tape-pedal { --pedal-hi: #8fe3d6; --pedal-lo: #4dbdbb; }
+    .pump-pedal { --pedal-hi: #8fc4ff; --pedal-lo: #5b93e6; }
 }
 
 .theme-dark {
@@ -424,6 +429,7 @@ $machines: (
     .drive-pedal { --pedal-hi: #d3be6a; --pedal-lo: #b39538; }
     .reverb-pedal { --pedal-hi: #aaa59c; --pedal-lo: #817a6e; }
     .tape-pedal { --pedal-hi: #9fb59c; --pedal-lo: #718c75; }
+    .pump-pedal { --pedal-hi: #8fa9c4; --pedal-lo: #62809e; }
 }
 
 /* Sunrise: candy */
@@ -432,6 +438,7 @@ $machines: (
     .drive-pedal { --pedal-hi: #ffe066; --pedal-lo: #ffbf3c; }
     .reverb-pedal { --pedal-hi: #cdbcff; --pedal-lo: #a58df2; }
     .tape-pedal { --pedal-hi: #93f0d6; --pedal-lo: #4fd3b8; }
+    .pump-pedal { --pedal-hi: #9ed2ff; --pedal-lo: #62aef5; }
 }
 
 .theme-analog {
@@ -442,15 +449,17 @@ $machines: (
     .drive-pedal { --pedal-hi: #e0bb5e; --pedal-lo: #c49b3a; }
     .reverb-pedal { --pedal-hi: #e8dec7; --pedal-lo: #c8b996; }
     .tape-pedal { --pedal-hi: #b3ad72; --pedal-lo: #8d8748; }
+    .pump-pedal { --pedal-hi: #86b2d4; --pedal-lo: #5c8db3; }
 }
 
 /* Flat: a solid colour each, the name in ink with no shine under it */
 .theme-flat {
-    .delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal { --pedal-name-shadow: none; }
+    .delay-pedal, .drive-pedal, .reverb-pedal, .tape-pedal, .pump-pedal { --pedal-name-shadow: none; }
     .delay-pedal { --pedal-hi: #f2734f; --pedal-lo: #f2734f; }
     .drive-pedal { --pedal-hi: #f0c23b; --pedal-lo: #f0c23b; }
     .reverb-pedal { --pedal-hi: #a99bf0; --pedal-lo: #a99bf0; }
     .tape-pedal { --pedal-hi: #45bfa8; --pedal-lo: #45bfa8; }
+    .pump-pedal { --pedal-hi: #5b9bea; --pedal-lo: #5b9bea; }
 }
 
 @supports (color: color-mix(in oklab, #000, #fff)) {

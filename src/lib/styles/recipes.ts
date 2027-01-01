@@ -138,8 +138,9 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 
 	// House
-	'house-deep': { description: 'Deep house: organ stabs on the off-beats, a round bass between the kicks, claps, open hats, a pad pumping with the kick, a little swing.',
+	'house-deep': { description: 'Deep house: organ stabs on the off-beats, a round bass between the kicks, claps, open hats, everything but the drums pumping with the kick, a little swing.',
 		recipe: {
+			pump: [0.8, 0.9], // (item 105: a lot)
 			tempo: [120, 124], swing: [0.1, 0.18], scale: 'dorian', forms: ['repeat'],
 			synth: { waves: ['organ', 'sine', 'hollow'], decay: [120, 260], cutoff: [900, 2500], res: [0.5, 1.5],
 				filterEnv: { chance: 0.5, amount: [1, 2.5], ms: [60, 160] },
@@ -173,6 +174,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 	// Techno
 	'techno-driving': { description: 'Driving techno: a rolling bass between heavy kicks, a metallic FM stab echoing, open hats on the off-beats.',
 		recipe: {
+			pump: [0.4, 0.5], // (a little)
 			tempo: [128, 134], swing: [0, 0.05], scale: 'naturalMinor', forms: ['repeat'],
 			synth: { waves: ['sine', 'triangle', 'square'], decay: [60, 160], cutoff: [1500, 4500], res: [1, 3],
 				fm: { chance: 1, ratios: [1.5, 2], index: [3, 8] },
@@ -220,8 +222,9 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 
 	// Trance
-	'trance-uplifting': { description: 'Uplifting trance: a wide supersaw arpeggio in sixteenths, a rolling bass between the kicks, a chopped pad, a long build.',
+	'trance-uplifting': { description: 'Uplifting trance: a wide supersaw arpeggio in sixteenths, a rolling bass between the kicks, a chopped pad, all of it pumping with the kick, a long build.',
 		recipe: {
+			pump: [0.6, 0.7], // (the maintainer's yes, PR 228: between a lot and a little, so its fast arpeggio is still heard)
 			tempo: [136, 140], swing: [0, 0], scale: 'naturalMinor', forms: ['repeat'],
 			synth: { waves: ['sawtooth'], decay: [120, 240], cutoff: [2500, 6000], res: [0.8, 2],
 				unison: { chance: 1, voices: [3], detune: [14, 25], spread: [60, 85] },
@@ -253,7 +256,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 
 	// Drum and bass
-	'dnb-liquid': { description: 'Liquid drum and bass: a fast two-step break, a long sliding sub bass, soft keys and strings over it.',
+	'dnb-liquid': { description: 'Liquid drum and bass: a fast two-step break, a long, wide bass that churns slowly, soft keys and strings over it.',
 		recipe: {
 			tempo: [170, 176], swing: [0, 0], scale: 'dorian', forms: ['four', 'canon', 'climax', 'two'],
 			synth: { waves: ['sine', 'organ', 'glass'], decay: [300, 700], cutoff: [1500, 4000], res: [0.5, 1],
@@ -261,7 +264,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 				delay: { chance: 0.7, divisions: ['1/8.', '1/4'], mix: [0.2, 0.3], pingPong: 0.6 },
 				tape: { chance: 0.3, age: [0.1, 0.3], wobble: [0.1, 0.3] } },
 			synthPattern: { rhythms: ['x.....x...x.....', 'x.......x..x....', 'x..x......x.....', '..x...x.....x...'], notes: 'line', span: [0, 9], vel: [0.55, 0.75] },
-			bass: { waves: ['saw'], sub: [0.8, 1], cutoff: [100, 220], res: [0.1, 0.3], env: [0.5, 1.5], decay: [600, 1200], accent: [0.2, 0.4], slide: [80, 150],
+			bass: { move: { sounds: ['churn'], speeds: ['2/1', '2/1', '1/1'], depth: [0.8, 0.95] }, waves: ['saw'], sub: [0.8, 1], cutoff: [100, 220], res: [0.1, 0.3], env: [0.5, 1.5], decay: [600, 1200], accent: [0.2, 0.4], slide: [80, 150],
 				rhythms: ['x-----x---..x---', 'x---------s-x---', 'x-------x---t---', 'x-----.x--f-----'] },
 			drums: { kit: [slot(['kick', 'round'], [-1, 2], [0.4, 0.7], [0.85, 1]), slot(['crack', 'snare'], [0, 3], [0.4, 0.7], [0.75, 0.9]),
 				slot(['shaker'], [-1, 2], [0.3, 0.6], [0.3, 0.45]), slot(['closed'], [0, 2], [0.1, 0.3], [0.35, 0.5])],
@@ -285,14 +288,14 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 				grooves: [{ k: 'x.........x.....', s: BACKBEAT, p: 'c...............', h: HATS16 }, { k: 'x.x.......x...x.', s: BACKBEAT, p: '', h: HATS8 }] },
 			drift: { chance: 0.2, sounds: ['tide'], progression: 'hold' },
 		} },
-	'dnb-jungle': { description: 'Jungle: a chopped break with ghost snares and rolls, a deep sub, dub organ stabs echoing on the off-beats.',
+	'dnb-jungle': { description: 'Jungle: a chopped break with ghost snares and rolls, a deep bass that wobbles, dub organ stabs echoing on the off-beats.',
 		recipe: {
 			tempo: [160, 168], swing: [0, 0], scale: 'dorian', forms: ['two', 'four', 'call'],
 			synth: { waves: ['organ', 'hollow'], decay: [100, 220], cutoff: [1500, 4000], res: [0.5, 1.5],
 				reverb: { chance: 0.8, mix: [0.2, 0.3], decay: [1.5, 2.5] },
 				delay: { chance: 0.8, divisions: ['1/8.', '1/4'], mix: [0.25, 0.35] } },
 			synthPattern: { rhythms: ['..x...x...x...x.', '......x.......x.', '..x.....x.x.....'], notes: 'root', degrees: [7, 4, 2], vel: [0.6, 0.8] },
-			bass: { waves: ['saw'], sub: [0.9, 1], cutoff: [90, 160], res: [0, 0.2], env: [0.3, 0.8], decay: [400, 900], accent: [0.2, 0.4], slide: [80, 140],
+			bass: { move: { sounds: ['wobble'], speeds: ['1/2'], depth: [0.7, 0.85] }, waves: ['saw'], sub: [0.9, 1], cutoff: [90, 160], res: [0.3, 0.45], env: [0.3, 0.8], decay: [400, 900], accent: [0.2, 0.4], slide: [80, 140],
 				rhythms: ['x-----x-..x-----', 'x-------x--s-x--', 'x--x------x-----'] },
 			drums: { kit: [slot(['kick', 'round'], [0, 3], [0.4, 0.7], [0.85, 1]), slot(['snare', 'crack'], [1, 4], [0.4, 0.7], [0.75, 0.9]),
 				slot(['conga', 'tom', 'wood'], [-2, 3], [0.3, 0.6], [0.4, 0.6]), slot(['closed', 'shaker'], [0, 2], [0.1, 0.3], [0.35, 0.5])],
@@ -485,7 +488,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 
 	// Glitch (item 76: IDM's new flavours, so its rolls don't all sound alike; Hyperpop, above, joins it)
-	'idm-cutup': { description: 'Cut-up: a warm broken groove of round FM keys, cut and scattered in time by Chop, spinning at each change.',
+	'idm-cutup': { description: 'Cut-up: a warm broken groove of round FM keys, cut up by Chop at its changes: repeats, spins and stops.',
 		recipe: {
 			tempo: [102, 118], swing: [0, 0.08], scale: 'dorian', forms: ['four', 'call', 'canon', 'two'],
 			synth: { waves: ['hollow', 'organ', 'glass'], decay: [150, 350], cutoff: [1500, 4500], res: [0.5, 1.5],
@@ -853,6 +856,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 	'trap-slowrave': { description: 'Slow rave: witch house from a club anthem played at half speed: its running arpeggio low and blurred, big soft chords, a heavy half-time beat.',
 		recipe: {
+			pump: [0.8, 0.9], // (a lot)
 			tempo: [68, 80], swing: [0, 0], scale: 'naturalMinor', scales: ['dorian'], forms: ['four', 'minorloop', 'canon', 'climax'], layout: TWO_BAR_CHORDS,
 			synth: { waves: ['sawtooth', 'triangle', 'hollow'], attack: [6, 16], decay: [260, 480], cutoff: [900, 1700], res: [0.5, 1],
 				unison: { chance: 1, voices: [3], detune: [10, 16], spread: [70, 100] },
@@ -932,14 +936,14 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 			intro: { chance: 0.6 },
 			chop: { chance: 0.5, cut: ['off'], fill: ['stop', 'spin'], every: ['change'], depth: [0.9, 1] },
 		} },
-	'dnb-minimal': { description: 'Minimal: a rim for a snare, a rolling sub, one short stab echoing across a lot of empty space.',
+	'dnb-minimal': { description: 'Minimal: a rim for a snare, a rolling, churning bass, one short stab echoing across a lot of empty space.',
 		recipe: {
 			tempo: [172, 176], swing: [0, 0], scale: 'naturalMinor', scales: ['dorian'], forms: ['repeat'],
 			synth: { waves: ['hollow', 'organ', 'square'], attack: [1, 2], decay: [140, 280], cutoff: [1800, 4500], res: [0.8, 2],
 				delay: { chance: 1, divisions: ['1/8.', '1/4'], mix: [0.3, 0.4], pingPong: 1 },
 				reverb: { chance: 1, mix: [0.12, 0.2], decay: [1.2, 2] } },
 			synthPattern: { rhythms: ['..x...........e.', '......x.........', '..x.......u.....', '..........x.....'], notes: 'root', degrees: [0, 4, 7], vel: [0.9, 1] },
-			bass: { waves: ['saw'], sub: [0.95, 1], cutoff: [70, 130], res: [0, 0.15], env: [0, 0.4], decay: [300, 600], accent: [0.2, 0.4], slide: [60, 120],
+			bass: { move: { sounds: ['churn'], speeds: ['1/1'], depth: [0.7, 0.85] }, waves: ['saw'], sub: [0.95, 1], cutoff: [70, 130], res: [0, 0.15], env: [0, 0.4], decay: [300, 600], accent: [0.2, 0.4], slide: [60, 120],
 				rhythms: ['x..x..x...x..x..', 'x..x..x-..x..f..', 'x.x...x..x..x...', 'x..x..x...x-~l-.'], vel: [0.75, 0.95], turn: 0.3 },
 			drums: { kit: [slot(['round', 'kick'], [-2, 0], [0.4, 0.6], [0.85, 1]), slot(['rim'], [-1, 2], [0.3, 0.5], [0.7, 0.85]),
 				slot(['wood'], [2, 6], [0.05, 0.2], [0.3, 0.42]), slot(['shaker'], [-1, 2], [0.2, 0.4], [0.25, 0.38])],
@@ -964,7 +968,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 					{ k: 'x...x...x..x..x.', s: '....x.......x..g', p: '..l.2.....l.3...', h: '..h...h...h...h.' }] },
 			drift: { chance: 1, sounds: ['pump', 'trance'], cutoff: [1000, 2600], progression: 'random', strike: 0.5 },
 			intro: { chance: 0.7, kinds: ['beat', 'building'] },
-			chop: { chance: 0.5, cut: ['off', 'skip'], fill: ['stop', 'roll'], every: ['change'], depth: [0.8, 1], in: ['build', 'breakdown'] },
+			chop: { chance: 0.5, cut: ['off'], fill: ['stop', 'roll'], every: ['change'], depth: [0.8, 1] },
 		} },
 	'idm-arpstorm': { description: 'Arp storm: notes so fast they become a texture, climbing and falling over three octaves, one still chord to hold on to.',
 		recipe: {
@@ -1020,7 +1024,6 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 					{ k: 'x.....?.........', s: '....!.....?..?..', p: '..?....?....!...', h: 'l..l..l..l..l.l.' }] },
 			drift: { chance: 1, sounds: ['glass', 'haze', 'strings'], own: { haze: { cutoff: 1300, level: 0.193 }, strings: { cutoff: 1500, level: 0.152 } }, progression: 'random' },
 			intro: { chance: 0.6, kinds: ['tune', 'beat'] },
-			chop: { chance: 0.4, cut: ['scatter'], fill: ['off'], every: ['change'], depth: [0.25, 0.4], in: ['breakdown', 'build'] },
 			ambient: { chance: 0.9, through: 0.8, sounds: [['rain'], ['crickets']] },
 		} },
 	// Item 90: four stranger ways to use the app
@@ -1270,7 +1273,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 			intro: { chance: 1, kinds: ['tune'] },
 		} },
 	// Dubstep (11d). Its first: the deep, empty end, a low growl that wobbles in time
-	'club-dubstep': { description: 'Dubstep: half the speed it seems, a lot of empty space, a bass you feel, a low growl that wobbles in time, echoes going off into the dark.',
+	'club-dubstep': { description: 'Dubstep: half the speed it seems, a lot of empty space, a bass you feel that growls in time, a low synth wobbling over it, echoes going off into the dark.',
 		recipe: {
 			tempo: [138, 142], swing: [0, 0.08], scale: 'naturalMinor', scales: ['phrygian', 'dorian'], keeps: ['beat', 'bass'], forms: ['two', 'repeat', 'minorloop', 'build'],
 			synth: { waves: ['sawtooth', 'square', 'hollow'], attack: [2, 6], decay: [1100, 1500], cutoff: [850, 1400], res: [2, 3.5],
@@ -1279,7 +1282,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 				delay: { chance: 1, divisions: ['1/4.', '1/8.'], mix: [0.2, 0.3], pingPong: 0.8 },
 				reverb: { chance: 1, mix: [0.18, 0.28], decay: [2, 3], tone: [0.2, 0.4] } },
 			synthPattern: { octave: -1, rhythms: ['x.....x...x.....', 'x...x.......x...', 'x.....x.......x.', '....x.....x...x.', 'x..x........x...'], notes: 'riff', degrees: [0, 0, 2, 6, 4], vel: [0.9, 1], slides: [1, 1] },
-			bass: { gain: 0.7, waves: ['saw'], sub: [0.95, 1], cutoff: [70, 120], res: [0, 0.1], env: [0, 0.4], decay: [900, 1600], accent: [0.1, 0.3], slide: [80, 160],
+			bass: { move: { sounds: ['growl'], speeds: ['1/4', '1/4', '1/4T'], depth: [0.75, 0.85] }, gain: 0.7, waves: ['saw'], sub: [0.95, 1], cutoff: [70, 120], res: [0, 0.1], env: [0, 0.4], decay: [900, 1600], accent: [0.1, 0.3], slide: [80, 160],
 				rhythms: ['x-----....x--~b-', 'x---......x-----', 'x-------..l--~..', 'x--.x-....f--~..'], vel: [0.85, 0.95] },
 			drums: { gain: 0.62, kit: [slot(['sub', 'kick'], [-2, 1], [0.5, 0.8], [0.9, 1]), slot(['snare', 'clap'], [-3, 0], [0.7, 1], [0.75, 0.9]), slot(['rim', 'wood'], [-4, 0], [0.2, 0.5], [0.3, 0.45]), slot(['closed', 'shaker'], [-2, 1], [0.1, 0.3], [0.28, 0.4])],
 				grooves: [{ k: 'x.....?...o.....', s: '........x.......', p: '...l..l....l..l.', h: 'l..l..l...l..l..' }, { k: 'x.........x..?..', s: '........x......g', p: '......l...l..l..', h: '..l..l.l..l..l.2' }, { k: 'x..x......x.....', s: '........x.......', p: '.....l.......l..', h: 'h.l.l.h.l.l.h.l3' }] },
@@ -1299,7 +1302,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 				drive: { chance: 1, amount: [0.2, 0.32], mix: [0.35, 0.5], tone: [2500, 5000] },
 				reverb: { chance: 1, mix: [0.1, 0.18], decay: [1.2, 2] } },
 			synthPattern: { octave: -1, rhythms: ['x.....x.....x...', 'x...x.....x.x...', 'x..x..x...x.....', 'x.......x..x..x.'], notes: 'riff', degrees: [0, 1, 0, 6, 3], vel: [0.85, 1], slides: [1, 2] },
-			bass: { gain: 0.55, waves: ['saw'], sub: [0.9, 1], cutoff: [90, 160], res: [0, 0.1], env: [0.2, 0.8], decay: [600, 1200], accent: [0.2, 0.4], slide: [60, 120],
+			bass: { move: { sounds: ['growl'], speeds: ['mix'], depth: [0.9, 1] }, gain: 0.55, waves: ['saw'], sub: [0.9, 1], cutoff: [90, 160], res: [0, 0.1], env: [0.2, 0.8], decay: [600, 1200], accent: [0.2, 0.4], slide: [60, 120],
 				rhythms: ['x-----x-....x---', 'x--.x---..x-x---', 'x--x--x---x-----'], vel: [0.85, 0.95] },
 			drums: { gain: 0.6, kit: [slot(['kick', 'subclick'], [0, 2], [0.5, 0.8], [0.95, 1]), { ...slot(['crack', 'snare'], [-1, 2], [0.7, 1], [0.9, 1]), snap: 0.6 }, slot(['china', 'tom'], [-3, 0], [0.4, 0.8], [0.35, 0.5]), slot(['closed'], [0, 3], [0.1, 0.25], [0.32, 0.45])],
 				grooves: [{ k: 'x.....x...x.....', s: '........x.......', p: 'c.............l.', h: 'h.l.h.l.h.l.h.l3' }, { k: 'x..x......x..x..', s: '........x.....g.', p: 'e...............', h: 'hlhlh.h.hlh2h.hl' }, { k: 'x.........x...x.', s: '........x......2', p: '............l.l.', h: 'h.h.h.h3h.h.h.h.' }] },
@@ -1318,7 +1321,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 				reverb: { chance: 1, mix: [0.34, 0.44], decay: [2.5, 3], tone: [0.25, 0.4], reverse: 0.5 },
 				tape: { chance: 1, age: [0.25, 0.4], wobble: [0.25, 0.4], vinyl: 0.8 } },
 			synthPattern: { rhythms: ['x.....x..x......', '...x..x.......x.', 'x..x.......x....', '......x..x..x...'], notes: 'line', span: [2, 9], vel: [0.6, 0.8], slides: [1, 2] },
-			bass: { ...DEEP_BASS, gain: 0.85, decay: [900, 1500], rhythms: ['x-----..x--~f---', 'x-------....l---', 'x---..x-----~b--'], vel: [0.75, 0.85] },
+			bass: { move: { sounds: ['churn'], speeds: ['1/1', '1/1', '2/1'], depth: [0.7, 0.85] }, ...DEEP_BASS, gain: 0.85, decay: [900, 1500], rhythms: ['x-----..x--~f---', 'x-------....l---', 'x---..x-----~b--'], vel: [0.75, 0.85] },
 			drums: { kit: [slot(['round', 'sub'], [-2, 1], [0.35, 0.6], [0.8, 0.95]), slot(['rim', 'wood'], [-3, 0], [0.3, 0.6], [0.6, 0.75]), slot(['wood', 'conga'], [2, 6], [0.1, 0.25], [0.25, 0.38]), slot(['shaker', 'closed'], [-1, 3], [0.1, 0.25], [0.28, 0.4])],
 				grooves: [{ k: 'x.........x.....', s: '....x.......x..g', p: '.l....l..l....?.', h: '..hl..hl..hl..hl' }, { k: 'x......?..x.....', s: '....x..g....x...', p: '...l.....l..l...', h: '..h2..h...h...h2' }, { k: 'x.....x...x.....', s: '....x.......x...', p: '......l....l..l.', h: 'l.h.l.hll.h.l.hl' }] },
 			drift: { chance: 1, sounds: ['haze', 'strings'], cutoff: [700, 1600], progression: 'random', pulse: { mode: 'duck', depth: [0.4, 0.6] } },
@@ -1731,12 +1734,12 @@ export const MORE: Readonly<Record<string, More>> = {
 	'dnb-jungle': { rhythms: ['x.....x...x...x.'], grooves: [{ k: 'x.........x...x.', s: '....x..x.x..x..g', p: '..l.....l.......', h: 'h2h.h.h2h.h.h.h.' }],
 		turn: 0.3, bassTurn: 0.4, snap: 0.5, chop: FILLS_AT_CHANGE(0.4, ['stop', 'roll']) },
 	'idm-warm': { rhythms: ['x.x..x..x.x..x..', 'x..x..x...x..x..'], grooves: [{ k: 'x.....x..x......', s: '....l.......l...', p: 'l..l..l..l..l...', h: 'l.l.l.l.l.l.l.l.' }] },
-	// Cut-up is Chop's flavour: its scatter all through, a spin every 8 bars in half its songs
-	'idm-cutup': { chop: { chance: 1, cut: ['scatter'], fill: ['off', 'spin'], every: [8], depth: [0.6, 0.9] } },
+	// Cut-up is Chop's flavour: a fill at four of its changes (Scatter all through until item 105)
+	'idm-cutup': { chop: { chance: 1, cut: ['off'], fill: ['roll', 'climb', 'spin', 'stop'], every: ['change'], depth: [0.8, 1], most: 4 } },
 	'idm-wonky': { turn: 0.4 },
 	'idm-clockwork': { turn: 0.7, bassTurn: 0.5 },
 	'pop-hyperpop': { rhythms: ['xxx.xxx.xxx.xx.x'], bassRhythms: ['x--x--x-..s-x---'],
-		chop: { chance: 0.4, cut: ['off', 'off', 'scatter', 'spread'], fill: ['roll', 'spin', 'climb'], every: ['change'], depth: [0.6, 0.9], in: ['build', 'breakdown'] } },
+		chop: { chance: 0.4, cut: ['off'], fill: ['roll', 'spin', 'climb'], every: ['change'], depth: [0.6, 0.9] } },
 	'trap-trap': { rhythms: ['x.....x.x...x...', 'x..x......x..x..'], bassRhythms: ['x-------x--s-x--'], bassTurn: 0.5, chop: FILLS_AT_CHANGE(0.3, ['stop']) },
 	'trap-witch': { rhythms: ['x...........x...'], bassTurn: 0.3, chop: FILLS_AT_CHANGE(0.25, ['stop']) },
 	'trap-dark': { rhythms: ['x.x.x...x.x.x...', 'x..x.x..x..x.x..'], bassTurn: 0.5, chop: FILLS_AT_CHANGE(0.3, ['stop']) },
@@ -1758,7 +1761,7 @@ export const MORE: Readonly<Record<string, More>> = {
 // The ambient sounds under some songs of the styles whose place has one (item 82; songAmbience.ts
 // says where in the song). The others have none, but for what item 101's say in their recipe. Far away, or in and
 // out with the bar (Near–Far and Breathe), in some songs since item 101: the maintainer's note 1 after PR 220, newer
-// features used where they suit; likewise Climb, Spread, Echo out and Half speed in the fills and cuts above.
+// features used where they suit; likewise Climb, Echo out and Half speed in the fills above.
 const RAIN = ['rain'] as const, WAVES = ['waves'] as const, CRICKETS = ['crickets'] as const, WIND = ['wind'] as const;
 const STORM = ['rain', 'thunder'] as const, GALE = ['wind', 'thunder'] as const;
 export const AMBIENT: Readonly<Record<string, AmbientRecipe>> = {

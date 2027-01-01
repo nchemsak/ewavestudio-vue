@@ -10,6 +10,7 @@
 // engines read a pattern the same way. A note is cut where the next one starts
 // (`cut()`), as a single-voice synth retriggers.
 
+import { buildMove, type BassMove, type MoveGrid, type MoveSpeed } from './bassMove';
 import { everyPlays, everyUsed, type DrumEvery } from './drums';
 
 export type BassWave = 'saw' | 'square';
@@ -30,6 +31,8 @@ export type BassVoice = {
 	decayMs: number;    // the note's and the filter's decay
 	accent: number;     // 0..1: how much an accented step stands out
 	slideMs: number;    // how long a slide takes
+	// Move (the plan's item 105, bassMove.ts; missing: off): what moves, how fast, how far (0..1)
+	move?: BassMove; moveSpeed?: MoveSpeed; moveDepth?: number;
 };
 
 export const BASS_RANGES = {
@@ -136,6 +139,7 @@ export type BassNote = {
 	holdUntil?: number; // a tied or slid note holds until then before it decays (missing: time)
 	glides?: { time: number; freq: number }[];
 	tone?: number;      // the filter's cutoff, times (Feel's, feel.ts; missing: 1)
+	grid?: MoveGrid;    // where it is in the song, for Move (missing: played by hand)
 };
 
 export type BassWiring = {
@@ -188,20 +192,16 @@ export function bassQ(resonance: number) {
 	return 0.7 + r * r * 14;
 }
 
-/** Plays one note; returns when it ends and a way to cut it short */
-export function playBassNote(v: BassVoice, note: BassNote, w: BassWiring): BassSounding {
-	const { ctx } = w;
-	const t = note.time;
-	const shape = bassNoteShape(v, note);
-	const slideTc = Math.max(0.01, v.slideMs / 1000) / 3;
-
+/** The plain voice, into `out` (the note's envelope): the wave and Sub through the one filter */
+function plainBass(ctx: BaseAudioContext, v: BassVoice, n: { freq: number; t: number; glides: { time: number; freq: number }[]; slideTc: number; cutoff: number; envCents: number; envTc: number }, out: AudioNode): OscillatorNode[] {
+	const { t } = n;
 	const osc = ctx.createOscillator();
 	osc.type = v.wave === 'square' ? 'square' : 'sawtooth';
 	const sub = ctx.createOscillator();
 	sub.type = 'sine';
 	for (const [o, m] of [[osc, 1], [sub, 0.5]] as const) {
-		o.frequency.setValueAtTime(note.freq * m, t);
-		for (const g of note.glides ?? []) o.frequency.setTargetAtTime(g.freq * m, g.time, slideTc);
+		o.frequency.setValueAtTime(n.freq * m, t);
+		for (const g of n.glides) o.frequency.setTargetAtTime(g.freq * m, g.time, n.slideTc);
 	}
 	const oscGain = ctx.createGain();
 	oscGain.gain.value = v.wave === 'square' ? SQUARE_BALANCE : 1;
@@ -210,16 +210,31 @@ export function playBassNote(v: BassVoice, note: BassNote, w: BassWiring): BassS
 
 	const filter = ctx.createBiquadFilter();
 	filter.type = 'lowpass';
-	const cutoff = Math.max(20, Math.min(18000, v.cutoff * (note.tone ?? 1)));
-	filter.frequency.setValueAtTime(cutoff, t);
+	filter.frequency.setValueAtTime(n.cutoff, t);
 	filter.Q.setValueAtTime(bassQ(v.resonance), t);
 	// The envelope: an offset in cents on detune, kept under 18 kHz
-	const envCents = 1200 * Math.min(shape.envOct, Math.log2(18000 / cutoff));
-	filter.detune.setValueAtTime(envCents, t);
-	filter.detune.setTargetAtTime(0, t + ATTACK_S, shape.envTc);
+	filter.detune.setValueAtTime(n.envCents, t);
+	filter.detune.setTargetAtTime(0, t + ATTACK_S, n.envTc);
+	osc.connect(oscGain).connect(filter);
+	sub.connect(subGain).connect(filter);
+	filter.connect(out);
+	osc.start(t);
+	sub.start(t);
+	return [osc, sub];
+}
 
+/** Plays one note; returns when it ends and a way to cut it short */
+export function playBassNote(v: BassVoice, note: BassNote, w: BassWiring): BassSounding {
+	const { ctx } = w;
+	const t = note.time;
+	const shape = bassNoteShape(v, note);
+	const slideTc = Math.max(0.01, v.slideMs / 1000) / 3;
+
+	const cutoff = Math.max(20, Math.min(18000, v.cutoff * (note.tone ?? 1)));
+	const envCents = 1200 * Math.min(shape.envOct, Math.log2(18000 / cutoff));
 	const env = ctx.createGain();
 	const peak = Math.max(0.0001, note.amp * shape.peak);
+	env.gain.value = 0; // (Move's saws start a little before the note)
 	env.gain.setValueAtTime(0, t);
 	env.gain.linearRampToValueAtTime(peak, t + ATTACK_S);
 	env.gain.setValueAtTime(peak, shape.hold);
@@ -229,16 +244,17 @@ export function playBassNote(v: BassVoice, note: BassNote, w: BassWiring): BassS
 
 	// The cut: a gain of its own, so cutting needs no knowledge of where the envelope is
 	const cutGain = ctx.createGain();
-	osc.connect(oscGain).connect(filter);
-	sub.connect(subGain).connect(filter);
-	filter.connect(env).connect(cutGain);
+	env.connect(cutGain);
 	for (const o of w.out) cutGain.connect(o);
-
-	osc.start(t);
-	sub.start(t);
-	osc.stop(shape.end + 0.01);
-	sub.stop(shape.end + 0.01);
-	osc.onended = () => { try { cutGain.disconnect(); } catch { /* gone */ } };
+	const glides = note.glides ?? [];
+	const sources = v.move && v.move !== 'off'
+		? buildMove(ctx, { move: v.move, speed: v.moveSpeed ?? '1/4', depth: v.moveDepth ?? 1 }, {
+			freq: note.freq, time: t, hold: shape.hold, end: shape.end, glides, slideTc, envCents, envTc: shape.envTc, cutoff, q: bassQ(v.resonance),
+			wave: v.wave === 'square' ? 'square' : 'sawtooth', sub: Math.max(0, Math.min(1, v.sub)), grid: note.grid,
+		}, env)
+		: plainBass(ctx, v, { freq: note.freq, t, glides, slideTc, cutoff, envCents, envTc: shape.envTc }, env);
+	for (const x of sources) x.stop(shape.end + 0.01);
+	sources[0]!.onended = () => { try { cutGain.disconnect(); } catch { /* gone */ } };
 
 	let end = shape.end;
 	return {
@@ -248,8 +264,7 @@ export function playBassNote(v: BassVoice, note: BassNote, w: BassWiring): BassS
 			const from = Math.max(at, t);
 			cutGain.gain.setValueAtTime(1, from);
 			cutGain.gain.linearRampToValueAtTime(0, from + CUT_S);
-			osc.stop(from + CUT_S + 0.005);
-			sub.stop(from + CUT_S + 0.005);
+			for (const x of sources) x.stop(from + CUT_S + 0.005);
 			end = from + CUT_S;
 		},
 	};
@@ -263,14 +278,14 @@ export function bassNotesForBar(p: BassPattern, n: number, barStart: number, ste
 	bassBarPlan(p, n, bar).forEach((hit) => {
 		if (!hit || hit.vel <= 0) return;
 		const t = barStart + stepOffset(0, hit.step, stepS, swing);
-		notes.push(bassNoteFromHit(hit, t, stepS, swing, level, felt?.(hit.step)));
+		notes.push(bassNoteFromHit(hit, t, stepS, swing, level, felt?.(hit.step), bar * n));
 	});
 	return notes;
 }
 
 type FeltNote = { late: number; gain: number; tone: number };
-/** One hit as a note starting at `t` */
-export function bassNoteFromHit(hit: BassHit, t: number, stepS: number, swing: number, level: number, felt?: FeltNote): BassNote {
+/** One hit as a note starting at `t`; `at0`: its bar's first step, counted from the song's start (Move) */
+export function bassNoteFromHit(hit: BassHit, t: number, stepS: number, swing: number, level: number, felt?: FeltNote, at0 = 0): BassNote {
 	const at = t + (felt?.late ?? 0); // (the whole note, its hold and glides, as late or early)
 	return {
 		freq: hit.freq,
@@ -280,6 +295,7 @@ export function bassNoteFromHit(hit: BassHit, t: number, stepS: number, swing: n
 		holdUntil: at + stepOffset(hit.step, hit.steps - 1, stepS, swing),
 		glides: hit.glides.map((g) => ({ time: at + stepOffset(hit.step, g.at, stepS, swing), freq: g.freq })),
 		...(felt && felt.tone !== 1 ? { tone: felt.tone } : {}),
+		grid: { at: at0 + hit.step, stepS },
 	};
 }
 

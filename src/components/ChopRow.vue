@@ -25,7 +25,7 @@
                 @keydown="onWinKey(k, $event)">{{ k === 'fill' ? chopFillWindow(chop.fill) : words(k, chop[k]) }}</button>
             <div v-if="open === k" :ref="(el) => { listEl = el as HTMLElement | null; }" class="cr-list" :class="{ up }" role="listbox"
                 :aria-label="k === 'cut' ? 'Cut' : 'Fill'">
-                <button v-for="v in (k === 'cut' ? CHOP_CUTS : CHOP_FILLS)" :key="v" type="button" role="option" class="cr-item"
+                <button v-for="v in (k === 'cut' ? cutsOffered(chop.cut) : CHOP_FILLS)" :key="v" type="button" role="option" class="cr-item"
                     :class="{ on: v === chop[k] }" :aria-selected="v === chop[k] ? 'true' : 'false'"
                     @click="choose(k, v)"><b>{{ words(k, v) }}</b><small>{{ tips(k, v) }}</small></button>
             </div>
@@ -69,7 +69,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import Knob from './Knob.vue';
 import { useLayer } from '../composables/useLayer';
 import {
-    CHOP_CUTS, CHOP_CUT_TIPS, CHOP_CUT_WORDS, CHOP_EVERY, CHOP_FILLS, CHOP_FILL_TIPS, CHOP_FILL_WORDS, chopFillWindow, chopMoves, stepIn, type Chop,
+    cutsOffered, CHOP_CUT_TIPS, CHOP_CUT_WORDS, CHOP_EVERY, CHOP_FILLS, CHOP_FILL_TIPS, CHOP_FILL_WORDS, chopFillWindow, chopMoves, stepIn, type Chop,
     type ChopSongBar,
 } from '../lib/machines/chop';
 import { barMove, CLIMB, cutRepeats, ECHO_STEPS, ECHOES, gateWindows, moveStart } from '../audio/chop';
@@ -121,7 +121,7 @@ function close() { open.value = null; }
 function onWinKey(k: Kind, e: KeyboardEvent) {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault();
-    const list = k === 'cut' ? CHOP_CUTS : CHOP_FILLS;
+    const list = k === 'cut' ? cutsOffered(props.chop.cut) : CHOP_FILLS;
     set({ [k]: stepIn<string>(list, props.chop[k], e.key === 'ArrowRight' ? 1 : -1) } as Partial<Chop>);
 }
 function onDown(e: PointerEvent) {

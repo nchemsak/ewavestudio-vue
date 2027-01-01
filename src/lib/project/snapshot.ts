@@ -30,6 +30,7 @@ import { arpRateFrom, type ArpRate } from '../melody/arp';
 import { NOTE_TO_SEMITONE } from '../melody/theory';
 import type { KeyAt } from '../melody/keyPlace';
 import { clampTapeMode, TAPE_DEFAULTS, type TapeMode } from '../../audio/tape';
+import { PUMP_DEFAULTS, type Pump } from '../../audio/pump';
 import { clampSampleLength, sampleFrom, SAMPLE_LENGTH_DEFAULT } from '../../audio/sample';
 import { DEFAULT_SWELL, isSwell } from '../../audio/reverb/reverse';
 import { crashChanged, crashDefaults, crashFrom, type SongCrash } from '../../audio/crash';
@@ -123,6 +124,8 @@ export type ProjectState = {
 			reverse: Ref<boolean>; swell: Ref<string> };
 		// The tape pedal, last in the chain (src/audio/tape.ts): age and wobble 0..1
 		tape: { enabled: Ref<boolean>; age: Ref<number>; wobble: Ref<number>; mode: Ref<TapeMode>; phone: Ref<boolean> };
+		// Pump (item 105, src/audio/pump.ts): amount 0..1
+		pump: { enabled: Ref<boolean>; amount: Ref<number> };
 	};
 	instruments: Ref<Instrument[]>;
 	// Patterns A–F (src/lib/patterns/slots.ts): the six slots and which one plays (0–5). The
@@ -256,6 +259,8 @@ function byName(st: ProjectState) {
 		tapeWobble: fx.tape.wobble,
 		tapeMode: fx.tape.mode,
 		tapePhone: fx.tape.phone,
+		pumpEnabled: fx.pump.enabled,
+		pumpAmount: fx.pump.amount,
 		instruments: st.instruments,
 		patternSlots: st.patterns.slots,
 		currentSlot: st.patterns.current,
@@ -274,6 +279,8 @@ function byName(st: ProjectState) {
 
 // Build START
 
+const pumpSaved = (p: Pump): { pump?: Pump } => (p.enabled || p.amount !== PUMP_DEFAULTS.amount ? { pump: { ...p } } : {});
+
 // All saved settings as a plain, serializable object
 export function buildSnapshot(st: ProjectState) {
 	const {
@@ -290,7 +297,7 @@ export function buildSnapshot(st: ProjectState) {
 		delayEnabled, delaySync, delayDivision, delayTime, delayFeedback, delayMix, delayToneEnabled, delayToneHz, delayToneType, delayPingPong,
 		driveEnabled, driveType, driveAmount, driveTone, driveMix, driveCrush,
 		reverbEnabled, reverbMix, reverbDecay, reverbTone, reverbReverse, reverbSwell,
-		tapeEnabled, tapeAge, tapeWobble, tapeMode, tapePhone,
+		tapeEnabled, tapeAge, tapeWobble, tapeMode, tapePhone, pumpEnabled, pumpAmount,
 		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, chainChop, chainCrash, style, styleFlavor, songParts, melodyUi, selectedWaveform,
 	} = byName(st);
 
@@ -414,6 +421,8 @@ export function buildSnapshot(st: ProjectState) {
 				mode: tapeMode.value,
 				phone: tapePhone.value,
 			},
+			// Pump, once it's used (so a project without it is saved, and shared, as it was before it)
+			...pumpSaved({ enabled: pumpEnabled.value, amount: pumpAmount.value }),
 
 		},
 		instruments: instruments.value.map(i => ({
@@ -515,7 +524,10 @@ export function buildSnapshot(st: ProjectState) {
 	// A pattern's own pedals and mix (item 73): `fx` and the mix's fields are the song's (kept
 	// aside while the pattern showing has its own), and each pattern's own is `patterns.own`, only
 	// once one has (an older project, or one without, stays as it was)
-	if (showsOwn(st, 'pedals')) snap.fx = songPedals(st);
+	if (showsOwn(st, 'pedals')) {
+		const { pump, ...fx } = songPedals(st);
+		snap.fx = { ...fx, ...pumpSaved(pump) };
+	}
 	if (showsOwn(st, 'mix')) songMixIntoSnapshot(snap, songMix(st));
 	const own = ownNow(st);
 	const aside = st.patterns.ownAside.value;
@@ -568,7 +580,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		delayEnabled, delaySync, delayDivision, delayTime, delayFeedback, delayMix, delayToneEnabled, delayToneHz, delayToneType, delayPingPong,
 		driveEnabled, driveType, driveAmount, driveTone, driveMix, driveCrush,
 		reverbEnabled, reverbMix, reverbDecay, reverbTone, reverbReverse, reverbSwell,
-		tapeEnabled, tapeAge, tapeWobble, tapeMode, tapePhone,
+		tapeEnabled, tapeAge, tapeWobble, tapeMode, tapePhone, pumpEnabled, pumpAmount,
 		instruments, patternSlots, currentSlot, chain, chainOn, chainRepeats, chainChop, chainCrash, style, styleFlavor, songParts, melodyUi, selectedWaveform,
 	} = byName(st);
 
@@ -770,7 +782,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		reverbReverse.value = s.fx.reverb.reverse === true;
 		reverbSwell.value = isSwell(s.fx.reverb.swell) ? s.fx.reverb.swell : DEFAULT_SWELL;
 	}
-	if (s.fx?.tape || s.fx?.delay || s.fx?.drive || s.fx?.reverb) {
+	if (s.fx?.tape || s.fx?.pump || s.fx?.delay || s.fx?.drive || s.fx?.reverb) {
 		// The tape pedal: a project saved before it (it has the other pedals, not this one)
 		// gets it off, at its starting values
 		const t = s.fx.tape;
@@ -780,6 +792,8 @@ export function applySnapshot(st: ProjectState, s: any) {
 		tapeWobble.value = knob(t?.wobble, TAPE_DEFAULTS.wobble);
 		tapeMode.value = clampTapeMode(t?.mode);
 		tapePhone.value = t?.phone === true; // PHONE (the plan's item 14): older projects off
+		pumpEnabled.value = s.fx.pump?.enabled === true; // Pump (item 105): the same
+		pumpAmount.value = knob(s.fx.pump?.amount, PUMP_DEFAULTS.amount);
 	}
 
 	if (s.melody) {
@@ -1012,6 +1026,9 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	// and so does how much of it plays
 	sample.value = null;
 	sampleLength.value = SAMPLE_LENGTH_DEFAULT;
+	// Pump too: the song's, whatever the Synth's sound (item 105)
+	st.fx.pump.enabled.value = PUMP_DEFAULTS.enabled;
+	st.fx.pump.amount.value = PUMP_DEFAULTS.amount;
 
 	selectedKeyRoot.value = 'A';
 	globalOctaveOffset.value = 0;

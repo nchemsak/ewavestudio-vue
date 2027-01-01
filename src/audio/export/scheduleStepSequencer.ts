@@ -34,6 +34,7 @@ import { barChordKey, createDriftFilter, createParticleGate, driftNoteRuns, GRAI
 import { createWall, driftFades, isWall, RING_ALONE_S } from "../guitar";
 import { spinBarEnvelopes, spinRun, spinStarts } from "../driftSpin";
 import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo, type DriftMotion } from "../driftMotion";
+import { createPump, layPump, pumpEvents, pumpHits, pumps, type Pump } from "../pump";
 import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse, type PulseMode } from "../driftPulse";
 import { seededRandom } from "../../lib/random";
 import { AMBIENCE_FADE_S, ambienceGain, ambientSpans, breatheStep, createAmbientBus, startAmbient, stopAmbient, type BreathState } from "../ambience";
@@ -115,6 +116,9 @@ export type StepSequencerState = {
 		strikes?: boolean[]; lifts?: boolean[] };
 	// The Rhythm machine's Pedals (missing: all of it through the pedals)
 	rhythmPedals?: number;
+	// Pump's kicks (the plan's item 105, src/audio/pump.ts; the pedal itself is in `fx`): Drums' slot 1's row, or
+	// one per bar with the chain, heard or not (missing: nothing pumps)
+	kicks?: DrumRow[];
 	// The machines whose FX is off (the rail's FX cap, the plan's item 12): dry, round every
 	// pedal, the lo-fi one too (missing: none)
 	dryMachines?: Partial<Record<'rhythm' | 'bass' | 'drums' | 'drift', boolean>>;
@@ -163,6 +167,7 @@ export type StepSequencerState = {
 			reverse?: boolean; // REV: the reverb backwards (reverb/reverse.ts; missing: off)
 			swell?: string;    // REV's length: 'next' (until the next hit) or a fixed one
 		};
+		pump?: Pump; // everything but the drums dips on the kick (item 105, pump.ts; missing: off)
 		// The tape pedal, last in the chain (tape.ts; missing: off)
 		tape?: {
 			enabled: boolean;
@@ -354,7 +359,12 @@ export function scheduleStepSequencer(
 	const reverbOut = partOut('reverb');
 	// The reverb's return (the plain reverb's and REV's), which Drift's Duck dips too (item 39), as live
 	const reverbReturn = ctx.createGain();
-	reverbReturn.connect(reverbOut);
+	// Pump, as live: a gate on what each machine but the drums plays, and on what comes back from the
+	// delay and the reverb, every bar's kicks (every stem's the same, so they add up)
+	const barPump = (b: number) => (state.barSounds?.length ? state.barSounds[b % state.barSounds.length].fx : state.fx).pump;
+	const pump = !state.oneShot && state.kicks?.length && (state.barSounds ?? [state]).some((x) => pumps(x.fx.pump)) ? createPump(ctx) : null;
+	const pumped = (from: AudioNode): AudioNode => { if (!pump) return from; const g = pump.gate(); from.connect(g); return g; };
+	pumped(reverbReturn).connect(reverbOut);
 	const noiseOut = partOut('noise');
 	// A machine whose FX is off (dryMachines): its part goes round every pedal, the lo-fi one too,
 	// straight to the master as live; not into fullBus (the tape's saturation doesn't hear it, as
@@ -398,6 +408,19 @@ export function scheduleStepSequencer(
 		}
 	}
 	if (part === 'ambience') return playback;
+	if (pump) {
+		const rows = state.kicks!, stepS = 60 / state.bpm / 4;
+		let last = -1;
+		const lay = (b: number) => {
+			const bar = b % bars, p = barPump(bar);
+			if (!pumps(p)) return;
+			const hits = pumpHits(rows[bar % rows.length], state.stepsCount, bar), move = pump.wake();
+			for (let i = 0; i < state.stepsCount; i++) last = layPump(move, barAt(b) + i * stepS, pumpEvents(p!, i, state.stepsCount, stepS, clamp01(state.swing), hits), last);
+		};
+		// (a seamless loop's tail is folded onto its start: the kicks go on through it)
+		const more = state.loop ? Math.ceil(state.tailSeconds / barS) : 0;
+		players.push((b) => { lay(b); if (b === bars - 1) for (let k = 1; k <= more; k++) lay(b + k); });
+	}
 	const songMix: SoundMix = {
 		rhythm: { level: clamp01(state.channelVolume), pedals: clamp01(state.rhythmPedals ?? 1), fx: !state.dryMachines?.rhythm },
 		bass: { level: clamp01(state.bass?.level ?? 0), pedals: clamp01(state.bass?.pedals ?? 1), fx: !state.dryMachines?.bass },
@@ -673,7 +696,7 @@ export function scheduleStepSequencer(
 		// Connect FX to master
 		// -------------------------------------------------------------------------
 		delayDry.connect(dryOut);
-		delayWet.connect(delayOut);
+		pumped(delayWet).connect(delayOut);
 		reverbWet.connect(reverbReturn);
 		return { key, gate: gateIn, driftGate, revOn, revSwell, openRev };
 	};
@@ -769,12 +792,13 @@ export function scheduleStepSequencer(
 		const around = ctx.createGain(), direct = ctx.createGain();
 		followBars(around.gain, (b) => (isDry('rhythm', b) ? 1 : 0));
 		followBars(direct.gain, (b) => (isDry('rhythm', b) ? 0 : chopNoise ? 1 - m(b).pedals : 1));
-		noiseIn.connect(around).connect(noiseAround);
-		noiseIn.connect(direct).connect(noiseOut);
+		const noise = pumped(noiseIn);
+		noise.connect(around).connect(noiseAround);
+		noise.connect(direct).connect(noiseOut);
 		if (chopNoise) {
 			const send = ctx.createGain();
 			followBars(send.gain, (b) => (isDry('rhythm', b) ? 0 : m(b).pedals));
-			noiseIn.connect(send).connect(chopNoise.input);
+			noise.connect(send).connect(chopNoise.input);
 			chopNoise.output.connect(noiseOut);
 		}
 	}
@@ -786,9 +810,10 @@ export function scheduleStepSequencer(
 		followBars(send.gain, (b) => (isDry(id, b) ? 0 : m(b).pedals));
 		followBars(direct.gain, (b) => (isDry(id, b) ? 0 : 1 - m(b).pedals));
 		followBars(around.gain, (b) => (isDry(id, b) ? 1 : 0));
-		bus.connect(send).connect(pedalsIn);
-		bus.connect(direct).connect(dryOut);
-		bus.connect(around).connect(dryAround);
+		const out = id === 'drums' ? bus : pumped(bus);
+		out.connect(send).connect(pedalsIn);
+		out.connect(direct).connect(dryOut);
+		out.connect(around).connect(dryAround);
 		return bus;
 	};
 	const rhythmBus = machineBus('rhythm');
@@ -925,14 +950,15 @@ export function scheduleStepSequencer(
 		}
 		filter.connect(particle.input);
 		particle.output.connect(level).connect(pulse);
+		const played = pumped(pulse);
 		// Its FX off: round every pedal; on: Chop's chopper of its own, then all of it to the dry
 		// part and Pedals of it into the reverb (its bar's board)
 		const around = ctx.createGain(), wet = ctx.createGain();
 		followBars(around.gain, (b) => (isDry('drift', b) ? 1 : 0));
 		followBars(wet.gain, (b) => (isDry('drift', b) ? 0 : 1));
-		pulse.connect(around).connect(dryAround);
-		const out = chopDrift ? chopDrift.output : pulse;
-		if (chopDrift) pulse.connect(chopDrift.input);
+		played.connect(around).connect(dryAround);
+		const out = chopDrift ? chopDrift.output : played;
+		if (chopDrift) played.connect(chopDrift.input);
 		out.connect(wet).connect(dryOut);
 		out.connect(send).connect(driftIn);
 		layPulse(d, pulse.gain);

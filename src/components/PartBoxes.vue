@@ -381,8 +381,8 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
 
 .parts-pedals {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
 }
 
 .parts-pedals i {
@@ -411,6 +411,7 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
 .parts-pedals .drive { --pc: var(--pedal-drive); }
 .parts-pedals .reverb { --pc: var(--pedal-reverb); }
 .parts-pedals .tape { --pc: var(--pedal-tape); }
+.parts-pedals .pump { --pc: var(--pedal-pump); }
 /* THE PICTURES END */
 
 @media (prefers-reduced-motion: reduce) {

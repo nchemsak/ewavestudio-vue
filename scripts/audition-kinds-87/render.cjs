@@ -28,6 +28,7 @@ async function render(p, c) {
 	await p.waitForTimeout(1200);
 	await fileMenu(p, 'Export audio or MIDI…');
 	const d = p.getByRole('dialog', { name: 'Export audio' });
+	await d.waitFor(); // (its chunk, the first time)
 	const play = d.getByRole('group', { name: 'Play' });
 	if (await play.count()) {
 		await play.getByRole('button', { name: c.play === 'chain' ? 'Song' : /^Pattern/ }).click();

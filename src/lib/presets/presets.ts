@@ -32,10 +32,10 @@ type Synth = ProjectSnapshot['synth'];
 type Fx = ProjectSnapshot['fx'];
 
 // What a preset may set. Left out on purpose: the key and octave (they tune the pads), the
-// noise mask (which steps get noise), the noise's legacy `type`, and the delay's time and sync
-// (the time is the division at the tempo).
+// noise mask (which steps get noise), the noise's legacy `type`, the delay's time and sync
+// (the time is the division at the tempo), and Pump (the song's: a sound leaves it as it is).
 export type PresetSynth = DeepPartial<Omit<Synth, 'tuning' | 'noise'> & { noise: Omit<Synth['noise'], 'mask' | 'type'> }>;
-export type PresetFx = DeepPartial<Omit<Fx, 'delay'> & { delay: Omit<Fx['delay'], 'time' | 'sync'> }>;
+export type PresetFx = DeepPartial<Omit<Fx, 'delay' | 'pump'> & { delay: Omit<Fx['delay'], 'time' | 'sync'> }>;
 
 export type SynthPreset = {
 	id: string;          // stable name, for tests and analytics
@@ -94,9 +94,10 @@ function settingsText(s: any, fx: any): string {
 	const { tuning, noise, randomWaves, sample, sampleLength, ...synth } = s.synth;
 	const { mask, type, ...noiseRest } = noise ?? {};
 	const { time, ...delay } = fx.delay ?? {};
+	const { pump: _, ...rest } = fx; // (Pump is the song's, on whatever the sound: item 105)
 	return JSON.stringify({
 		synth: { ...synth, noise: noiseRest },
-		fx: { ...fx, delay: delay.sync ? delay : { ...delay, time } },
+		fx: { ...rest, delay: delay.sync ? delay : { ...delay, time } },
 		wave: s.selectedWaveform,
 	});
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_STYLES, ANY_STYLE, STYLES, flavorIdFrom, flavorsOf, loadRecipes, loadedRecipes, styleById, styleIdFrom } from './styles';
 import { AMBIENT, DRIFT_LEVEL, LEVEL_DB, MASH_UP, RECIPES, STYLE_ROWS, flavorById, flavorFor, mashUp, rollFlavor, styleFeel, trimmedRecipe, withMore, withRows } from './recipes';
-import { degreeSemis, styleBassPattern, styleBassSound, styleChop, styleChopSong, styleDrift, styleDriftProgression, styleDriftSound, styleDrumKit, styleDrumPattern, styleMadeHits, styleSynthPattern, styleSynthSound, type ChopRecipe } from './roll';
+import { degreeSemis, styleBassPattern, styleBassSound, styleChop, styleChopSong, styleDrift, styleDriftProgression, styleDriftSound, styleDrumKit, styleDrumPattern, styleMadeHits, styleSynthPattern, stylePump, styleSynthSound, type ChopRecipe } from './roll';
 import { CHAIN_LENGTH } from '../patterns/slots';
-import { CHOP_CUTS, CHOP_EVERY, CHOP_FILLS } from '../machines/chop';
+import { CHOP_EVERY, CHOP_FILLS, cutsOffered } from '../machines/chop';
 import { WAVE_IDS } from '../../audio/waves';
 import { LFO_DIVISIONS } from '../../audio/lfo';
 import { DELAY_DIVISIONS } from '../delaySync';
@@ -479,15 +479,38 @@ describe('Round 3 (item 76): what items 68–75 made, in the rolls', () => {
 			if (i) expect(within(i.chance, [0, 1]), f.id).toBe(true);
 			const c = f.recipe.chop;
 			if (!c) continue;
-			for (const x of c.cut) expect(CHOP_CUTS, f.id).toContain(x);
+			for (const x of c.cut) expect(cutsOffered('off'), f.id).toContain(x); // never Skip, Spread or Scatter (item 105)
 			for (const x of c.fill) expect(CHOP_FILLS, f.id).toContain(x);
 			for (const x of c.every) expect(CHOP_EVERY, f.id).toContain(x);
 			expect(within(c.chance, [0, 1]), f.id).toBe(true);
 			// an emphasis (the maintainer, after the audition): in some songs, not all, but Cut-up's; in
-			// most of Drag's, Sigil's, Arp storm's and Deconstructed's, a stop or a spin at two to four
+			// most of Drag's, Sigil's, Arp storm's and Deconstructed's (Cut-up's since item 105), a fill at two to four
 			// changes (item 87, kept as the maintainer heard them), and the loud Dubstep's and Chase's (item 101, likewise)
 			if (!['idm-cutup', 'trap-drag', 'trap-sigil', 'idm-arpstorm', 'idm-deconstructed', 'club-dubstep-heavy', 'horror-chase-hide'].includes(f.id)) expect(c.chance, f.id).toBeLessThanOrEqual(0.5);
-			else if (f.id !== 'idm-cutup') expect([c.cut, within(c.most ?? 2, [2, 4])], f.id).toEqual([['off'], true]);
+			else expect([c.cut, within(c.most ?? 2, [2, 4])], f.id).toEqual([['off'], true]);
+		}
+	});
+
+	it('a bass that moves, and Pump, in the kinds the maintainer picked by ear (item 105)', () => {
+		const moves = Object.fromEntries(FLAVORS.filter((f) => f.recipe.bass?.move).map((f) => [f.id, f.recipe.bass!.move!.sounds.join()]));
+		expect(moves).toEqual({
+			'dnb-liquid': 'churn', 'dnb-jungle': 'wobble', 'dnb-minimal': 'churn', 'club-dubstep': 'growl', 'club-dubstep-heavy': 'growl', 'club-garage-night': 'churn',
+		});
+		for (const f of FLAVORS) rolls(8, (r) => {
+			if (!f.recipe.bass) return;
+			const v = styleBassSound(f.recipe.bass, r), m = f.recipe.bass.move;
+			expect(v.move ?? 'off', f.id).toBe(m ? m.sounds[0] : 'off');
+			if (m) expect([v.wave, m.speeds.includes(v.moveSpeed!), within(v.moveDepth!, m.depth)], f.id).toEqual(['saw', true, true]);
+		});
+		const amounts = Object.fromEntries(FLAVORS.filter((f) => f.recipe.pump).map((f) => [f.id, f.recipe.pump]));
+		expect(amounts).toEqual({ 'house-deep': [0.8, 0.9], 'techno-driving': [0.4, 0.5], 'trance-uplifting': [0.6, 0.7], 'trap-slowrave': [0.8, 0.9] });
+		for (const f of FLAVORS) {
+			const p = stylePump(f.recipe, seeded(3));
+			expect(p.enabled, f.id).toBe(!!f.recipe.pump);
+			if (f.recipe.pump) {
+				expect(within(p.amount, f.recipe.pump)).toBe(true);
+				expect(f.recipe.drums, f.id).toBeTruthy(); // it needs a kick
+			}
 		}
 	});
 
@@ -506,7 +529,7 @@ describe('Round 3 (item 76): what items 68–75 made, in the rolls', () => {
 		expect(on).toBeGreaterThan(15);
 		expect(on).toBeLessThan(45);
 		expect(styleChop(undefined, seeded(1))).toBeNull(); // off, its knobs left as they are
-		expect(styleChop(flavorById('idm-cutup')!.recipe.chop, seeded(1))).toMatchObject({ enabled: true, cut: 'scatter', every: 8 });
+		expect(styleChop(flavorById('idm-cutup')!.recipe.chop, seeded(1))).toMatchObject({ enabled: true, cut: 'off', every: 'change' });
 	});
 
 	it('Chop as an emphasis: a fill at two of the song\'s turning points at most, a Cut in its build alone', () => {

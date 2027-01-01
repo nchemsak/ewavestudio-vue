@@ -123,7 +123,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
       other below (at 568 px side by side squeezed the LFO's screen and bay). Until PR 106 the
       classic LFO card (the power tile, its five targets on a line) and Noise with an ON pill.
       Noise was a switch and a knob on Sound until PR 73; the LFO wasn't on the phone at all.
-    - **FX**: the four pedals in PR 99's look (`.fx-pair.pedalboard`, see "The tape pedal"):
+    - **FX**: the pedals, **five across since item 105** (Pump the fourth, narrower, Amount its one knob; 5 px between them under 720
+      px), the other four in PR 99's look (`.fx-pair.pedalboard`, see "The tape pedal"):
       the name on a ribbon with its LED (and REV under it on the reverb), screws, jack sockets,
       two knobs by two with their captions under them, a treadle; kept tall (236 px, a 48 px
       treadle), the lo-fi stomp box with its reels or record in a window. At most 150 px wide,

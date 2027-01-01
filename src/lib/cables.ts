@@ -8,21 +8,21 @@
 //   - The plates stand in the order the sound travels: a tune is written, an instrument plays it, it goes
 //     through the pedals and into the mix, and out to the speakers.
 //   - Each cable has a length and a hang of its own, whatever else is plugged in.
-import type { BassWave } from '../audio/bass';
+import { BASS_TILES, type BassTile } from './bassTiles';
 import { PULSE_MODES, PULSE_NAMES, type PulseMode } from '../audio/driftPulse';
 import type { LfoTarget } from '../audio/lfo';
 import { SAND, type Hang } from './cord';
 import type { MachineId } from './machines/mix';
 
 export type PartId = 'song' | 'compose' | 'sound' | 'fx';
-export type PedalId = 'drive' | 'delay' | 'reverb' | 'tape';
+export type PedalId = 'drive' | 'delay' | 'reverb' | 'tape' | 'pump';
 
 /** What a socket or a key does, and to what: the front's own switches */
 export type Act =
     | ['mute' | 'choose' | 'through' | 'past', MachineId]
     | ['pedal', PedalId]
     | ['lfo', LfoTarget]
-    | ['wave', BassWave]
+    | ['wave', BassTile]
     | ['pulse', PulseMode]
     | ['slot', number]
     | ['mode', 'random' | 'arp'];
@@ -60,7 +60,8 @@ export type PatchState = {
     /** Something plays the Pulse wave; notes have FM: what the LFO needs to move them */
     pulseInUse: boolean;
     fmInUse: boolean;
-    bassWave: BassWave;
+    /** What Bass's tiles have lit: a wave, or one that moves (item 105) */
+    bassWave: BassTile;
     drums: { name: string; hue: number; muted: boolean }[];
     pulse: PulseMode;
     pedals: Record<PedalId, boolean>;
@@ -72,7 +73,7 @@ export type PatchState = {
 export const MACHINE_COLOURS: Record<MachineId, string> = { rhythm: '#7cc8ff', bass: '#ffd257', drums: '#ff8f7a', drift: '#6fe0b4' };
 /** ...and their cords', in rubber: deeper */
 const CORDS: Record<MachineId, string> = { rhythm: '#2f7fc4', bass: '#e0a91f', drums: '#cf4a34', drift: '#2f9a6c' };
-const PEDAL_COLOURS: Record<PedalId, string> = { drive: 'var(--pedal-drive)', delay: 'var(--pedal-delay)', reverb: 'var(--pedal-reverb)', tape: 'var(--pedal-tape)' };
+const PEDAL_COLOURS: Record<PedalId, string> = { drive: 'var(--pedal-drive)', delay: 'var(--pedal-delay)', reverb: 'var(--pedal-reverb)', tape: 'var(--pedal-tape)', pump: 'var(--pedal-pump)' };
 const LFO = 'var(--lfo-mod, #ffc53d)', LFO_CORD = 'var(--cord-lfo)', TUNE = 'hsl(var(--pt-accent) 82% 62%)', TUNE_CORD = 'hsl(var(--pt-accent) 70% 51%)';
 /** A cable that stays, and the name of a socket it's in */
 const BLACK = '#34313c', PLAIN = '#e4dfd6';
@@ -86,6 +87,10 @@ export const PEDAL_ORDER: readonly { id: PedalId; name: string; says: string }[]
     { id: 'drive', name: 'Drive', says: 'Overdrive is on' }, { id: 'delay', name: 'Delay', says: 'Delay is on' },
     { id: 'reverb', name: 'Reverb', says: 'Reverb is on' }, { id: 'tape', name: 'Lo-fi', says: 'Lo-fi is on' },
 ];
+
+/** Pump (item 105) isn't one the sound goes through in its turn: it dips what the instruments play and what
+    comes back from the pedals, on each kick. So a key of its own, with no cable */
+export const PUMP = { id: 'pump', name: 'Pump', says: 'Pump is on' } as const;
 
 // EACH CABLE'S OWN HANG START: fixed, so none moves when another is switched, and no two alike
 const hang = (sag: number, leanA: number, leanB: number): Hang => ({ sagA: sag, sagB: sag, leanA, leanB });
@@ -112,6 +117,7 @@ export function allBacks(s: PatchState): Back {
         s.machines.map((m) => ({ id: `${prefix}-${m.id}`, name: m.name, colour: MACHINE_COLOURS[m.id], ...more(m) }));
     const heard = s.machines.filter((m) => !m.muted), silent = s.machines.filter((m) => m.muted);
     const own = voice(s);
+    const pedalKey = (p: { id: PedalId; name: string; says: string }): Jack => ({ id: p.id, name: p.name, colour: PEDAL_COLOURS[p.id], on: s.pedals[p.id], act: ['pedal', p.id], says: p.says, key: true });
     const plates: Plate[] = [
         {
             id: 'compose', name: 'Compose', rows: [
@@ -134,7 +140,7 @@ export function allBacks(s: PatchState): Back {
         },
         {
             id: 'fx', name: 'Pedals', rows: [
-                [{ title: 'The pedals, in order', jacks: PEDAL_ORDER.map((p) => ({ id: p.id, name: p.name, colour: PEDAL_COLOURS[p.id], on: s.pedals[p.id], act: ['pedal', p.id], says: p.says, key: true })) }],
+                [{ title: 'The pedals, in order', size: 4, jacks: PEDAL_ORDER.map(pedalKey) }, { title: 'Kick', size: 1, jacks: [PUMP].map(pedalKey) }],
                 // (a socket that's in, clicked, comes out, as any other does)
                 [{ title: 'Into the pedals', jacks: [...each('in', (m) => plugged(m, m.fx, ['through', m.id], `${m.name} goes through the pedals`)), { id: 'wet', name: 'Out', colour: PLAIN, on: true }] }],
             ],
@@ -184,9 +190,9 @@ function voice(s: PatchState): { bay: Bay; cable?: Cable; note?: Note } {
         case 'bass': return {
             bay: { title: 'Bass plays a', jacks: [
                 { id: 'wave', name: 'Wave', colour: MACHINE_COLOURS.bass, on: true },
-                ...(['saw', 'square'] as const).map((w): Jack => ({ id: `wave-${w}`, name: w === 'saw' ? 'Saw' : 'Square', colour: MACHINE_COLOURS.bass, on: s.bassWave === w, act: ['wave', w], says: `Bass plays a ${w} wave` })),
+                ...BASS_TILES.map(({ id: w, name }): Jack => ({ id: `wave-${w}`, name, colour: MACHINE_COLOURS.bass, on: s.bassWave === w, act: ['wave', w], says: `Bass plays a ${w}${w === 'saw' || w === 'square' ? ' wave' : ''}` })),
             ] },
-            cable: { id: 'wave', colour: CORDS.bass, from: 'wave', to: `wave-${s.bassWave}`, hang: hang(56, -.08, .13), b: { fits: ['wave-saw', 'wave-square'], says: 'Bass plays one of these' }, by: ['bass'] },
+            cable: { id: 'wave', colour: CORDS.bass, from: 'wave', to: `wave-${s.bassWave}`, hang: hang(56, -.08, .13), b: { fits: BASS_TILES.map((t) => `wave-${t.id}`), says: 'Bass plays one of these' }, by: ['bass'] },
         };
         // (a drum's name is in its pads' colour)
         case 'drums': return { bay: { title: 'The kit', jacks: s.drums.map((d, k): Jack => ({ id: `drum-${k}`, name: d.name, colour: `hsl(${d.hue} 88% 68%)`, on: !d.muted, act: ['slot', k], says: `${d.name} is on`, key: true })) } };

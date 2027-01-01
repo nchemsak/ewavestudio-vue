@@ -211,9 +211,9 @@ async function falling(wrong, name, open, back) {
 async function guitar(wrong, name, on) {
 	for (const k of on) await click(k);
 	const lit = new Set();
-	let last = null;
-	// (Four seconds; longer while all 16 lamps are lit: a chord with over four bars left, as some rolled songs start with)
-	for (let t = 0; t < 40 || (t < 400 && lit.size < 4 && [...lit].every((l) => l.endsWith(' 16'))); t++) {
+	let last = null, from = 0;
+	// (Four seconds from the first lamp out: all 16 stay lit while a chord has over four bars left, as some rolled songs start with)
+	for (let t = 0; t < 400 && t < from + 40; t++) {
 		await sleep(100);
 		last = await js(`const s = document.querySelector('.gh-sheet'); if (!s) return null;
 			const box = (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom].map(Math.round); };
@@ -221,6 +221,7 @@ async function guitar(wrong, name, on) {
 				lit: s.querySelectorAll('.gh-lamps i.lit').length, name: s.querySelector('.gh-now').textContent.trim(),
 				fingers: [...s.querySelectorAll('.gn-finger')].filter((f) => f.style.opacity === '1').map(box) };`);
 		if (last) lit.add(`${last.name} ${last.lit}`);
+		if (lit.size === 1) from = t;
 	}
 	if (!last) { wrong.push("the guitar helper didn't open"); return; }
 	const { sheet, neck, board, letters, fingers } = last, wide = (b) => b[2] - b[0];

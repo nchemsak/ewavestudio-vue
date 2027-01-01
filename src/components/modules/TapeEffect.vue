@@ -4,7 +4,7 @@
          the pitch sways) and PHONE (the plan's item 14: 300 Hz–3.4 kHz in mono). Two reels, or records, turn beside its name while it plays (the deck
          has a window for them). -->
     <KnobGroup v-model="localEnabled" title="Lo-fi" :color="color" :showToggle="false" :showHeader="false">
-        <div class="tape-pedal" :class="[`is-${layout}`, `mode-${localMode}`, { turning: playing && localEnabled }]">
+        <div class="deck-pedal tape-pedal" :class="[`is-${layout}`, `mode-${localMode}`, { turning: playing && localEnabled }]">
             <div class="panel-top">
                 <span class="check-led" :class="{ on: localEnabled }" aria-hidden="true"></span>
 
@@ -41,7 +41,7 @@
             </div>
 
             <div class="panel-seam" aria-hidden="true">
-                <div class="tape-window">
+                <div class="deck-window">
                     <template v-if="localMode === 'tape'">
                         <span class="reel"></span>
                         <span class="tape-run"></span>
@@ -130,92 +130,15 @@ watch(() => props.mode, (v) => { localMode.value = clampTapeMode(v); });
 watch(() => props.phone, (v) => { localPhone.value = !!v; });
 </script>
 
+<style scoped src="./deckPedal.css"></style>
+
 <style scoped>
-.tape-pedal {
-    display: grid;
-    grid-template-rows: auto 8px auto;
-    width: 100%;
-    opacity: .9;
-}
-
-.panel-top {
-    position: relative;
-    border-radius: 8px 8px 0 0;
-    padding: 12px 0 10px;
-    background: linear-gradient(var(--pedal-hi, #8fd9cf), var(--pedal-lo, #4fb3ad));
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.35),
-        0 1px 0 rgba(0, 0, 0, 0.35);
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas:
-        'led    led'
-        'age    wobble'
-        'mode   sw';
-    align-items: center;
-    justify-items: center;
-}
-
-.check-led {
-    grid-area: led;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: #7a1f19;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55) inset;
-    margin-top: 2px;
-}
-
-.check-led.on {
-    background: #e53935;
-    box-shadow:
-        0 0 0 1px rgba(0, 0, 0, 0.55) inset,
-        0 0 8px 3px rgba(229, 57, 53, 0.6),
-        0 0 18px 6px rgba(229, 57, 53, 0.35);
-}
-
 .age {
     grid-area: age;
 }
 
 .wobble {
     grid-area: wobble;
-}
-
-.knob-cell {
-    width: min-content;
-    text-align: center;
-    position: relative;
-    justify-self: center;
-}
-
-/* The captions under the knobs, as on the other pedals */
-.knob-cell :deep(.knob-label) {
-    position: absolute;
-    bottom: -10px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 44px;
-    color: var(--pedal-ink, black);
-    font-weight: bold;
-}
-
-.custom-tooltip {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    top: -22px;
-    padding: 2px 6px;
-    font-size: 12px;
-    line-height: 1.2;
-    background: rgba(0, 0, 0, 0.85);
-    color: #fff;
-    border-radius: 4px;
-    white-space: nowrap;
-    pointer-events: none;
-    user-select: none;
-    z-index: 2;
 }
 
 /* TAPE | VINYL: a little slide switch between its two words. It fills the row the other
@@ -389,38 +312,16 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
 }
 
 .is-pedal .phone-switch .ms-on { grid-row: 1; }
+
 .is-pedal .phone-switch .ms-slot { grid-column: 1; grid-row: 2; transform: rotate(90deg); margin: 4px 0; }
+
 .is-pedal .phone-switch .ms-off { grid-row: 3; }
 
 .is-pedal .ms-tape { grid-row: 1; }
+
 .is-pedal .ms-slot { grid-column: 1; grid-row: 2; transform: rotate(90deg); margin: 4px 0; }
+
 .is-pedal .ms-vinyl { grid-row: 3; }
-
-/* The window: two reels and the tape between them, or a record under its arm */
-.panel-seam {
-    height: 25px;
-    border-radius: 2px;
-    background: linear-gradient(var(--pedal-hi, #8fd9cf), var(--pedal-lo, #4fb3ad));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-    display: grid;
-    place-items: center;
-}
-
-.tape-window {
-    position: relative;
-    width: min(74px, 78%);
-    height: 19px;
-    border-radius: 5px;
-    background: linear-gradient(#1c1a1e, #2d2b2f);
-    box-shadow:
-        inset 0 1px 3px rgba(0, 0, 0, 0.8),
-        0 1px 0 rgba(255, 255, 255, 0.3);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 6px;
-    overflow: hidden;
-}
 
 .reel {
     width: 13px;
@@ -487,56 +388,6 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     }
 }
 
-.panel-bottom {
-    border-radius: 8px;
-    padding: 8px;
-    background: linear-gradient(var(--pedal-foot-hi, var(--pedal-hi, #8fd9cf)), var(--pedal-foot-lo, var(--pedal-lo, #4fb3ad)));
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.3),
-        0 1px 0 rgba(0, 0, 0, 0.35);
-}
-
-.footswitch {
-    display: block;
-    width: 100%;
-    height: 75px;
-    border: 0;
-    border-radius: 8px;
-    background: linear-gradient(var(--pedal-switch-hi, #3f3c3f), var(--pedal-switch-lo, #2d2b2f));
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.06),
-        inset 0 -10px 16px rgba(0, 0, 0, 0.35);
-    cursor: pointer;
-    position: relative;
-}
-
-.footswitch::before {
-    content: '';
-    position: absolute;
-    inset: 8px;
-    border-radius: 8px;
-    box-shadow: 0 0 0 2px #2d2b2f inset;
-    opacity: 0.8;
-    pointer-events: none;
-}
-
-.footswitch:active {
-    transform: translateY(1px);
-    filter: brightness(0.96);
-}
-
-.effect-label {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    line-height: 1;
-    height: calc(1rem + 8px);
-    padding-bottom: 8px;
-    text-shadow: var(--pedal-name-shadow, 0px 0px 8px black);
-    color: var(--pedal-name, white);
-}
-
 .effect-label .name-spin {
     margin: -2px 0;
 }
@@ -545,70 +396,8 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     margin: -3px 0;
 }
 
-/* The pedal has no window (its seam is a thin line, as on the others) */
-.is-pedal .tape-window {
-    display: none;
-}
-
 .is-deck .name-spin {
     display: none;
-}
-
-/* The deck: the same controls on one low, wide unit, under the desktop's three pedals */
-.tape-pedal.is-deck {
-    grid-template-rows: none;
-    grid-template-columns: auto auto minmax(0, 1fr);
-    align-items: stretch;
-    border-radius: 8px;
-    background: linear-gradient(var(--pedal-hi, #8fd9cf), var(--pedal-lo, #4fb3ad));
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.35),
-        0 1px 0 rgba(0, 0, 0, 0.35);
-    height: 64px;
-}
-
-.is-deck .panel-bottom {
-    grid-column: 1;
-    grid-row: 1;
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: center;
-    gap: 4px;
-    padding: 6px 4px 6px 10px;
-    background: none;
-    box-shadow: none;
-}
-
-.is-deck .effect-label {
-    padding: 0;
-    font-size: 0.8rem;
-}
-
-.is-deck .footswitch {
-    width: 44px;
-    height: 26px;
-    border-radius: 6px;
-}
-
-.is-deck .footswitch::before {
-    inset: 4px;
-    border-radius: 4px;
-}
-
-.is-deck .panel-seam {
-    grid-column: 2;
-    grid-row: 1;
-    height: auto;
-    padding: 0 8px;
-    background: none;
-    box-shadow: none;
-}
-
-.is-deck .tape-window {
-    width: 92px;
-    height: 40px;
-    padding: 0 10px;
-    border-radius: 7px;
 }
 
 .is-deck .reel {
@@ -638,38 +427,6 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     width: 26px;
 }
 
-.is-deck .panel-top {
-    grid-column: 3;
-    grid-row: 1;
-    padding: 0 8px 0 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    grid-template-columns: auto auto auto minmax(0, 1fr);
-    grid-template-rows: auto;
-    grid-template-areas: 'age wobble mode sw';
-    column-gap: 12px;
-    justify-items: start;
-}
-
-/* The deck's light sits in its top right corner, clear of the switch on a narrow deck */
-.is-deck .check-led {
-    position: absolute;
-    top: 7px;
-    right: 9px;
-    width: 9px;
-    height: 9px;
-    margin: 0;
-}
-
-.is-deck .knob-cell {
-    padding-bottom: 10px;
-}
-
-.is-deck .knob-cell :deep(.knob-label) {
-    bottom: 0;
-}
-
 .is-deck .mode-switch {
     align-self: center;
     min-height: 0;
@@ -679,27 +436,5 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
 .is-deck .phone-switch {
     justify-self: start;
     width: auto;
-}
-
-/* A narrow deck (a phone held upright: about 336 px) makes room for PHONE: a smaller window,
-   the knobs closer together */
-.tape-pedal.is-deck {
-    container-type: inline-size;
-}
-
-@container (max-width: 360px) {
-    .is-deck .panel-seam {
-        padding: 0 5px;
-    }
-
-    .is-deck .tape-window {
-        width: 72px;
-        padding: 0 6px;
-    }
-
-    .is-deck .panel-top {
-        column-gap: 7px;
-        padding-right: 6px;
-    }
 }
 </style>

@@ -483,7 +483,7 @@ own, and on a phone Back up lay under the Phone view key.
   - **Sound**: the waves beside FM over Unison at the left; at the right Envelope, Pitch and
     Filter (three screens on one line, their mini knobs beside them; see "The shape cards") over Noise
     and the LFO. Every row is filled edge to edge, and the two columns end on one line.
-  - **Pedals**: the three pedals and the lo-fi deck in one row, in the middle, 1.32 times their
+  - **Pedals**: the three pedals and the two decks, lo-fi over Pump (item 105), in one row, in the middle, 1.32 times their
     size in a narrower window.
   - **Song** (the machine rail, `song`): Mixer, the instruments' rows over the scope and spectrogram,
     beside Song, the pattern keys on the top line over Chop, the ambient sounds and the chain
@@ -499,7 +499,7 @@ own, and on a phone Back up lay under the Phone view key.
   move between tabs), which are one piece; under 720 px one column, the rail on top. The gaps are 22 px,
   18 under 720.
   - Sound is three rows: Waveforms | FM over Unison; Envelope | Pitch | Filter; Noise | LFO.
-  - The Pedals tab's (Effects until item 85: one name for each thing) are 120 px wide, centred, three across with the tape deck under them (PR 78;
+  - The Pedals tab's (Effects until item 85: one name for each thing) are 120 px wide, centred, three across with the tape deck and Pump's (item 105) under them (PR 78;
     they were stretched); under 720 px still three across, about 110 px each (PR 90; one under another
     before, when each had its tall footswitch).
 - **Cards that change shape with their width** use container queries on their own width, not the

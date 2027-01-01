@@ -1,19 +1,20 @@
 <!-- src/components/BassSound.vue -->
 <!-- The Bass machine's Sound section (the plan's item 4; option K of four rounds of mockups):
-     Saw | Square tiles and the Sub knob in a column, one big screen drawing a note of the sound
-     (the wave, its level's envelope dashed, the cutoff falling back in pink: bassView.ts), and
-     the knobs on a card of their own, Filter (Cutoff, Reso, Env) and Note (Decay, Accent,
-     Slide), each with its value under it. The effects pedals beside them are the Rhythm
+     its sounds as tiles (Saw, Square, and item 105's Churn, Growl and Wobble, which move) and the Sub
+     knob under them, one big screen drawing a note of the sound (the wave, its level's envelope
+     dashed, the cutoff falling back in pink; one that moves: how open it is instead, over a bar or
+     two: bassView.ts), and the knobs on a card of their own, Filter (Cutoff, Reso, Env), Note
+     (Decay, Accent, Slide) and Move (BassMove.vue: Speed, Depth), each with its value under it. The effects pedals beside them are the Rhythm
      machine's (DrumSequencer's Pedals). Grid areas: osc, big, knobs. -->
 <template>
     <div class="bass-sound" :class="{ compact }">
         <div class="pt-card bs-card bs-osc" style="grid-area: osc">
             <div class="bs-tiles" role="radiogroup" aria-label="Bass wave">
-                <button v-for="t in TILES" :key="t.id" type="button" class="bs-tile hw-cap" role="radio"
-                    :class="{ 'hw-down': sound.wave.value === t.id }" :aria-checked="sound.wave.value === t.id ? 'true' : 'false'" :aria-label="t.name"
-                    @click="sound.wave.value = t.id">
-                    <svg viewBox="0 0 60 30" aria-hidden="true"><path :d="t.icon" /></svg>
-                    <span><i class="bs-led" :class="{ lit: sound.wave.value === t.id }"></i>{{ t.label }}</span>
+                <button v-for="t in BASS_TILES" :key="t.id" type="button" class="bs-tile hw-cap" role="radio"
+                    :class="{ 'hw-down': tile === t.id }" :aria-checked="tile === t.id ? 'true' : 'false'" :aria-label="t.name" :title="t.tip"
+                    @click="choose(t.id)">
+                    <svg viewBox="0 0 60 30" aria-hidden="true"><path :d="t.icon" :class="{ fine: t.fine }" /></svg>
+                    <span><i class="bs-led" :class="{ lit: tile === t.id }"></i>{{ t.name }}</span>
                 </button>
                 <div class="bs-tile bs-subtile">
                     <svg viewBox="0 0 60 30" aria-hidden="true"><path :d="SUB_ICON" /></svg>
@@ -35,8 +36,10 @@
                     <path :d="paths.cut" class="bs-cutline" />
                 </svg>
                 <span class="bs-read">{{ waveName }}{{ sound.sub.value > 0 ? ' + SUB' : '' }} · {{ noteName }}</span>
-                <span class="bs-read r"><b class="cut">— CUTOFF {{ hzText(sound.cutoff.value) }}, ENV +{{ sound.envAmount.value.toFixed(1) }} OCT</b> · <b>- - LEVEL, DECAY {{ Math.round(sound.decayMs.value) }} MS</b></span>
+                <span v-if="moving" class="bs-read r"><b class="cut">— HOW OPEN, {{ sound.moveSpeed.value === 'mix' ? 'MIXED SPEEDS' : `SPEED ${SPEED_NAMES[sound.moveSpeed.value].toUpperCase()}` }}</b></span>
+                <span v-else class="bs-read r"><b class="cut">— CUTOFF {{ hzText(sound.cutoff.value) }}, ENV +{{ sound.envAmount.value.toFixed(1) }} OCT</b> · <b>- - LEVEL, DECAY {{ Math.round(sound.decayMs.value) }} MS</b></span>
             </button>
+            <BassMove v-if="moveUnder" :sound="sound" />
         </div>
 
         <!-- The knobs written out one by one: MIDI learn's ids must each be on one knob in the source -->
@@ -81,6 +84,7 @@
                     </div>
                 </div>
             </div>
+            <BassMove v-if="!moveUnder" :sound="sound" />
             <!-- Phone mode's Mix group (the rail's row, which the phone has no room for) -->
             <slot name="mix" />
         </div>
@@ -90,32 +94,42 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import Knob from './Knob.vue';
+import BassMove from './BassMove.vue';
 import type { BassSettings } from '../lib/machines/bass';
 import { bassVoice } from '../lib/machines/bass';
-import { ampAt, envOctAt, noteSamples, viewSeconds } from '../lib/bassView';
+import { ampAt, envOctAt, moveView, noteSamples, viewSeconds } from '../lib/bassView';
+import { BASS_TILES, bassTile, SPEED_NAMES, SUB_ICON, tileSets, type BassTile } from '../lib/bassTiles';
 
 const props = defineProps<{
     sound: BassSettings;
     compact?: boolean; // phone mode's Sound page (PR 118): smaller knobs, a shorter screen
+    moveUnder?: boolean; // Move under the screen (the phone, whose knobs' column is full)
     noteHz: number;   // the note drawn (the lane's first note, or the key's root)
     noteName: string;
 }>();
 const emit = defineEmits<{ (e: 'preview'): void }>();
 
-const TILES = [
-    { id: 'saw', label: 'SAW', name: 'Saw', icon: 'M2 26 L20 4 L20 26 L39 4 L39 26 L58 4' },
-    { id: 'square', label: 'SQUARE', name: 'Square', icon: 'M2 26 L2 4 L16 4 L16 26 L30 26 L30 4 L44 4 L44 26 L58 26' },
-] as const;
-const SUB_ICON = 'M2 15 C 9 2, 23 2, 30 15 S 51 28, 58 15';
+const tile = computed(() => bassTile({ wave: props.sound.wave.value, move: props.sound.move.value }));
+const moving = computed(() => props.sound.move.value !== 'off');
+function choose(id: BassTile) {
+    const to = tileSets(id);
+    props.sound.wave.value = to.wave;
+    props.sound.move.value = to.move;
+}
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const hzText = (hz: number) => (hz >= 1000 ? `${(hz / 1000).toFixed(1)} KHZ` : `${Math.round(hz)} HZ`);
-const waveName = computed(() => (props.sound.wave.value === 'square' ? 'SQUARE' : 'SAW'));
+const waveName = computed(() => tile.value.toUpperCase());
 
 // The picture, redrawn as the sound changes
 const paths = computed(() => {
     const v = bassVoice(props.sound);
     const W = 400, H = 150, N = 600;
+    // One that moves: its wave, and how open it is, from the foot (shut) to the top
+    if (moving.value) {
+        const m = moveView(v, 1200), line = (ys: number[]) => ys.map((y, i) => `${i ? 'L' : 'M'}${((i / (ys.length - 1)) * W).toFixed(1)} ${y.toFixed(1)}`).join(' ');
+        return { wave: line(m.wave.map((x) => H / 2 - x * H * 0.36)), env: '', cut: line(m.open.map((x) => H * 0.9 - x * H * 0.76)) };
+    }
     const secs = viewSeconds(v);
     const S = noteSamples(v, N, props.noteHz);
     const wave = S.map((x, i) => `${i ? 'L' : 'M'}${((i / (N - 1)) * W).toFixed(1)} ${(H / 2 - x * H * 0.42).toFixed(1)}`).join(' ');
@@ -149,25 +163,30 @@ const paths = computed(() => {
     justify-content: center;
 }
 
+/* Two across, Sub the sixth */
 .bs-tiles {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 9px;
     height: 100%;
 }
 
 .bs-tile {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 12px;
-    padding: 10px;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 4px;
     border-radius: 10px;
+    min-width: 0;
     min-height: 0;
 }
 
 .bs-tile svg {
-    width: 64px;
-    height: 34px;
+    width: 52px;
+    height: 26px;
     flex: none;
 }
 
@@ -178,8 +197,13 @@ const paths = computed(() => {
     stroke-linejoin: round;
 }
 
-.bs-tile span {
+.bs-tile path.fine {
+    stroke-width: 2;
+}
+
+.bs-tile > span {
     font: 700 11px var(--pt-font);
+    text-transform: uppercase;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -191,8 +215,15 @@ const paths = computed(() => {
 }
 
 .bs-subtile {
+    flex-direction: row;
+    gap: 8px;
     background: color-mix(in oklab, var(--pt-inset) 70%, transparent);
     border: 1px dashed rgba(255, 255, 255, .14);
+}
+
+.bs-tile.bs-subtile > svg {
+    width: 30px;
+    height: 15px;
 }
 
 .bs-subtile path {
@@ -341,21 +372,7 @@ const paths = computed(() => {
     margin-top: 2px;
 }
 
-/* Phone mode (PR 118): one row, the tiles over each other, a shorter screen, smaller knobs */
-.compact .bs-tile {
-    padding: 5px 8px;
-    gap: 8px;
-}
-
-.compact .bs-tile svg {
-    width: 40px;
-    height: 22px;
-}
-
-.compact .bs-tiles {
-    gap: 6px;
-}
-
+/* Phone mode (PR 118): one row, the tiles two across, a shorter screen with Move under it, smaller knobs */
 .compact .bs-screen {
     min-height: 0;
 }
@@ -367,24 +384,35 @@ const paths = computed(() => {
 
 .compact .bs-card {
     padding: 8px;
+    gap: 6px;
 }
 
 /* Compact wins over the one-column rules below (a phone is under 720 px wide) */
 .bass-sound.compact .bs-tiles {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
 }
 
 .bass-sound.compact .bs-tile {
-    flex-direction: column !important;
-    justify-content: center !important;
-    gap: 2px !important;
-    padding: 4px !important;
-    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+    padding: 2px;
 }
 
 .bass-sound.compact .bs-tile svg {
-    width: 34px !important;
-    height: 18px !important;
+    width: 34px;
+    height: 18px;
+}
+
+.bass-sound.compact .bs-tile > span {
+    font-size: 10px;
+    text-transform: none;
+}
+
+/* (the ring shows which; no room for its light too) */
+.bass-sound.compact .bs-tile .bs-led,
+.bass-sound.compact .bs-subtile svg {
+    display: none;
 }
 
 .bass-sound.compact .bs-subtile .bs-kcell {
@@ -414,7 +442,42 @@ const paths = computed(() => {
     justify-content: center;
 }
 
-/* Under 1200 px the knob card has the row: Filter beside Note */
+/* Move on the phone: in a row under the screen */
+.bass-sound.compact .bs-big :deep(.bm) {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.bass-sound.compact .bs-big :deep(.bm .bm-row) {
+    flex: 1;
+    grid-template-columns: 1fr auto;
+}
+
+.bass-sound.compact .bs-big :deep(.bm .bm-cap) {
+    display: none;
+}
+
+.bass-sound.compact .bs-big :deep(.bm) {
+    --bm-arr: 30px;
+    --bm-h: 34px;
+}
+
+/* From 1200 px the three groups in one card's height: their knobs a little smaller and closer */
+@media (min-width: 1200px) {
+    .bass-sound:not(.compact) .bs-knobcard {
+        justify-content: space-between;
+        gap: 4px;
+    }
+
+    .bass-sound:not(.compact) .bs-knobcard :deep(.knob-wrapper) {
+        width: 46px;
+    }
+}
+
+/* Under 1200 px the knob card has the row: Filter, Note and Move side by side */
 @media (max-width: 1199.98px) {
     .bs-knobcard {
         flex-direction: row;
@@ -426,22 +489,11 @@ const paths = computed(() => {
     }
 }
 
-/* One column (under 720 px): the tiles across, a shorter screen, the groups one over the other */
+/* One column (under 720 px): the tiles three across, a shorter screen, the groups one over the other */
 @media (max-width: 719.98px) {
     .bs-tiles {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .bs-tile {
-        flex-direction: column;
-        justify-content: center;
-        gap: 4px;
-        padding: 8px 4px;
-    }
-
-    .bs-tile svg {
-        width: 48px;
-        height: 26px;
+        grid-auto-rows: 72px;
     }
 
     .bs-screen {

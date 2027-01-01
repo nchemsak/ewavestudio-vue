@@ -510,6 +510,10 @@ describe('the Song dice: Drift\'s Pulse (the plan\'s item 40)', () => {
 		expect(songPulse({ pulseMode: 'off', pulseDepth: 0 }, build, 3, true)).toEqual({ pulseMode: '1/16', pulseDepth: 0.7 });
 	});
 
+	it('with Pump on (item 105), a drop has no Duck of Drift\'s own: it would dip twice', () => {
+		expect(pulses(makeSong(withPulse(off), build, { ...ctx(), drifting: true, pumping: true }))).toEqual(['off 0.6', 'off 0.6', 'off 0.6', '1/16 0.6']);
+	});
+
 	it('a form without a drop keeps A\'s; so does every slot while Drift holds nothing', () => {
 		const four = plan([{}, { energy: 'answer' }, { energy: 'lift' }, { fill: 'snare' }]);
 		expect(pulses(makeSong(withPulse(off), four, { ...ctx(), drifting: true }))).toEqual(Array(4).fill('off 0.6'));

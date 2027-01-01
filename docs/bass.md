@@ -68,7 +68,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   chosen machine. On a narrow Full view its rows sit under pads 1–8 and again under 9–16, as the
   Synth's (see "The Synth's rows").
 - **The Sound section** (`BassSound.vue`, `data-bass` on `.ds-sound`): Saw | Square tiles
-  (`role="radio"`, "Bass wave") and Sub in a column, one big screen (`src/lib/bassView.ts`,
+  (`role="radio"`, "Bass wave"; five since item 105, below) and Sub in a column, one big screen (`src/lib/bassView.ts`,
   unit-tested: a note of the sound worked out at a low rate, a state-variable filter
   oversampled 16 times, on the lane's first note or the key's root; its level's envelope
   dashed; the cutoff's fall in pink), and a card of knobs, **Filter** (Cutoff, Reso, Env) and
@@ -78,12 +78,46 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
   own (the Pedals tab under 1200 px). Rhythm's three rows are hidden (CSS). Kept mounted
   (`v-show`) so MIDI learn sees its seven knobs (`bass.*`; 43 learnable knobs with the rail's
   `bass.level`). The screen takes no drag yet.
+- **Three sounds that move** (item 105, the maintainer's note 14 after PR 224: Claude had measured that in Drum and bass and
+  Dubstep "the bass is almost only a low hum that never moves"). Heard first on a listening page made in the app itself
+  (`scripts/audition-bass-105/`): **Churn**, **Growl** and **Wobble** kept, Talk (a vowel) turned down. Each is built by
+  `buildMove()` in `src/audio/bassMove.ts` in place of the plain voice, for both engines (`playBassNote()` calls it):
+  - **Churn**: on the left and on the right, two saws a little out of tune and one an octave up, pulling apart and back together;
+    a filter that breathes, and a notch that wanders the other way on each side. What drum and bass calls a reese.
+  - **Growl**: the same saws and a rough FM tone, driven hard through two peaks shaped like a mouth that opens and shuts.
+  - **Wobble**: the plain voice's two waves, its filter swinging open and shut, with a little drive.
+  - Under each **a clean sine at the note's own pitch**, as loud as Sub says, which never moves (a plain bass's Sub is an octave
+    down). Cutoff, Reso, Env, Decay, Accent, Slide and Tie work as on a plain one.
+  - **The movement is one line from 0 (shut) to 1 (open)**, `moveAt()`, a cosine worked out from where the note is in the song, so
+    a note that starts halfway through a swing starts there and the export moves as the app does. **Speed** (`moveSpeed`): a swing
+    in 2 bars, 1 bar, 1/2, 1/4, 1/4T, 1/8, 1/8T or 1/16, **Mixed** (another speed each half bar, four bars round:
+    `MIX_SWINGS`) or **By note** (once over each note, however long). **Depth** (`moveDepth`): how far either way from
+    the middle. A note played by hand, or the screen's, starts shut.
+  - **How loud** (the maintainer, after the page: "pay attention to the loudness of these basses. I noticed a lot of the new ones in the
+    examples provided were too loud compared to the rest of the music"). They were: 3 to 6 dB over the plain saw with the same
+    knobs. `LEVELS` sets each one's moving part and its clean low note apart. Measured now, bass against the rest of the song, over
+    three rolled songs of each kind (`scripts/audition-bass-105/README.md` says how): the whole bass within 1 dB of the same
+    song's plain one (Growl 3 dB under it), and above 180 Hz, all that a phone's or a laptop's speakers play, 1 to 4 dB **under** the
+    rest of the song, where the page's were up to 11 dB over it (Growl; 7 in Dubstep, 6 in Minimal). Change a sound, and measure again.
+  - **Where** (look A of two mockups; B had a switch, MOVE, beside Saw | Square): **a tile each**, beside Saw's and Square's, one
+    lit (`src/lib/bassTiles.ts`: the tiles, and what each sets; one that moves is always a saw), two across and three down with
+    Sub the sixth, and **a group Move** after Note (`BassMove.vue`): Speed a stepper, ◂ and ▸, whose window opens a list of the ten,
+    and Depth a knob (`bass.moveDepth`, MIDI-learnable). Move is dim on Saw and Square, as it does nothing there. The screen draws
+    a bar of it (two bars for "2 bars"), its wave and, in pink, how open it is (`moveView()`, a picture, not its
+    sound). The Simple view's Pads page has the five as keys, its Sound page the tiles and Move; on a phone Move is under
+    the screen. The backs' cable "Bass plays a" has a socket for each (docs/cables.md).
+  - **Saved** in the sound as `move`, `moveSpeed` and `moveDepth`, only while it moves, so a project without is as it was; a value
+    that isn't one (`talk`, say) is off. An older copy of the app plays a saw.
+  - **Roll a song** uses them in six kinds (docs/patterns.md, "Styles"). The sound die moves one roll in four. No
+    preset does: the six are as they were, but **Growl is called Snarl** now (its id, `growl`, stays), as Growl is a sound.
+  - Tests: `bassMove.test.ts` (the speeds, Mixed, Depth, By note, the tiles, the screen), `bassPresets.test.ts`; in the browser
+    "item 105: Bass's three that move…" and "…a moving bass exported…" (opens as often as Speed says, no louder than the saw).
 - **The mixer** (PR 116, item 4's part 2a; option L's meter of the mockups): see "The rail's
   mixer".
 - **Bass's Sounds and Patterns** (PR 117, part 2b; `src/lib/machines/bassPresets.ts`,
   unit-tested): while Bass is chosen the headers' steppers (the transport's boxes until item 50,
   see "Sounds and Patterns") are Bass's sounds, **Sound presets ·
-  Bass** (Sub, Acid, Rubber, Pluck, Growl, Hollow, and a dice "Random Bass sound"; "Bass sounds"
+  Bass** (Sub, Acid, Rubber, Pluck, Growl (Snarl since item 105), Hollow, and a dice "Random Bass sound"; "Bass sounds"
   until item 38) and its patterns, **Pattern presets · Bass** (Root, Octaves, Offbeat, Rolling,
   Walk, Squelch, and "Random Bass pattern"; "Bass patterns" until item 38; **Rolling**, three of
   every four 16ths, leaving each beat to the kick, replaced Gallop in PR 147, picked by ear over

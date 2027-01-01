@@ -14,13 +14,13 @@ be compared; never deploy this code to `/studio/`. Everything runs client-side w
 Audio API; there is no backend. Features: one 16-step synth lane with per-step pitch,
 velocity, waveform (sine, triangle, saw, square, a pulse with adjustable width, and three
 harmonic shapes, and a sound recorded from the microphone) and ratchet (2–4 quick hits within the step), and per step Accent, Slide and Noise in rows under its pads; a Bass
-machine (one note at a time, saw or square with a sub, a resonant filter, per step Accent,
+machine (one note at a time, saw or square, or one of three that move, with a sub, a resonant filter, per step Accent,
 Slide and Tie), shown on the pads by its key beside them (its row in the rail, in a narrower window); a Drums machine (four slots × 16
 steps, each slot one recorded hit: a frozen kit, or a sound of Rhythm's kept as a drum); a Drift
 machine (held chords: six plates, the key's chord in thirds, a chord a bar for 4 or 8 bars, each
 note a slowly drifting swarm, an X/Y pad); amp envelope, pitch envelope (a drum-style sweep), filter with its own
 envelope, noise, FM,
-unison and LFO; tempo, swing and Feel (every part a little off the grid, the same each time, item 87); delay (with a ping-pong switch), overdrive (with a bit-crusher switch), reverb and a lo-fi pedal (wear, wobble, tape or vinyl, a phone line); Web MIDI note
+unison and LFO; tempo, swing and Feel (every part a little off the grid, the same each time, item 87); delay (with a ping-pong switch), overdrive (with a bit-crusher switch), reverb, a lo-fi pedal (wear, wobble, tape or vinyl, a phone line) and Pump (everything but the drums dips on the kick); Web MIDI note
 input, and MIDI learn (a controller's knobs turn the app's); a melody maker (random notes or an
 arpeggio in a key and scale; a new key or scale moves the pattern with it); six patterns per
 project (A–F since item 70, each in its colour, with Copy) and a chain that plays them in order (16 cells, each ×1 to ×8: a song of up to 128 bars); a machine rail (a small scope and
@@ -75,7 +75,9 @@ src/components/
                          chunk of its own; docs/cables.md); CordShape.vue draws a cord in rubber
                          (src/lib/sand.ts the sand in them, on a canvas of its own)
   modules/*.vue          Synth and effect panels: Envelope, Filter, PitchEnv, Noise, FM,
-                         Unison, LFOGroup, Delay, Drive, Reverb, Tape (UI only; mostly v-model);
+                         Unison, LFOGroup, Delay, Drive, Reverb, Tape, Pump (UI only; mostly v-model);
+                         the five pedals a chunk of their own through pedals.ts (item 105);
+                         deckPedal.css, the lo-fi's and Pump's two shapes (a low deck, a stomp box);
                          PedalSwitch.vue, a pedal's mini toggle (CRUSH, PING PONG)
   SynthStepGrid.vue      16 synth step pads (a drag up or down sets a lit pad's velocity,
                          sideways paints; see "The pads")
@@ -87,7 +89,7 @@ src/components/
                          Play view (see "The Play view")
   LfoBendMark.vue        The LFO's pitch bend drawn on a lit pad (see "LFO visualizer")
   simple/                The Simple view's own parts (item 97), a chunk of their own through parts.ts:
-                         BassWaves.vue (Saw, Square, Sub), DrumKeys.vue (a key for each drum) and
+                         BassWaves.vue (Saw, Square, Churn, Growl, Wobble, Sub), DrumKeys.vue (a key for each drum) and
                          DrumHit.vue (its hit and Snap) on the Pads page, PedalSends.vue (how much goes
                          into the pedals) on FX, LfoTiles.vue (what the LFO can move) and NoiseScreen.vue
                          (the pads with noise) on Mod; see "The Play view"
@@ -157,7 +159,8 @@ src/components/
   DrumMarks.vue          A Drums step's variations drawn on its cell (×3, specks, squares,
                          a ghost's outline), the desktop's and the phone's (see "Drum variations")
   BassPads.vue, BassSound.vue  The Bass machine's pads (Accent, Slide and Tie strips) and Sound
-                         section (see "The Bass machine"); `compact` on the phone's Sound page
+                         section (see "The Bass machine"); `compact` on the phone's Sound page;
+                         BassMove.vue, its Move group, Speed and Depth (item 105)
   LevelMeter.vue         Eight LEDs for a machine's level (the rail's rows, the Sound headers, the
                          Play view and the phone; on the views' clock since item 54)
   MachineRail.vue        The machine rail, where the big screen was (PR 108): the scope and the
@@ -238,6 +241,8 @@ src/audio/
                          for both engines (see "The Drift machine")
   driftMotion.ts         Drift's Motion: where its shapes move the X/Y pad's dot, the points both
                          engines follow, the path the pad draws (see "The Drift machine")
+  pump.ts                Pump (item 105): everything but the drums dips on each kick: each step's dip, and the one
+                         source that moves every gain, for both engines (see "Pump")
   driftPulse.ts          Drift's Pulse: a gate or Duck on its level, each step's events for both
                          engines (see "The Drift machine")
   driftSpin.ts           Wave ↔ particle's Drops (item 39): runs of drops on the bars (Spin,
@@ -253,6 +258,8 @@ src/audio/
                          the sounds as AudioBuffers
   bass.ts                The Bass machine's voice (one note at a time) and what its steps play
                          (Accent, Slide, Tie), for both engines (see "The Bass machine")
+  bassMove.ts            Its three sounds that move, Churn, Growl and Wobble (item 105): what they're built of,
+                         and how open they are at any moment of the song
   sample.ts              The recorded sound, the 'sample' wave: kept as base64 PCM, trimmed, and
                          played at a note's pitch (see "Sample a sound")
   take.ts                Record a take: the worklet that reads the output, the tail's end, the
@@ -308,6 +315,7 @@ src/lib/driftView.ts     What the Drift machine's swarm screen draws (and its fa
                          its bars or draws their plates (pure)
 src/lib/machines/bass.ts  The Bass machine: its settings as refs, factory values, its lane
 src/lib/bassView.ts      What the Bass machine's screen draws (pure)
+src/lib/bassTiles.ts     Bass's five tiles, and what each sets; Move's speeds in words (item 105)
 src/lib/machines/rhythm.ts  The Rhythm machine (the synth lane): its settings as refs, their
                          factory values, the voice note.ts plays (see "Audio engine (live)")
 src/lib/cables.ts        The backs' plates, sockets, keys and cables, and what each does, worked
@@ -467,6 +475,8 @@ scripts/audition-new-94/  Item 94's listening page (Slipstream and Undertow, thr
                          steps) and distance.py, the ambient sounds' loudness at each place of Near–Far
 scripts/audition-own-sound/  Item 73's audition page (rolled songs' intros, breakdowns and
                          builds, none, light and bold) and its mockups' photos (run.sh: the steps)
+scripts/audition-bass-105/  Item 105's listening page (a bass that moves, Pump), its mockups, and how loud the
+                         basses are against their songs (README.md, the steps)
 scripts/audition-notes-224/, mockups-224/  The review page after PR 224: its sounds (guitars, cymbals,
                          Downtempo, Drum circle, what the genres lack) and its pictures (README.md, the steps)
 .github/workflows/deploy-studio2.yml  Builds `main` and uploads it to /studio2/ (see Deploy)
