@@ -1551,16 +1551,21 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     under it. "As it is now" where the key would change nothing; the dice say "a new roll each time".
   - **The keyboard gets the same** as Tab reaches a key ("press Enter to keep it"). **A finger doesn't**: by the
     time it's there it has pressed, and the screen shows what it did.
-  - **Every key kept, each with a small picture** of what it does. The moves are where they go: Earlier,
-    Reverse and Later under the screen, Octave and Note up and down beside it; then a row for which steps are
-    on (All, Every 2, Every 4, Invert, the die, Clear) and one for loudness (Peaks, Stairs, Ramp, dNb, the
-    die, Even). The three boxes' captions (Step Fills, Loudness, Move) went; a screen reader still has them
-    as the groups' names.
+  - **Every key kept, as large as it's used** (item 111, A of two mockups; the maintainer's note 16 after PR 229: Earlier,
+    Reverse, Later and the two Notes "aren't used often", and the two rows of pictures "look all the same"; B had the two
+    rows side by side, in boxes of their own). **Octave up and down large** beside the screen. Under it **one low row of the
+    five used least**: earlier, reverse, later, a note down, a note up, arrows alone, as the screen and a tip name one before
+    it's pressed; on a touch screen, which can't ask that way, with their words. Until then the moves went round the screen,
+    all seven one size (Earlier, Reverse, Later under it, Octave and Note up and down beside it).
+  - **The two kinds of picture are told apart**: which pads are on as **little pads**, eight of them, lit in the LEDs' green
+    (All, Every 2, Every 4, Invert, the die, Clear), under the caption "Which pads are on"; loudness as **bars**, on caps a
+    shade warmer (Peaks, Stairs, Ramp, dNb, the die, Even), under "How loud they are". The captions name the two groups for a
+    screen reader too. Until then both were bars on one kind of cap.
   - **Even** was Reset, here and in the small views (every step as loud as the others; "Reset" sounded like
     more than that). Its id in `velocityShapes.ts` stays `reset`.
   - What each key does is in `src/lib/patterns/tools.ts` and `move.ts`, for the deed and the preview alike, so
     the screen can't promise something else. Unit-tested; browser tests: "item 96: Pattern Tools' screen…" and
-    "Pattern Tools: the moves round the screen…" (1600, 1200, 1024 and 390 px).
+    "Pattern Tools: Octave large beside the screen…" (1600, 1200, 1024 and 390 px).
 - **Move**, as it was until item 96 (Pattern Tools' third section, "Octave" until PR 88): seven labelled caps since item 87, **↓ Oct |
   Oct ↑**, **▾ Note | Note ▴**, then **◂ Shift | ⇄ Reverse | Shift ▸**: two rows (four and three), or three
   level with Step Fills' where the sections stand side by side. **▾ Note and Note ▴** (the musician of the

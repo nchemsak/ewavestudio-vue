@@ -187,7 +187,8 @@ src/components/
                          shows their mix (see "Layout" under Conventions)
   GuitarStrip.vue        The Waveforms card's guitar: Sing; Howl and Clear in a song that has them (docs/guitar.md)
   GuitarHelper.vue, GuitarNeck.vue, GuitarIcon.vue  The guitar helper (item 98, off until it's turned on): the
-                         chord now and the next over a guitar's neck, a chunk of its own; its neck; its
+                         chord now and the next over a guitar's neck, a chunk of its own, a strip along the
+                         foot of the Full view, the whole screen in the small ones; its neck; its
                          key's picture (docs/guitar.md, "The guitar helper")
   SampleTile.vue         The Waveforms card's Sample strip: REC, the recording to pick, its tick
                          box (in Random's mix) and Length (see
@@ -302,7 +303,7 @@ src/lib/export/          Export helpers (pure, unit-tested): audio.ts (loop fold
                          trimming, normalizing), midi.ts (MIDI file; in the export engine's chunk),
                          midiNotes.ts (note numbers, the app's own), zip.ts, unzip.ts (a backup's, item
                          81), names.ts
-src/lib/guitar.ts        A chord's shape on a guitar, the capo, the notes to solo with (item 98; docs/guitar.md)
+src/lib/guitar.ts        A chord's shape on a guitar, the capo, the hand's place in Play along (items 98, 111; docs/guitar.md)
 src/lib/guitarSong.ts    Each bar's chord, and where the song is among them, for the guitar helper
 src/lib/random.ts        Seeded random numbers (export stems; tests)
 src/lib/about.ts         The About panel's feedback address, Ko-fi link and version (each part
@@ -322,8 +323,8 @@ src/lib/machines/ownSound.ts  A pattern's own pedals and mix: the types, a saved
                          `pedalsKey()` (item 73)
 src/lib/machines/drift.ts  The Drift machine: its settings (reactive), saving, a plate toggled
 src/lib/machines/driftPresets.ts  The Drift machine's sounds and progressions, and their dice
-src/lib/driftView.ts     What the Drift machine's swarm screen draws (and its fades' ruler, item
-                         52), the Chord keyboard and Pulse's screen, and whether the rail names
+src/lib/driftView.ts     What the Drift machine's swarm screen draws (its fades from edge to edge,
+                         item 111), the Chord keyboard and Pulse's screen, and whether the rail names
                          its bars or draws their plates (pure)
 src/lib/machines/bass.ts  The Bass machine: its settings as refs, factory values, its lane
 src/lib/bassView.ts      What the Bass machine's screen draws (pure)

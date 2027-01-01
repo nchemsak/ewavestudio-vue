@@ -505,7 +505,7 @@ own, and on a phone Back up lay under the Phone view key.
     before, when each had its tall footswitch).
 - **Cards that change shape with their width** use container queries on their own width, not the
   window's: Pattern Tools (its screen over its two rows of keys; beside them from 600 px wide; under
-  340 px Octave and Note in a row of their own), Noise (mask buttons beside the knobs, under them
+  340 px Octave in a row of its own), Noise (mask buttons beside the knobs, under them
   below 320 px), and Melody Maker (its screen beside the keyboard and controls from 640 px; that
   left column stops at 400 px and a one-column card's keyboard at 420 px, centred, so the keys keep about
   the desktop's shape: PR 78).
@@ -673,7 +673,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `part/song`, `part/compose`, `part/sound`, `part/pedals`: a part opened by its box in the Full view;
     `cables/all` (the four turned round to their backs), `cables/patch` (a cable plugged in or pulled out,
     or a key there pressed): item 83 (`cables/part`, a part's own back, went with it in item 89)
-  - `guitar/on` (the guitar helper turned on), `guitar/open`, `guitar/solo` (item 98)
+  - `guitar/on` (the guitar helper turned on), `guitar/open`, `guitar/solo` (item 98; Play along since item 111)
   - `melody/falling` (the Melody Maker's screen turned to falling notes, item 99)
   - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`,
     `tool/chop` (Chop switched on, item 65), `tool/ambience` (an ambient sound switched on, item 82), `tool/master` (the master switch on, item 68),

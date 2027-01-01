@@ -13241,7 +13241,7 @@ test('PR 99: the pedals: the name on a ribbon, every caption under its own knob,
 	}
 });
 
-test('Pattern Tools: the moves round the screen, a picture on each key, nothing cut short; the Melody Maker\'s Scale keeps its width in both modes', async ({ page }) => {
+test('Pattern Tools: Octave large beside the screen, the five least used small under it, two kinds of picture (item 111), nothing cut short; the Melody Maker\'s Scale keeps its width in both modes', async ({ page }) => {
 	const tools = page.locator('.pattern-tools');
 	const scale = page.locator('.module.melody .mm-scale-row .mm-stepper');
 	const card = page.locator('.module.melody');
@@ -13249,20 +13249,29 @@ test('Pattern Tools: the moves round the screen, a picture on each key, nothing 
 		await page.setViewportSize({ width, height: 1000 });
 		await openPart(page, 'Compose');
 		const words = (name: string) => tools.getByRole('group', { name, exact: true }).locator('.pt-btn');
-		await expect(words('Octave and note')).toHaveText(['Octave', 'Note', 'Note', 'Octave']);
-		await expect(words('Move')).toHaveText(['Earlier', 'Reverse', 'Later']);
-		await expect(words('Which steps are on')).toHaveText(['All', 'Every 2', 'Every 4', 'Invert', 'Clear']);
-		await expect(words('Loudness of the steps')).toHaveText(['Peaks', 'Stairs', 'Ramp', 'dNb', 'Even']);
-		await expect(tools.locator('.pt-btn svg')).toHaveCount(17);
-		// Every key in the card and wide enough for its word; the moves as wide as the screen over them
+		await expect(words('Octave')).toHaveText(['Octave', 'Octave']);
+		await expect(words('Which pads are on')).toHaveText(['All', 'Every 2', 'Every 4', 'Invert', 'Clear']);
+		await expect(words('How loud they are')).toHaveText(['Peaks', 'Stairs', 'Ramp', 'dNb', 'Even']);
+		// The five: arrows, their names a tip's and a screen reader's
+		await expect(words('Move')).toHaveCount(5);
+		for (const name of ['Shift earlier', 'Reverse', 'Shift later', 'Note down', 'Note up']) await expect(words('Move').and(page.getByRole('button', { name, exact: true })).locator('span')).toBeHidden();
+		// Little pads for which are on, lit as the key lights them; bars for how loud
+		await expect(tools.locator('.pt-fills .pt-tile svg rect')).toHaveCount(5 * 8);
+		expect(await tools.locator('[data-tool="every4"] rect').evaluateAll((all) => all.map((e) => +e.classList.contains('lit')))).toEqual([1, 0, 0, 0, 1, 0, 0, 0]);
+		await expect(tools.locator('.pt-loud .pt-tile svg path')).toHaveCount(5);
+		// The two rows of keys aren't one colour
+		const face = (row: string) => tools.locator(`${row} .pt-tile`).first().evaluate((e) => getComputedStyle(e).backgroundImage);
+		expect(await face('.pt-loud')).not.toBe(await face('.pt-fills'));
+		// Every key in the card and wide enough for its word; Octave larger than the five together are tall
 		// (all read at once: the page may still be gliding to what was clicked last, and one read after another is of two moments)
-		const [keys, [screen], [moves], [pitch]] = await tools.locator('.pt-live').evaluate((root) => ['.pt-btn', '.pt-lcd', '.pt-moves', '.pt-pitch'].map((sel) =>
-			[...root.querySelectorAll(sel)].map((e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, cut: e.scrollWidth > e.clientWidth + 1 }; })));
+		const [keys, [screen], octaves, five, [fills], [loud]] = await tools.locator('.pt-live').evaluate((root) => ['.pt-btn', '.pt-lcd', '.pt-pitch .pt-btn', '.pt-moves .pt-btn', '.pt-fills', '.pt-loud'].map((sel) =>
+			[...root.querySelectorAll(sel)].map((e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, h: b.height, cut: e.scrollWidth > e.clientWidth + 1 }; })));
 		expect(keys.filter((k) => k.cut), `${width} px`).toEqual([]);
-		expect(Math.abs(screen.l - moves.l) + Math.abs(screen.r - moves.r), `${width} px`).toBeLessThan(2);
-		expect(moves.t, `${width} px`).toBeGreaterThan(screen.b);
-		if (width === 390) expect(pitch.t).toBeGreaterThan(moves.b);
-		else expect([pitch.l > screen.r, Math.round(pitch.t - screen.t), Math.round(pitch.b - moves.b)], `${width} px`).toEqual([true, 0, 0]);
+		for (const o of octaves) for (const k of five) expect(o.h, `${width} px`).toBeGreaterThan(k.h);
+		for (const k of five) expect(k.t, `${width} px`).toBeGreaterThan(screen.b);
+		if (width === 390) expect(octaves[0].t).toBeGreaterThan(screen.b);
+		else expect([octaves[0].l > screen.r, Math.round(octaves[0].t - screen.t), Math.round(octaves[1].b - screen.b)], `${width} px`).toEqual([true, 0, 0]);
+		expect(loud.t, `${width} px`).toBeGreaterThan(fills.b);
 		// The Scale stepper is as wide with Octaves beside it as with Narrow | Wide
 		await card.getByText('Melody', { exact: true }).click();
 		const melodyW = (await scale.boundingBox())!.width;
@@ -15448,8 +15457,8 @@ test('Drift\'s Wave ↔ particle: a mini knob and Fine | Drops under the swarm\'
 
 // Item 52: Drift's Sound section from the Synth's cards' parts (option C of three mockups): the
 // fades on the swarm's screen, a keyboard of the chord, Pulse's screen
-test('item 52: Drift\'s fades dragged on the swarm\'s screen (9 bars spaced by the square root), one undo step a drag; a click away from the grips plays the chord', async ({ page }) => {
-	// Tall enough for the whole screen: the drags are by mouse, its lower grip about 1000 px down (item 82)
+test('items 52 and 111: Drift\'s sound fills its screen from edge to edge whatever its fades are; they\'re dragged by its two corners, one undo step a drag; a click away from them plays the chord', async ({ page }) => {
+	// Tall enough for the whole screen: the drags are by mouse (item 82)
 	await page.setViewportSize({ width: 1600, height: 1100 });
 	await showKey(page, 'Drift').click();
 	const plates = page.getByRole('group', { name: /^Plates, bar / });
@@ -15458,33 +15467,39 @@ test('item 52: Drift\'s fades dragged on the swarm\'s screen (9 bars spaced by t
 	const attack = page.getByRole('slider', { name: 'Attack' }), release = page.getByRole('slider', { name: 'Release' });
 	await expect(attack).toHaveAttribute('aria-valuetext', '1 bar');
 	await expect(release).toHaveAttribute('aria-valuetext', '1 bar');
-	await expect(screen.locator('.sp-title small')).toContainText('in 1 bar · out 1 bar');
+	const words = screen.locator('.df-when > *');
+	await expect(words).toHaveText(['In 1 bar', 'Held', 'Out 1 bar']);
 	await page.waitForTimeout(SETTLED);
-	// The grips: the peak at Attack, the end at Attack + a bar + Release, on a ruler of 9 bars
-	// spaced by the square root (as the Envelope card spaces time): 1 bar a third of the way, 3
-	// bars 58 %
+	// The corners: the longest fade, 4 bars, takes 46 % of the screen, the others by the square root (1 bar 23 %),
+	// in from the left edge, out to the right one
+	const share = (bars: number) => 0.46 * Math.sqrt(bars / 4);
+	const edges = () => screen.locator('.sp-line').evaluate((e) => { const d = e.getAttribute('d')!.match(/[\d.]+/g)!.map(Number); return [d[0], d.at(-2)]; });
 	const box = (await screen.boundingBox())!;
 	const grips = screen.locator('.sp-handle');
 	await expect(grips).toHaveCount(2);
 	const at = async (i: number) => { const g = (await grips.nth(i).boundingBox())!; return { x: g.x + g.width / 2, y: g.y + g.height / 2 }; };
-	expect(((await at(0)).x - box.x) / box.width).toBeCloseTo(Math.sqrt(1 / 9), 2);
-	expect(((await at(1)).x - box.x) / box.width).toBeCloseTo(Math.sqrt(3 / 9), 2);
+	expect(((await at(0)).x - box.x) / box.width).toBeCloseTo(share(1), 2);
+	expect(((await at(1)).x - box.x) / box.width).toBeCloseTo(1 - share(1), 2);
+	expect(await edges()).toEqual([0, 400]);
 	const drag = async (i: number, bars: number) => {
 		const from = await at(i);
 		await page.mouse.move(from.x, from.y);
 		await page.mouse.down();
-		await page.mouse.move(box.x + Math.sqrt(bars / 9) * box.width, from.y, { steps: 6 });
+		await page.mouse.move(box.x + (i ? 1 - share(bars) : share(bars)) * box.width, from.y, { steps: 6 });
 		await page.mouse.up();
 		await page.waitForTimeout(SETTLED);
 	};
-	// Attack to 2 bars; then the end to 6 bars (2 + 1 + Release 3)
+	// Attack to 2 bars, then Release to 3: neither moves the other's corner
+	const right = (await at(1)).x;
 	await drag(0, 2);
+	expect((await at(1)).x).toBe(right);
 	await expect(attack).toHaveAttribute('aria-valuetext', '2 bars');
 	await expect(release).toHaveAttribute('aria-valuetext', '1 bar');
-	await drag(1, 6);
+	await drag(1, 3);
 	await expect(release).toHaveAttribute('aria-valuetext', '3 bars');
-	await expect(screen.locator('.sp-title small')).toContainText('in 2 bars · out 3 bars');
-	expect(((await at(1)).x - box.x) / box.width).toBeCloseTo(Math.sqrt(6 / 9), 2);
+	await expect(words).toHaveText(['In 2 bars', 'Held', 'Out 3 bars']);
+	expect(((await at(1)).x - box.x) / box.width).toBeCloseTo(1 - share(3), 2);
+	expect(await edges()).toEqual([0, 400]);
 	const data = JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	expect(data.drift.sound).toMatchObject({ attack: 2, release: 3 });
 	// One undo step a drag
@@ -15493,8 +15508,8 @@ test('item 52: Drift\'s fades dragged on the swarm\'s screen (9 bars spaced by t
 	await expect(attack).toHaveAttribute('aria-valuetext', '2 bars');
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
 	await expect(attack).toHaveAttribute('aria-valuetext', '1 bar');
-	// A click away from the grips changes nothing and plays the bar's chord (stopped)
-	await page.mouse.click(box.x + box.width * 0.85, box.y + box.height * 0.5);
+	// A click away from the corners changes nothing and plays the bar's chord (stopped)
+	await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
 	expect(await page.evaluate(() => (window as any).__peakOver(800) as Promise<number>)).toBeGreaterThan(0.02);
 	await expect(attack).toHaveAttribute('aria-valuetext', '1 bar');
 	await expect(release).toHaveAttribute('aria-valuetext', '1 bar');
@@ -20542,9 +20557,8 @@ test('item 87: Note ▾ and ▴ move an instrument\'s notes one step along the s
 		d.melody.keyScale = 'harmonicMinor';
 	});
 	await openPart(page, 'Compose');
-	const move = page.getByRole('group', { name: 'Octave and note' });
+	const move = page.getByRole('group', { name: 'Move', exact: true });
 	const up = move.getByRole('button', { name: 'Note up' }), down = move.getByRole('button', { name: 'Note down' });
-	await expect(up).toHaveText('Note');
 	// The Synth in A harmonic minor (A B C D E F G♯)
 	await up.click();
 	expect(await synthNotes()).toEqual([59, 62, 65]);
@@ -20829,11 +20843,10 @@ test('item 95: Drift\'s three guitar sounds: named on its screen, its Voices res
 		await expect(shown(sounds)).toHaveText(name);
 		await expect(screen).toContainText(`Guitar: ${name}`);
 		await expect(screen).toContainText('strummed');
-		// Its words in two lines, how it plays over how it comes in and goes
-		const y = async (t: RegExp) => (await screen.locator('.sp-read span').filter({ hasText: t }).boundingBox())!.y;
-		expect(await y(/^strummed$/)).toBe(await y(/^arm /));
-		expect(await y(/^in /)).toBeGreaterThan(await y(/^arm /));
-		expect(await y(/^in /)).toBe(await y(/^out /));
+		// How it comes in and goes over the screen's two ends, how it plays in one line at its foot
+		await expect(screen.locator('.df-when > *')).toHaveText([/^In /, 'Held', /^Out /]);
+		const ys = await screen.locator('.df-what > *').evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().y)));
+		expect(new Set(ys).size).toBe(1);
 		await expect(page.getByRole('slider', { name: 'Voices', exact: true })).toHaveAttribute('aria-disabled', 'true');
 		expect((await saved()).body).toBe(body);
 	}
@@ -21391,6 +21404,8 @@ test.describe('item 97: the Simple view, tidied', () => {
 const helperKey = (page: Page) => page.getByRole('button', { name: 'Guitar helper', exact: true });
 const guitarSheet = (page: Page) => page.getByRole('dialog', { name: 'Guitar helper' });
 const guitarSwitch = (page: Page, name: string) => guitarSheet(page).getByRole('radio', { name, exact: true });
+// What's set once, the capo and which hand (item 111)
+const guitarMore = (page: Page) => guitarSheet(page).getByRole('button', { name: 'Guitar settings' }).click();
 // A song of four patterns, a chord each (the key's first, sixth, third and seventh), one bar a cell
 const chordSong = (page: Page, id: string, key: string, change: (d: any) => void = () => { }) => importChanged(page, id, (d) => {
 	d.melody.keyRoot = key;
@@ -21420,16 +21435,21 @@ test('item 98: the guitar helper is off until the gear turns it on; its key open
 	await expect(guitarSheet(page)).toBeVisible();
 	await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('.gh-sheet'))).toBe(true);
 	expect(await page.evaluate(() => (window as any).__counted)).toEqual(expect.arrayContaining(['guitar/on', 'guitar/open']));
-	// Left-handed is kept too; the arrows move a switch, as everywhere
+	// Left-handed, behind "⋯" (item 111), is kept too; the arrows move a switch, as everywhere
+	await guitarMore(page);
 	await guitarSwitch(page, 'Righty').focus();
 	await page.keyboard.press('ArrowRight');
 	await expect(guitarSwitch(page, 'Lefty')).toBeFocused();
 	await expect(guitarSwitch(page, 'Lefty')).toHaveAttribute('aria-checked', 'true');
+	await page.keyboard.press('Escape'); // "⋯" first, then the helper
+	await expect(guitarSwitch(page, 'Lefty')).toHaveCount(0);
+	await expect(guitarSheet(page)).toBeVisible();
 	await page.keyboard.press('Escape');
 	await expect(guitarSheet(page)).toHaveCount(0);
 	await expect(helperKey(page)).toBeFocused();
 	await page.reload();
 	await helperKey(page).click();
+	await guitarMore(page);
 	await expect(guitarSwitch(page, 'Lefty')).toHaveAttribute('aria-checked', 'true');
 	await page.keyboard.press('Escape');
 	await openSettings(page);
@@ -21437,10 +21457,98 @@ test('item 98: the guitar helper is off until the gear turns it on; its key open
 	await expect(helperKey(page)).toHaveCount(0);
 });
 
-test('item 98: it follows the song: the chord now and the next, the beats left, a jump by a chord; soloing, the notes that fit', async ({ page }) => {
+test('item 111: in the Full view it\'s a strip along the window\'s foot: the app over it works, the page ends over it, and its key puts it away', async ({ page }) => {
+	await page.evaluate(() => localStorage.setItem('ewave-studio2:guitar', '{"on":true}'));
+	await page.reload();
+	await chordSong(page, 'guitar-strip', 'A');
+	const sheet = guitarSheet(page);
+	for (const [width, height] of [[1600, 900], [1280, 720], [820, 1180], [390, 844]]) {
+		await page.setViewportSize({ width, height });
+		const at = `${width} × ${height}`;
+		await helperKey(page).click();
+		await expect(helperKey(page), at).toHaveAttribute('aria-expanded', 'true');
+		await guitarShows(page, 'Am', 'NextF');
+		for (const what of ['Play along', 'Chords']) {
+			await guitarSwitch(page, what).click();
+			// At the foot, a third of the window at most, every word in it, 10 px or more
+			await expect.poll(() => sheet.evaluate((s) => {
+				const room = s.getBoundingClientRect(), wrong: string[] = [];
+				if (Math.abs(room.bottom - innerHeight) > 1 || room.height > innerHeight * 0.34) wrong.push(`strip: ${room.top} to ${room.bottom}`);
+				for (const e of s.querySelectorAll('button, .gh-name, .gh-neck, .gh-words, .gh-tip, .gh-title, text')) {
+					const r = e.getBoundingClientRect(), svg = e.closest('svg'), k = svg && e.tagName === 'text' ? svg.getBoundingClientRect().height / 320 : 1;
+					if (!r.width || !r.height || !e.textContent) continue;
+					if (parseFloat(getComputedStyle(e).fontSize) * k < 9.95) wrong.push(`small: ${e.textContent}`);
+					if (r.left < room.left - 1 || r.right > room.right + 1 || r.top < room.top - 1 || r.bottom > room.bottom + 1) wrong.push(`out: ${e.textContent}`);
+				}
+				return wrong;
+			}), `${at}, ${what}`).toEqual([]);
+		}
+		// Scrolled to its end, the page ends over the strip
+		await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+		expect(await page.evaluate(() => document.querySelector('.ds-grid')!.getBoundingClientRect().bottom), at).toBeLessThanOrEqual((await sheet.boundingBox())!.y);
+		await page.evaluate(() => scrollTo(0, 0));
+		await helperKey(page).click();
+		await expect(sheet, at).toHaveCount(0);
+		await expect(helperKey(page), at).toHaveAttribute('aria-expanded', 'false');
+	}
+	// The app stays in use: a pad turned on by a click, Tab not kept in the strip, and the page no longer than it was without it
+	await page.setViewportSize({ width: 1440, height: 900 });
+	const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+	await helperKey(page).click();
+	const pad = page.locator('.step-card .padTEST').first(), was = await pad.getAttribute('aria-pressed');
+	await pad.click();
+	await expect(pad).not.toHaveAttribute('aria-pressed', was!);
+	await expect(sheet).toBeVisible();
+	await pad.press('Escape'); // (the page's own key, not the strip's)
+	await expect(sheet).toBeVisible();
+	await page.keyboard.press('Tab');
+	expect(await page.evaluate(() => !!document.activeElement?.closest('.gh-sheet'))).toBe(false);
+	// Space still plays, and it follows; no second Play nor the song's parts here: the transport has them
+	await expect(sheet.getByRole('button', { name: /^Play$|^Jump/ })).toHaveCount(0);
+	await page.keyboard.press('Space');
+	await guitarShows(page, 'F', 'NextC');
+	await guitarShows(page, 'C', 'NextG');
+	await page.keyboard.press('Space');
+	await sheet.getByRole('button', { name: 'Close' }).click();
+	await expect(sheet).toHaveCount(0);
+	expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(tall);
+});
+
+test('item 111: Play along keeps the hand in one place: five notes of the key, the chord\'s own green, a house on the key\'s; only the green moves as the chords change', async ({ page }) => {
+	await page.evaluate(() => localStorage.setItem('ewave-studio2:guitar', '{"on":true}'));
+	await page.reload();
+	await chordSong(page, 'guitar-along', 'A', (d) => { d.transport.tempo = 100; });
+	await helperKey(page).click();
+	const sheet = guitarSheet(page), neck = sheet.getByRole('img');
+	await guitarSwitch(page, 'Play along').click();
+	await expect(sheet.locator('.gh-title')).toHaveText('Your hand: frets 5 to 8');
+	await expect(sheet.locator('.gh-tip')).toContainText('Play any dot, in any order');
+	// A minor's five; Am's own among them
+	await expect(neck).toHaveAccessibleName('Frets 5 to 8: A, C, D, E, G. Best over Am: A, C, E');
+	const dots = () => neck.evaluate((s) => [...s.querySelectorAll('.gn-note')].map((n) => ({ at: n.getAttribute('transform'), green: n.classList.contains('chord'), home: !!n.querySelector('path') })));
+	const am = await dots();
+	expect(am).toHaveLength(12);
+	expect(am.filter((d) => d.home)).toHaveLength(3);
+	expect(am.filter((d) => d.green)).toHaveLength(8);
+	// The next chord, F: the same dots, others green
+	await page.keyboard.press('Space');
+	await expect(neck).toHaveAccessibleName('Frets 5 to 8: A, C, D, E, G. Best over F: A, C');
+	const f = await dots();
+	expect(f.map((d) => d.at)).toEqual(am.map((d) => d.at));
+	expect(f.filter((d) => d.green)).toHaveLength(6);
+	await page.keyboard.press('Space');
+	expect(await page.evaluate(() => (window as any).__counted)).toContain('guitar/solo');
+	// Left-handed, the neck the other way round
+	await guitarMore(page);
+	await guitarSwitch(page, 'Lefty').click();
+	await expect.poll(async () => (await dots())[0]!.at).not.toBe(am[0]!.at);
+});
+
+test('items 98 and 111: in the Simple view it\'s the whole screen and follows the song: the chord now and the next, the beats left, a jump by a chord; a loop\'s one chord', async ({ page }) => {
 	await page.evaluate(() => localStorage.setItem('ewave-studio2:guitar', '{"on":true}'));
 	await page.reload();
 	await chordSong(page, 'guitar-song', 'A');
+	await toSimpleView(page);
 	await helperKey(page).click();
 	const sheet = guitarSheet(page), parts = sheet.getByRole('button', { name: /^Jump to bar / }), lamps = sheet.locator('.gh-lamps i');
 	await expect(parts).toHaveText(['Am', 'F', 'C', 'G']);
@@ -21448,7 +21556,10 @@ test('item 98: it follows the song: the chord now and the next, the beats left, 
 	await expect(lamps).toHaveCount(8); // two bars of it
 	await expect(sheet.locator('.gh-lamps i.lit')).toHaveCount(8);
 	await expect(sheet.getByRole('img')).toHaveAccessibleName(/^Am: the strings from the lowest, /);
+	await guitarMore(page);
+	await expect(guitarSwitch(page, 'Righty')).toBeVisible();
 	await expect(guitarSwitch(page, 'No capo')).toHaveCount(0); // open chords already
+	await page.keyboard.press('Escape');
 	// Stopped, a chord on the strip is where Play starts
 	await parts.nth(2).click();
 	await guitarShows(page, 'C', 'NextG');
@@ -21461,11 +21572,6 @@ test('item 98: it follows the song: the chord now and the next, the beats left, 
 	await parts.nth(3).click();
 	await guitarShows(page, 'G', 'NextAm');
 	await sheet.getByRole('button', { name: 'Stop', exact: true }).click();
-	// The notes to solo with: the chord's own named, its root apart
-	await guitarSwitch(page, 'Solo').click();
-	await expect(sheet.getByRole('img')).toHaveAccessibleName('The notes that fit over Am');
-	expect([...new Set(await sheet.locator('.gn-num.note').allTextContents())].sort()).toEqual(['A', 'C', 'E']);
-	await expect(sheet.locator('.gn-note.root').first()).toBeVisible();
 	// The loop: the pattern showing, one chord
 	await page.keyboard.press('Escape');
 	await page.getByRole('radiogroup', { name: 'What Play plays' }).getByRole('radio', { name: /Loop/ }).click();
@@ -21478,16 +21584,29 @@ test('item 98: a capo where it makes the song easier, said in its shapes; Drift\
 	await page.reload();
 	await chordSong(page, 'guitar-capo', 'C'); // Cm A♭ E♭ B♭: barre chords all
 	await helperKey(page).click();
-	const parts = guitarSheet(page).getByRole('button', { name: /^Jump to bar / });
-	await expect(guitarSwitch(page, 'Capo 3')).toHaveAttribute('aria-checked', 'true');
-	await expect(parts).toHaveText(['Am', 'F', 'C', 'G']);
+	const title = guitarSheet(page).locator('.gh-title');
+	await expect(title).toHaveText('Capo on fret 3');
 	await guitarShows(page, 'Amsounds as Cm', 'NextFsounds as A♭');
+	// Playing along, what's heard, and a hand past the capo, counted from the neck's end
+	await guitarSwitch(page, 'Play along').click();
+	await expect(title).toHaveText('Your hand: frets 5 to 8, counted from the neck’s end');
+	await expect(guitarSheet(page).locator('.gh-now')).toHaveText('Cm');
+	await guitarSwitch(page, 'Chords').click();
+	await guitarMore(page);
+	await expect(guitarSwitch(page, 'Capo 3')).toHaveAttribute('aria-checked', 'true');
 	await guitarSwitch(page, 'No capo').click();
-	await expect(parts).toHaveText(['Cm', 'A♭', 'E♭', 'B♭']);
+	await expect(title).toHaveText('');
 	await guitarShows(page, 'Cm', 'NextA♭');
-	await page.keyboard.press('Escape');
+	// A press elsewhere puts "⋯" away
+	await guitarSheet(page).locator('.gh-now').click();
+	await expect(guitarSwitch(page, 'No capo')).toHaveCount(0);
+	await guitarSheet(page).getByRole('button', { name: 'Close' }).click();
 	// Nothing rolled, and Drift's plates by hand: its bars' chords (A C E, then C E G; an empty bar holds on)
 	await importDrift(page, 'guitar-drift', [[0, 1, 2], [], [1, 2, 3], [2, 3, 4]], (d) => { d.melody.keyRoot = 'A'; d.melody.keyScale = 'naturalMinor'; d.drift.length = 4; d.patterns.chainOn = false; delete d.patterns.songParts; });
+	await helperKey(page).click();
+	await guitarShows(page, 'Am', 'NextC');
+	await guitarSheet(page).getByRole('button', { name: 'Close' }).click();
+	await toSimpleView(page);
 	await helperKey(page).click();
 	await expect(guitarSheet(page).locator('.gh-part')).toHaveText(['Am', 'Am', 'C', 'Em']);
 	await guitarShows(page, 'Am', 'NextC');
@@ -21508,7 +21627,7 @@ test.describe('the guitar helper on a phone', () => {
 		await helperKey(page).click();
 		for (const [width, height] of [[568, 320], [683, 331], [731, 331], [844, 390]]) {
 			await page.setViewportSize({ width, height });
-			for (const what of ['Chords', 'Solo']) {
+			for (const what of ['Chords', 'Play along']) {
 				await guitarSwitch(page, what).click();
 				await expect.poll(() => guitarSheet(page).evaluate((s) => {
 					const room = s.getBoundingClientRect(), wrong: string[] = [];

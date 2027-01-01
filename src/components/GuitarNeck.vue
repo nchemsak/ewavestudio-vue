@@ -3,30 +3,32 @@
      thickest string along the bottom, the neck's end at the left (at the right for a left-handed one).
      Chords: a dot for each finger, numbered (1 the pointer), which slides to where it goes next; a dashed
      ring there meanwhile, whole on the last beats; a circle for an open string, a cross for one that isn't
-     played. Solo: every note that fits, the chord's larger and named, its root in orange. The capo as a
-     capo. GuitarHelper.vue has the rest of the screen. -->
+     played. The capo as a capo. Play along (item 111; until then Solo, twelve frets of every note that
+     fits): the four frets where the hand stays, five notes that always fit, the chord's own green and
+     larger, a little house on the key's. GuitarHelper.vue has the rest. -->
 <template>
     <div ref="host" class="gn">
         <svg class="gn-svg" :viewBox="`0 0 ${W} 320`" role="img" :aria-label="label">
             <!-- The wood -->
-            <rect :x="left ? z - 30 : 0" y="6" :width="(left ? W - z : a) + 30" height="308" rx="24" :class="capo && !solo ? 'gn-board' : 'gn-head'" />
+            <rect v-if="hand" x="0" y="6" :width="W" height="308" rx="16" class="gn-board" />
+            <rect v-else :x="left ? z - 30 : 0" y="6" :width="(left ? W - z : a) + 30" height="308" rx="24" :class="capo ? 'gn-board' : 'gn-head'" />
             <rect :x="a" y="6" :width="z - a" height="308" class="gn-board" />
             <rect :x="a" y="6" :width="z - a" height="22" class="gn-shine" />
-            <circle v-for="(d, i) in marks" :key="`d${i}`" :cx="mid(d[0])" :cy="d[1]" r="10" class="gn-mark" :class="{ faint: solo }" />
+            <circle v-for="(d, i) in marks" :key="`d${i}`" :cx="mid(d[0])" :cy="d[1]" r="10" class="gn-mark" :class="{ faint: hand }" />
             <rect v-for="f in frets" :key="`f${f}`" :x="x(f) - 3" y="6" width="6" height="308" class="gn-fret" />
-            <rect v-if="solo || !capo" :x="x(0) - 6" y="3" width="12" height="314" rx="2" class="gn-nut" />
+            <rect v-if="!hand && !capo" :x="x(0) - 6" y="3" width="12" height="314" rx="2" class="gn-nut" />
             <template v-for="i in 6" :key="`s${i}`">
                 <rect x="0" :y="y(i - 1) + 2" :width="W" :height="thick(i - 1)" class="gn-shade" />
                 <rect x="0" :y="y(i - 1) - thick(i - 1) / 2" :width="W" :height="thick(i - 1)" class="gn-string" :class="{ wound: i < 4 }" />
             </template>
-            <g v-if="capo" class="gn-capo"><rect :x="capoX - 16" y="0" width="32" height="320" rx="14" /><rect :x="capoX - 7" y="14" width="5" height="292" rx="2" /></g>
+            <g v-if="capo && !hand" class="gn-capo"><rect :x="x(0) - 16" y="0" width="32" height="320" rx="14" /><rect :x="x(0) - 7" y="14" width="5" height="292" rx="2" /></g>
 
-            <!-- Solo: every note that fits -->
-            <template v-if="solo">
-                <template v-for="n in notes" :key="`${n.string}-${n.fret}`">
-                    <circle :cx="mid(n.fret)" :cy="y(n.string)" :r="n.chord ? 22 : 11" class="gn-note" :class="{ chord: n.chord, root: n.root }" />
-                    <text v-if="n.chord" :x="mid(n.fret)" :y="y(n.string) + 10" class="gn-num note">{{ named(n.pc) }}</text>
-                </template>
+            <!-- Play along: any of these, in any order -->
+            <template v-if="hand">
+                <g v-for="n in hand.notes" :key="`${n.string}-${n.fret}`" class="gn-note" :class="{ chord: n.chord }" :transform="`translate(${mid(n.fret)} ${y(n.string)})`">
+                    <circle :r="n.chord ? 22 : 15" />
+                    <path v-if="n.home" d="M-10 10V-1L0-10.500 10-1V10z" />
+                </g>
             </template>
             <!-- Chords: the strings left open or out, where each finger goes next, and the fingers -->
             <template v-else-if="shape">
@@ -49,14 +51,13 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { shapeWords, type GuitarShape, type NeckNote } from '../lib/guitar';
+import { shapeWords, type GuitarShape, type HandPlace } from '../lib/guitar';
 
 const props = defineProps<{
     shape: GuitarShape | null;  // the chord now
     next: GuitarShape | null;   // the one after it
     soon: boolean;              // on its last beats
-    solo: boolean;
-    notes: NeckNote[];          // Solo's
+    hand: HandPlace | null;     // Play along's place on the neck; null: Chords
     names: readonly string[];   // the notes' names in this key, C first
     to: number;                 // how many frets it shows
     capo: number;               // the capo's fret (0: none)
@@ -64,9 +65,9 @@ const props = defineProps<{
     name: string;               // the chord's, for a screen reader
 }>();
 
-const label = computed(() => (props.solo ? `The notes that fit over ${props.name}`
+const named = (on: (n: HandPlace['notes'][number]) => boolean) => [...new Set(props.hand!.notes.filter(on).map((n) => n.pc))].map((pc) => props.names[pc]!.replace('#', '♯').replace(/b$/, '♭')).join(', ');
+const label = computed(() => (props.hand ? `Frets ${props.hand.from} to ${props.hand.to}: ${named(() => true)}. Best over ${props.name}: ${named((n) => n.chord) || 'any of them'}`
     : props.shape ? `${props.name}: the strings from the lowest, ${shapeWords(props.shape)}${props.capo ? `, counted from the capo on fret ${props.capo}` : ''}` : props.name));
-const named = (pc: number) => props.names[pc]!.replace('#', '♯').replace(/b$/, '♭');
 
 // As wide as the room it has, 320 units high, so the drawing is never stretched
 const host = ref<HTMLElement | null>(null);
@@ -84,22 +85,21 @@ onBeforeUnmount(() => watcher?.disconnect());
 
 // Where a fret and a string are: the frets closer together up the neck, as on a guitar
 const away = (f: number) => 1 - 2 ** (-f / 12);
+const first = computed(() => (props.hand ? props.hand.from - 1 : 0)), last = computed(() => props.hand?.to ?? props.to); // (the first fret's bar, and the last)
 function x(f: number) {
-    const v = 104 + (away(f) / away(props.to)) * (W.value - 116);
+    const lead = props.hand ? 16 : 104, v = lead + ((away(f) - away(first.value)) / (away(last.value) - away(first.value))) * (W.value - lead - 12);
     return props.left ? W.value - v : v;
 }
 const mid = (f: number) => (f === 0 ? (props.left ? W.value - 60 : 60) : (x(f - 1) + x(f)) / 2);
 const y = (string: number) => 278 - string * 47.2;
 const thick = (string: number) => 4.4 - string * 0.55;
-const a = computed(() => Math.min(x(0), x(props.to)));
-const z = computed(() => Math.max(x(0), x(props.to)));
-const frets = computed(() => Array.from({ length: props.to }, (_, i) => i + 1));
-// The capo: a chord's frets are counted from it, so it's where the neck starts; Solo's from the end
-const capoX = computed(() => (props.solo ? (x(props.capo) + x(props.capo - 1)) / 2 : x(0)));
-// The dots every neck has, at their own frets behind a capo too
+const a = computed(() => Math.min(x(first.value), x(last.value)));
+const z = computed(() => Math.max(x(first.value), x(last.value)));
+const frets = computed(() => Array.from({ length: last.value - first.value + (props.hand ? 1 : 0) }, (_, i) => first.value + i + (props.hand ? 0 : 1)));
+// The dots every neck has, at their own frets behind a capo too (a chord's frets are counted from it)
 const marks = computed(() => [3, 5, 7, 9, 12, 15].flatMap((d): [number, number][] => {
-    const f = d - (props.solo ? 0 : props.capo);
-    return f < 1 || f > props.to ? [] : d === 12 ? [[f, 113], [f, 207]] : [[f, 160]];
+    const f = d - (props.hand ? 0 : props.capo);
+    return f <= first.value || f > last.value ? [] : d === 12 ? [[f, 113], [f, 207]] : [[f, 160]];
 }));
 
 // A finger: one string, or several (a barre)
@@ -133,7 +133,7 @@ const fingers = computed(() => [1, 2, 3, 4].map((k) => {
 .gn-board { fill: #3b2117; }
 .gn-shine { fill: #fff; opacity: .05; }
 .gn-mark { fill: #e9dcc0; opacity: .5; }
-.gn-mark.faint { opacity: .18; } /* (among Solo's notes they looked like more of them) */
+.gn-mark.faint { opacity: .18; } /* (among Play along's notes they looked like more of them) */
 .gn-fret { fill: #b9b4a8; }
 .gn-nut { fill: #f3ead6; }
 .gn-shade { fill: #000; opacity: .28; }
@@ -149,12 +149,10 @@ const fingers = computed(() => [1, 2, 3, 4].map((k) => {
 /* What to do: the LEDs' green on wood, in every theme */
 .gn-open { fill: none; stroke: #fff4dc; stroke-width: 4; }
 .gn-out { fill: none; stroke: #fff4dc; stroke-width: 4; opacity: .7; }
-.gn-dot, .gn-note.chord { fill: #9be3b4; }
+.gn-dot, .gn-note.chord circle { fill: #9be3b4; }
 .gn-num { fill: #0f1a13; font-size: 32px; font-weight: 800; text-anchor: middle; }
-.gn-num.note { font-size: 30px; letter-spacing: -2px; }
-.gn-note { fill: #f3e6cc; opacity: .85; }
-.gn-note.chord { opacity: 1; }
-.gn-note.root { fill: #f2a65a; }
+.gn-note circle { fill: #d3c4ab; }
+.gn-note path { fill: #0f1a13; }
 .gn-finger { transition: transform .28s cubic-bezier(.3, .8, .3, 1), opacity .2s; }
 .gn-ghost rect { fill: none; stroke: #fff4dc; stroke-width: 3; stroke-dasharray: 7 6; opacity: .5; }
 .gn-ghost text { fill: #fff4dc; font-size: 30px; font-weight: 700; opacity: .55; }

@@ -117,22 +117,40 @@ has to be turned on in settings". Nothing else in the app mentions it, the help 
   phone mode (which opens it at once). From then a small **guitar key** is in the top bar, before "?" (before Undo in the
   two small views). `useGuitar.ts` keeps it, with Lefty and the capo's switch, in this browser (`guitar`): they're the
   person's, not the project's, so a project is saved and shared as before.
-- **The screen** (`GuitarHelper.vue`, a chunk of its own, fetched when it's first opened): the chord now, the beats left
-  of it as lamps that go out (at most its last four bars', in fours), the next chord, the neck, and along the foot Play
-  and **the song's parts by their chords**, each a jump (as the display's strip: at the next bar line, or where Play
-  starts). A part too short for its chord's name is a bar without one; its tip and its name for a screen reader have it. In
-  Loop it follows the pattern showing: its one chord, or Drift's own bars. It covers the whole screen in the small views and
-  most of the window in the Full view; upright, the letters are larger and the lamps under them. The screen doesn't go to
+- **The screen** (`GuitarHelper.vue`, a chunk of its own, fetched when it's first opened): the chord now, the next one, and
+  the neck. In Loop it follows the pattern showing: its one chord, or Drift's own bars. The screen doesn't go to
   sleep while it's open (a wake lock, where the browser has one).
+  - **In the Full view a strip along the window's foot** (item 111; the maintainer's note 1 after PR 229: "too large and
+    doesn't need to cover the entire screen"; the other mockup was a small window to drag about, its neck harder to read from
+    a chair). As wide as the app, 206 to 250 px tall (264 under 720 px wide, the chords side by side over the neck). **The
+    app over it stays in use**: no dark page, and it's no layer (docs/accessibility.md): opened, the keyboard goes to it, but
+    Tab leaves it, and Escape closes it only from inside it. Its key in the top bar puts it away too. The page makes room
+    (`--dock`, on `<html>` while it's open): it can be scrolled clear of the strip, the messages and the Phone view button
+    sit over it, and a part opened from its box comes into sight above it. Left out of it, as the transport over it has them:
+    Play, the song's parts and the lamps. The quick tour puts it away.
+  - **In the small views the whole screen**, as it was: the beats left of the chord as lamps that go out (at most its last four
+    bars', in fours), and along the foot Play and **the song's parts by their chords**, each a jump (as the display's strip: at
+    the next bar line, or where Play starts). A part too short for its chord's name is a bar without one; its tip and its name
+    for a screen reader have it. Upright, the letters are larger and the lamps under them.
+  - **"⋯"** has what's set once, the capo and which hand (item 111; in sight until then).
 - **The neck** (`GuitarNeck.vue`) lies as tablature does: the thickest string along the bottom, the neck's end at the
   left; **Lefty** turns it round. A dot for each finger, numbered as in a songbook (1 the pointer), which slides to its
   next place as the chord changes; a dashed ring there meanwhile, solid on the last four beats. A circle is an open
   string, a cross one that isn't played. It shows as many frets as the song's furthest chord needs, so it keeps still.
-- **Chords | Solo**. Solo is twelve frets with every note of the key that fits: the chord's own larger and named, its
-  root in orange, the rest small dots. The orange is part of the drawing, as picked, not the LFO's amber.
+- **Chords | Play along** (item 111; Solo until then, twelve frets with every note of the key, about 47 dots: "I don't quite
+  understand what the Solo mode is showing. I think there is too much information"). **One place for the hand and five notes that
+  always fit**: four frets, a finger each, two notes on every string, named in words ("Your hand: frets 5 to 8"). "Play any dot,
+  in any order: they all fit." The ones in the chord now are larger and green, and a little house marks the key's own note. The
+  hand stays through the song; only the green moves.
+  - The five (`fiveNotes()`) are the key's pentatonic, major's or minor's; in harmonic minor, which has no flat seventh, the
+    second takes its place. They leave out the two notes of a scale that clash with some of its chords.
+  - The place (`handPlace()`) is the one nearest the fifth fret of those with two of the five on every string: between frets 3
+    and 10 (2 and 11 in harmonic minor), never the open strings. With a capo it's past it, and the frets are still counted from the neck's end, as its dots are
+    (the title says so).
 - **The capo** (`bestCapo()`) is offered only where one makes the song easier: by at least a whole barre chord, on frets 1
   to 5. It's then on from the start ("Capo 3"), with "No capo" beside it; the letters are the shapes the hand makes, and
-  under them what's heard ("Am, sounds as Cm"). In Solo the letters are always what's heard.
+  under them what's heard ("Am, sounds as Cm"), and over the neck "Capo on fret 3" (item 111). In Play along the letters are
+  always what's heard. Its switch is behind "⋯".
 - **Which chord a bar has** (`src/lib/guitarSong.ts`, pure): the chord the Song dice or Roll a song gave the pattern, its
   key change too; unless Drift's plates were changed since, then theirs, where they name a chord; with neither, the key's
   triad the Synth's and Bass's notes fit best, Bass's root counting twice; an empty pattern has the key's own chord. A
@@ -144,7 +162,8 @@ has to be turned on in settings". Nothing else in the app mentions it, the help 
 - **How many songs are easy** (24 rolled from each of the 76 recipes, an F counted as easy): in the app's first key, A, 51 %
   as they are and 69 % with the capo; in any of the twelve keys 15 % and 56 %. The rest have a barre chord or more.
 - **Wanting a guitarist's opinion**: no one has played along with it yet. The shapes are the common ones.
-- Counted: `guitar/on`, `guitar/open`, `guitar/solo` (docs/conventions.md, "Analytics").
-- Tests: `guitar.test.ts` (every shape's notes are its chord's, and a hand can hold it; the capo; the solo's notes) and
-  `guitarSong.test.ts`; in the browser "item 98: …": off at first, turned on, kept; following a song, a jump, a loop, Solo;
-  the capo and Drift's bars; a phone's four sizes, no word under 10 px and nothing past the edge.
+- Counted: `guitar/on`, `guitar/open`, `guitar/solo` (Play along, under its first name: docs/conventions.md, "Analytics").
+- Tests: `guitar.test.ts` (every shape's notes are its chord's, and a hand can hold it; the capo; the five notes, and the hand's place in every key, scale and capo) and
+  `guitarSong.test.ts`; in the browser "item 98: …": off at first, turned on, kept; following a song, a jump, a loop;
+  the capo and Drift's bars; a phone's four sizes, no word under 10 px and nothing past the edge; "item 111: …": the strip in
+  four windows, the app over it in use; Play along, the dots still and the green moving.

@@ -1,5 +1,5 @@
 // The guitar helper's music (item 98; pure, unit-tested): where the fingers go for a chord the app
-// can name, which fret a capo makes a song easiest on, and the notes to solo with.
+// can name, which fret a capo makes a song easiest on, and the notes to play along with.
 // A standard guitar: E A D G B E, the lowest string first; a fret is a semitone. A shape's frets are
 // counted from the capo (0: the string as it is), as a guitarist reads them.
 
@@ -135,20 +135,39 @@ export const shapeWords = (s: GuitarShape) => s.frets.map((f) => (f == null ? 'n
 
 // Shapes END
 
-// Solo START
+// Play along START
 
-/** A note on the neck: its string (0 the lowest), its fret, whether it's one of the chord's, or the chord's root */
-export type NeckNote = { string: number; fret: number; pc: number; chord: boolean; root: boolean };
+/** A note on the neck: its string (0 the lowest), its fret, whether it's one of the chord's, or the key's own (home) */
+export type NeckNote = { string: number; fret: number; pc: number; chord: boolean; home: boolean };
+/** One place for the hand: its first and last fret, and the notes there */
+export type HandPlace = { from: number; to: number; notes: NeckNote[] };
 
-/** Every note of the key on the neck, from fret 0 to `frets` (above the capo), the chord's own marked: any
- * of them fits, the chord's best. No scale: major's */
-export function soloNotes(rootPc: number, scale: KeyScale, chordPcs: readonly number[], frets = 12, capo = 0): NeckNote[] {
+/** The five notes of a key that fit whatever it plays: the major's or the minor's five (the pentatonic), one
+ * that isn't in the scale giving way to its second (harmonic minor has no flat seventh) */
+export function fiveNotes(rootPc: number, scale: KeyScale): number[] {
 	const steps: readonly number[] = scale !== 'none' && SCALES[scale] ? SCALES[scale] : SCALES.major;
-	const key = new Set(steps.map((s) => mod12(rootPc + s)));
-	return STRINGS.flatMap((open, string) => Array.from({ length: frets + 1 }, (_, fret) => {
-		const pc = mod12(open + capo + fret), chord = chordPcs.includes(pc);
-		return key.has(pc) || chord ? [{ string, fret, pc, chord, root: pc === chordPcs[0] }] : [];
-	}).flat());
+	const five = steps.includes(3) ? SCALES.pentMinor : SCALES.pentMajor;
+	return five.map((n) => mod12(rootPc + (steps.includes(n) ? n : 2)));
 }
 
-// Solo END
+/** Where the hand stays for a key: four frets, a finger each, with two of the five notes on every string, the
+ * place nearest the fifth fret (past the capo, and never the open strings), so nothing but the green moves as
+ * the chords change. The frets are the neck's own, whatever the capo */
+export function handPlace(rootPc: number, scale: KeyScale, chordPcs: readonly number[], capo = 0): HandPlace {
+	const five = fiveNotes(rootPc, scale);
+	const at = (from: number) => STRINGS.map((open) => [0, 1, 2, 3].map((i) => from + i).filter((fret) => five.includes(mod12(open + fret))));
+	const places = Array.from({ length: 12 }, (_, i) => capo + 1 + i).map((from) => {
+		const strings = at(from);
+		return { from, strings, short: strings.reduce((n, s) => n + Math.max(0, 2 - s.length), 0) };
+	});
+	const { from, strings } = places.sort((a, b) => a.short - b.short || Math.abs(a.from - 5) - Math.abs(b.from - 5) || a.from - b.from)[0]!;
+	return {
+		from, to: from + 3,
+		notes: strings.flatMap((frets, string) => frets.map((fret) => {
+			const pc = mod12(STRINGS[string]! + fret);
+			return { string, fret, pc, chord: chordPcs.includes(pc), home: pc === mod12(rootPc) };
+		})),
+	};
+}
+
+// Play along END

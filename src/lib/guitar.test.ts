@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CHORD_NOTES, SIMPLER, STRINGS, bestCapo, chordNotes, chordOf, isEasy, playedChord, shapeFor, shapeWords, soloNotes } from './guitar';
+import { CHORD_NOTES, SIMPLER, STRINGS, bestCapo, chordNotes, chordOf, isEasy, fiveNotes, handPlace, playedChord, shapeFor, shapeWords } from './guitar';
 import { chordLabel } from '../audio/drift';
+import { SCALES, type ScaleName } from './melody/theory';
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 describe('the guitar helper', () => {
@@ -62,13 +63,34 @@ describe('the guitar helper', () => {
 		for (const c of song('Cm', 'Eb', 'Bb', 'Gm')) expect(isEasy(shapeFor(c, 3))).toBe(true);
 	});
 
-	it('shows the notes to solo with: the key\'s, the chord\'s marked', () => {
-		const notes = soloNotes(9, 'pentMinor', [9, 0, 4]);
-		expect(new Set(notes.map((n) => n.pc))).toEqual(new Set([9, 0, 2, 4, 7]));
-		expect(new Set(notes.filter((n) => n.chord).map((n) => n.pc))).toEqual(new Set([9, 0, 4]));
-		expect(notes.filter((n) => n.string === 0).map((n) => n.fret)).toEqual([0, 3, 5, 8, 10, 12]);
-		expect(notes.find((n) => n.string === 0 && n.fret === 5)).toMatchObject({ root: true });
-		// a chord from outside the key: its notes are there too
-		expect(new Set(soloNotes(9, 'pentMinor', [5, 9, 0]).map((n) => n.pc))).toContain(5);
+	it('plays along with five notes that are in the key: the major\'s or the minor\'s', () => {
+		expect(fiveNotes(9, 'naturalMinor')).toEqual([9, 0, 2, 4, 7]);
+		expect(fiveNotes(9, 'lydian')).toEqual([9, 11, 1, 4, 6]);
+		expect(fiveNotes(0, 'none')).toEqual([0, 2, 4, 7, 9]);
+		for (const [scale, steps] of Object.entries(SCALES)) {
+			const five = fiveNotes(0, scale as ScaleName);
+			expect(new Set(five).size, scale).toBe(5);
+			expect(five.filter((n) => !(steps as readonly number[]).includes(n)), scale).toEqual([]);
+		}
+	});
+
+	it('keeps the hand in one place: four frets near the fifth, notes on every string, past the capo', () => {
+		// A minor: its best-known place
+		const am = handPlace(9, 'naturalMinor', [9, 0, 4]);
+		expect([am.from, am.to]).toEqual([5, 8]);
+		expect(am.notes.filter((n) => n.string === 0).map((n) => n.fret)).toEqual([5, 8]);
+		expect(am.notes.find((n) => n.string === 0 && n.fret === 5)).toEqual({ string: 0, fret: 5, pc: 9, chord: true, home: true });
+		expect(new Set(am.notes.filter((n) => n.chord).map((n) => n.pc))).toEqual(new Set([9, 0, 4]));
+		for (const scale of Object.keys(SCALES) as ScaleName[]) for (let root = 0; root < 12; root++) for (const capo of [0, 3, 5]) {
+			const hand = handPlace(root, scale, [root], capo), says = `${scale} ${root}, capo ${capo}`;
+			expect(hand.from, says).toBeGreaterThan(capo);
+			if (!capo) expect(Math.abs(hand.from - 5), says).toBeLessThanOrEqual(scale === 'harmonicMinor' ? 3 : 2);
+			expect(hand.to, says).toBeLessThanOrEqual(15);
+			for (let string = 0; string < 6; string++) expect(hand.notes.filter((n) => n.string === string).length, says).toBeGreaterThanOrEqual(scale === 'harmonicMinor' ? 1 : 2);
+			expect(new Set(hand.notes.map((n) => n.pc)), says).toEqual(new Set(fiveNotes(root, scale)));
+			expect(hand.notes.some((n) => n.home), says).toBe(true);
+			// The chord changes, the hand doesn't
+			expect(handPlace(root, scale, [root + 5], capo).from, says).toBe(hand.from);
+		}
 	});
 });

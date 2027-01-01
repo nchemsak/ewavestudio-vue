@@ -1,8 +1,8 @@
 // src/lib/driftView.ts
 // What the Drift machine's swarm screen draws (pure, unit-tested): each held note of a bar as
 // its voices, one line each, at the note's height (log in Hz), spread apart by Spread and
-// wandering by Drift, faded in over Attack and out over Release (an envelope, dashed, and the
-// lines' own fade). Time runs across: Attack, a bar held, Release.
+// wandering by Drift, faded in over Attack and out over Release (an envelope, and the lines' own
+// fade). Across: the fade in from the left edge, held, the fade out to the right one (item 111).
 
 import { swarmLayout, type DriftVoice } from '../audio/drift';
 import { pulseStepEvents, type PulseMode } from '../audio/driftPulse';
@@ -17,16 +17,28 @@ const LO_HZ = 120, HI_HZ = 700;
 const SPREAD_PX = 9;
 const DRIFT_PX = 7;
 
-/** The time shown, in bars: Attack, one bar held, Release */
-export function viewBars(v: Pick<DriftVoice, 'attack' | 'release'>) {
-	const hold = 1;
-	return { attack: v.attack, hold, release: v.release, total: v.attack + hold + v.release };
+/**
+ * How much of the screen's width a fade of `bars` takes: 4 bars, the longest, 46 %, and the others by the
+ * square root, as the Synth's Envelope card spaces time, so a short one still has room. The sound always
+ * fills the screen, edge to edge, with something held between its fades, and neither fade's length moves
+ * the other (item 111, the maintainer's note 19 after PR 229: until then a ruler of 9 bars, which a short
+ * sound left half empty: "it makes it look like the sound is going to be cut off").
+ */
+const FADE_MIN = 0.25, FADE_MAX = 4, FADE_ROOM = 0.46;
+export const fadeShare = (bars: number) => FADE_ROOM * Math.sqrt(Math.max(FADE_MIN, Math.min(FADE_MAX, bars)) / FADE_MAX);
+
+/** Where (0..1 across) the fade in ends and the fade out starts: the screen's two grips */
+export function fadeStops(v: Pick<DriftVoice, 'attack' | 'release'>) {
+	return { inEnd: fadeShare(v.attack), outStart: 1 - fadeShare(v.release) };
 }
 
-/** Where (0..1 across) the fade in ends and the fade out starts */
-export function fadeStops(v: Pick<DriftVoice, 'attack' | 'release'>) {
-	const b = viewBars(v);
-	return { inEnd: b.attack / b.total, outStart: (b.attack + b.hold) / b.total };
+/**
+ * A grip dragged to `x` across a screen `w` wide: the left one's sets Attack, the right one's Release, in
+ * quarter bars, 1/4 to 4, as their knobs
+ */
+export function fadeDragged(grip: 'attack' | 'release', x: number, w: number): number {
+	const share = Math.max(0, grip === 'attack' ? x / w : 1 - x / w);
+	return Math.max(FADE_MIN, Math.min(FADE_MAX, Math.round((share / FADE_ROOM) ** 2 * FADE_MAX * 4) / 4));
 }
 
 /** A pitch's height on the screen (y, 0 at the top) */
@@ -35,10 +47,9 @@ export function pitchY(hz: number, h = VIEW_H): number {
 	return h - 14 - t * (h - 28);
 }
 
-/** The level's envelope, dashed on the screen: up over Attack, held, down over Release */
-export function envelopePath(v: Pick<DriftVoice, 'attack' | 'release'>, w = VIEW_W, h = VIEW_H): string {
+/** The level's envelope: up over Attack, held, down over Release, `top` and `bottom` its levels */
+export function envelopePath(v: Pick<DriftVoice, 'attack' | 'release'>, w = VIEW_W, h = VIEW_H, top = 8, bottom = h - 2): string {
 	const { inEnd, outStart } = fadeStops(v);
-	const top = 8, bottom = h - 2;
 	return `M0 ${bottom} L${(inEnd * w).toFixed(1)} ${top} L${(outStart * w).toFixed(1)} ${top} L${w} ${bottom}`;
 }
 
@@ -106,57 +117,6 @@ export function railBarDots(held: readonly boolean[], hues: readonly number[]): 
 // The rail's Drift row END
 
 // Drift's Sound section (item 52, option C of three mockups) START
-
-/**
- * The fades' ruler on the swarm's big screen: 9 bars (Attack up to 4, a bar held, Release up to
- * 4), spaced as the Synth's Envelope card spaces time (the square root: shapeViews.ts' timeX),
- * so a short sound takes more of the screen (in 1 bar and out 1 bar over half of it, not a
- * third) and the ruler never moves. The maintainer's pick of three: 9 even bars left a short
- * sound in a corner; one stretched to the sound (4, 6 or 9 bars) moved under the pointer.
- */
-export const FADE_BARS = 9;
-const FADE_MIN = 0.25, FADE_MAX = 4;
-
-/** Where `bars` from the sound's start is across a screen `w` wide */
-export function fadeX(bars: number, w: number): number {
-	return Math.sqrt(Math.max(0, Math.min(FADE_BARS, bars)) / FADE_BARS) * w;
-}
-
-/** The bars at `x` across a screen `w` wide (past either edge: its edge) */
-export function fadeBarsAt(x: number, w: number): number {
-	return Math.max(0, Math.min(1, x / w)) ** 2 * FADE_BARS;
-}
-
-/** The fades' corners across a screen `w` wide: the peak (Attack), the bar held's end, the end */
-export function fadeCorners(v: Pick<DriftVoice, 'attack' | 'release'>, w: number) {
-	return { peak: fadeX(v.attack, w), hold: fadeX(v.attack + 1, w), end: fadeX(v.attack + 1 + v.release, w) };
-}
-
-/** The fades' line on the screen (dashed), `top` and `bottom` its levels */
-export function fadeLine(v: Pick<DriftVoice, 'attack' | 'release'>, w: number, top: number, bottom: number): string {
-	const c = fadeCorners(v, w), f = (x: number) => x.toFixed(1);
-	return `M0 ${bottom} L${f(c.peak)} ${top} L${f(c.hold)} ${top} L${f(c.end)} ${bottom}`;
-}
-
-/** Where (0..1 of the sound's width on the screen) its fade in ends and its fade out starts */
-export function fadeRulerStops(v: Pick<DriftVoice, 'attack' | 'release'>, w = VIEW_W) {
-	const c = fadeCorners(v, w);
-	return { inEnd: c.peak / c.end, outStart: c.hold / c.end };
-}
-
-/** The ruler's bar lines across a screen `w` wide, the first at 0 */
-export function fadeBarLines(w: number): number[] {
-	return Array.from({ length: FADE_BARS + 1 }, (_, b) => fadeX(b, w));
-}
-
-/**
- * A grip dragged to `x`: the peak's sets Attack, the end's Release (from the bar held's end), in
- * quarter bars, 1/4 to 4, as their knobs
- */
-export function fadeDragged(grip: 'attack' | 'release', x: number, w: number, attack: number): number {
-	const bars = fadeBarsAt(x, w) - (grip === 'release' ? attack + 1 : 0);
-	return Math.max(FADE_MIN, Math.min(FADE_MAX, Math.round(bars * 4) / 4));
-}
 
 /** The chord's screen: a keyboard C1–B6, so every voicing and octave has its keys */
 export const KEYS_LO = 24;

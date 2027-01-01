@@ -2,38 +2,44 @@
 <!-- The guitar helper (item 98; docs/guitar.md): the chord of what's playing and the one after it, big
      enough to read with a guitar in both hands, and where the fingers go (GuitarNeck.vue; look B of
      three mockups). It follows the song or the loop by itself (src/lib/guitarSong.ts). Off until it's
-     turned on in the settings (useGuitar.ts); then a little guitar in the top bar opens it over the app.
-     Its switches: the chords or the notes to solo with; the capo, only where one makes the song easier;
-     which hand. Along the foot Play, and the song's parts by their chords, each a jump. -->
+     turned on in the settings (useGuitar.ts); then a little guitar in the top bar opens it.
+     In the Full view a strip along the window's foot (item 111, the maintainer's note 1 after PR 229; it
+     covered the app until then): the app over it stays in sight and works, so it's no layer, and the page
+     and what sits at its foot make room (`--dock`). In the small views the whole screen, with Play and the
+     song's parts by their chords, each a jump, along its foot.
+     Its switch: the chords, or Play along, five notes in one place that always fit. Behind "⋯" what's set
+     once: the capo, only where one makes the song easier, and which hand. -->
 <template>
     <Teleport to="body">
-        <div v-if="open" class="gh" :class="{ 'gh-over': !small }">
-            <div class="gh-scrim" @click="emit('close')"></div>
-            <section ref="sheet" class="gh-sheet" role="dialog" aria-modal="true" aria-label="Guitar helper" tabindex="-1">
-                <div class="gh-in">
+        <div v-if="open" class="gh" :class="small ? 'gh-full' : 'gh-dock'">
+            <section ref="sheet" class="gh-sheet" role="dialog" :aria-modal="small ? 'true' : undefined" aria-label="Guitar helper" tabindex="-1" @keydown.esc="onEsc">
+                <div class="gh-in" :class="{ along }">
                     <header class="gh-head">
-                        <b class="gh-title"><GuitarIcon /><span>Guitar</span></b>
-                        <div v-for="g in switches" :key="g.label" class="gh-sw" role="radiogroup" :aria-label="g.label" @keydown="onKey($event, g)">
-                            <button v-for="(o, i) in g.options" :key="o" type="button" role="radio" class="hw-cap hw-led-mini gh-key" :class="{ 'hw-down': g.at === i }"
-                                :aria-checked="g.at === i ? 'true' : 'false'" :tabindex="g.at === i ? 0 : -1" :title="g.tips[i]" @click="g.pick(i)">{{ o }}</button>
+                        <b class="gh-title"><GuitarIcon v-if="small" /><span>{{ where || (small ? 'Guitar' : '') }}<span v-if="along && capo" class="gh-past">, counted from the neck’s end</span></span></b>
+                        <KeySwitch :g="SHOW" />
+                        <div ref="moreBox" class="gh-more">
+                            <button type="button" class="hw-cap gh-key gh-dots" :class="{ 'hw-down': more }" aria-label="Guitar settings" title="The capo, and which hand" :aria-expanded="more ? 'true' : 'false'"
+                                @click="more = !more">⋯</button>
+                            <div v-if="more" ref="moreSheet" class="gh-set" role="group" aria-label="Guitar settings" tabindex="-1">
+                                <KeySwitch v-for="g in settings" :key="g.label" :g="g" />
+                            </div>
                         </div>
                         <button type="button" class="hw-cap gh-x" aria-label="Close" @click="emit('close')">✕</button>
                     </header>
 
-                    <div class="gh-main" :class="{ solo }">
-                        <div class="gh-now">
-                            <ChordName class="gh-name" :name="now.name" /><span class="gh-words">{{ now.words }}</span>
-                        </div>
-                        <div class="gh-lamps" aria-hidden="true"><i v-for="i in place.lamps" :key="i" :class="{ lit: i > place.lamps - place.lit, bar: i % 4 === 1 && i > 1 }"></i></div>
-                        <div class="gh-next" :class="{ soon }">
-                            <template v-if="next"><span class="gh-words">Next</span><ChordName class="gh-name" :name="next.name" /><span class="gh-words">{{ next.words }}</span></template>
-                            <span v-else class="gh-words">It stays on this chord</span>
-                        </div>
-                        <GuitarNeck class="gh-neck" :shape="now.shape" :next="next?.shape ?? null" :soon="soon" :solo="solo" :notes="notes" :names="names"
-                            :to="frets" :capo="capo" :left="guitar.left" :name="now.name" />
+                    <div class="gh-now">
+                        <ChordName class="gh-name" :name="now.name" /><span class="gh-words">{{ now.words }}</span>
                     </div>
+                    <div v-if="small" class="gh-lamps" aria-hidden="true"><i v-for="i in place.lamps" :key="i" :class="{ lit: i > place.lamps - place.lit, bar: i % 4 === 1 && i > 1 }"></i></div>
+                    <p v-if="along" class="gh-tip">Play any dot, in any order: they all fit. <b>Green</b> ones fit best right now, and the house sounds like home.</p>
+                    <div v-else class="gh-next" :class="{ soon }">
+                        <template v-if="next"><span class="gh-words">Next</span><ChordName class="gh-name" :name="next.name" /><span class="gh-words">{{ next.words }}</span></template>
+                        <span v-else class="gh-words">It stays on this chord</span>
+                    </div>
+                    <GuitarNeck class="gh-neck" :shape="now.shape" :next="next?.shape ?? null" :soon="soon" :hand="hand" :names="names"
+                        :to="frets" :capo="capo" :left="guitar.left" :name="now.name" />
 
-                    <footer class="gh-foot">
+                    <footer v-if="small" class="gh-foot">
                         <button type="button" class="gh-play" :class="{ playing }" :aria-label="playing ? 'Stop' : 'Play'" @click="emit('play')">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="playing ? 'M6 6h12v12H6z' : 'M7 4l13 8-13 8z'" /></svg></button>
                         <!-- The song's parts (or Drift's bars, while the pattern loops), by their chords -->
@@ -57,7 +63,7 @@ import { plateSpelling } from '../audio/drift';
 import { arrowTo } from '../lib/press';
 import { count } from '../lib/analytics';
 import { SCALES, keyPrefersFlats, type KeyScale } from '../lib/melody/theory';
-import { chordNotes, chordOf, playedChord, soloNotes, type PlayedChord } from '../lib/guitar';
+import { chordNotes, chordOf, handPlace, playedChord, type PlayedChord } from '../lib/guitar';
 import { guitarBars, heardNotes, rootPc, songCapo, songPlace, type HeardPattern } from '../lib/guitarSong';
 import { bassOf, chainBarSlots, chainCells, rhythmOf } from '../lib/patterns/slots';
 import type { ProjectState } from '../lib/project/snapshot';
@@ -68,7 +74,7 @@ import GuitarNeck from './GuitarNeck.vue';
 
 const props = defineProps<{
     open: boolean;
-    small: boolean;       // the Simple view and phone mode: the whole screen
+    small: boolean;       // the Simple view and phone mode: the whole screen, not a strip
     playing: boolean;
     song: ProjectState;   // the project's settings (refs)
     clock: {              // where the song is
@@ -84,6 +90,15 @@ const ChordName: FunctionalComponent<{ name: string }> = ({ name }) => {
     return h('b', { class: 'gh-chord' }, [letter, sign && h('span', { class: 'gh-sign' }, sign === '#' ? '♯' : '♭'), rest && h('span', { class: 'gh-kind' }, rest.replace('b', '♭'))]);
 };
 ChordName.props = ['name'];
+
+// A switch: two keys, the chosen one lit, one Tab stop
+type Switch = { label: string; options: string[]; tips: string[]; at: number; pick: (i: number) => void };
+const KeySwitch: FunctionalComponent<{ g: Switch }> = ({ g }) => h('div', { class: 'gh-sw', role: 'radiogroup', 'aria-label': g.label, onKeydown: (e: KeyboardEvent) => onKey(e, g) },
+    g.options.map((o, i) => h('button', {
+        key: o, type: 'button', role: 'radio', class: ['hw-cap hw-led-mini gh-key', { 'hw-down': g.at === i }],
+        'aria-checked': g.at === i ? 'true' : 'false', tabindex: g.at === i ? 0 : -1, title: g.tips[i], onClick: () => g.pick(i),
+    }, o)));
+KeySwitch.props = ['g'];
 
 // What plays START
 // (the pattern showing is the lanes as they're edited; the others are in their slots)
@@ -135,32 +150,35 @@ const soon = computed(() => !!place.value.next && place.value.lit <= 4);
 // What plays END
 
 // What's shown START
-const solo = ref(false);
+const along = ref(false); // Play along (Solo until item 111), not Chords
 // The capo's fret, where one makes the song (or the loop) easier, and whether it's used
 const best = computed(() => songCapo([...songBars.value, ...loopBars.value]));
 const capo = computed(() => (guitar.capo ? best.value : 0));
-// Soloing, the names are the sound's own: so are the notes on the neck
+// Playing along, a chord is called what it sounds as: no fingers are on it
 function played(name: string): PlayedChord {
-    const p = playedChord(name, solo.value ? 0 : capo.value) ?? playedChord('Am')!;
-    return solo.value ? { ...p, name, words: '' } : p;
+    const p = playedChord(name, along.value ? 0 : capo.value) ?? playedChord('Am')!;
+    return along.value ? { ...p, name, words: '' } : p;
 }
 const now = computed(() => played(place.value.now.name));
 const next = computed(() => (place.value.next ? played(place.value.next.name) : null));
 // As many frets as the furthest of all its chords needs, so the neck keeps still
-const frets = computed(() => (solo.value ? 12 : Math.max(4, ...bars.value.flatMap((b) => played(b.name).shape.frets.map((f) => f ?? 0)))));
-const notes = computed(() => {
+const frets = computed(() => Math.max(4, ...bars.value.flatMap((b) => played(b.name).shape.frets.map((f) => f ?? 0))));
+const hand = computed(() => {
+    if (!along.value) return null;
     const at = place.value.now, c = chordOf(at.name);
-    return soloNotes(rootPc(at.root), scale.value, c ? chordNotes(c) : [], 12).filter((n) => n.fret >= capo.value);
+    return handPlace(rootPc(at.root), scale.value, c ? chordNotes(c) : [], capo.value);
 });
+const where = computed(() => (hand.value ? `Your hand: frets ${hand.value.from} to ${hand.value.to}` : capo.value ? `Capo on fret ${capo.value}` : ''));
 const names = computed(() => {
     const root = place.value.now.root, steps: readonly number[] = SCALES[scale.value as keyof typeof SCALES] ?? SCALES.major;
     return plateSpelling(steps.map((s) => rootPc(root) + s), keyPrefersFlats(root) ? 'flat' : 'sharp');
 });
 
-type Switch = { label: string; options: string[]; tips: string[]; at: number; pick: (i: number) => void };
-const switches = computed((): Switch[] => [
-    { label: 'Show', options: ['Chords', 'Solo'], tips: ['Where the fingers go', 'Every note that fits, the chord’s the largest'], at: solo.value ? 1 : 0,
-        pick: (i) => { solo.value = i === 1; if (i) count('guitar/solo'); } },
+const SHOW = computed((): Switch => ({
+    label: 'Show', options: ['Chords', 'Play along'], tips: ['Where the fingers go', 'Five notes that always fit, in one place for your hand'], at: along.value ? 1 : 0,
+    pick: (i) => { along.value = i === 1; if (i) count('guitar/solo'); }, // (the counter's name for it since item 98)
+}));
+const settings = computed((): Switch[] => [
     ...(best.value ? [{ label: 'Capo', options: ['No capo', `Capo ${best.value}`], tips: ['Without a capo', `With a capo on fret ${best.value} the chords are easier`],
         at: guitar.capo ? 1 : 0, pick: (i: number) => setGuitar({ capo: i === 1 }) }] : []),
     { label: 'Hand', options: ['Righty', 'Lefty'], tips: ['A right-handed guitar', 'A left-handed guitar'], at: guitar.left ? 1 : 0, pick: (i) => setGuitar({ left: i === 1 }) },
@@ -169,7 +187,35 @@ const switches = computed((): Switch[] => [
 
 // The keyboard START
 const sheet = ref<HTMLElement | null>(null);
-useLayer(() => props.open, () => sheet.value, () => emit('close'));
+useLayer(() => props.open && props.small, () => sheet.value, () => emit('close'));
+// The strip is no layer: the page stays in use. Opened, the keyboard goes to it all the same, and back to the
+// key that opened it if it's still there when it closes; Escape closes it from inside it
+const dock = computed(() => props.open && !props.small);
+let opener: HTMLElement | null = null;
+watch(dock, async (on, was) => {
+    document.documentElement.classList.toggle('gh-docked', on);
+    if (on) {
+        opener = document.activeElement as HTMLElement | null;
+        await nextTick();
+        sheet.value?.focus({ preventScroll: true });
+    } else if (was && !props.open && sheet.value?.contains(document.activeElement)) {
+        await nextTick();
+        opener?.focus({ preventScroll: true });
+    }
+}, { immediate: true });
+onBeforeUnmount(() => document.documentElement.classList.remove('gh-docked'));
+function onEsc(e: KeyboardEvent) {
+    if (!dock.value || more.value) return; // (a layer's Escape is useLayer's)
+    e.preventDefault();
+    emit('close');
+}
+// What "⋯" opens: Escape, its key again or a press elsewhere puts it away
+const more = ref(false), moreBox = ref<HTMLElement | null>(null), moreSheet = ref<HTMLElement | null>(null);
+useLayer(more, () => moreSheet.value, () => { more.value = false; });
+const pressed = (e: PointerEvent) => { if (!moreBox.value?.contains(e.target as Node)) more.value = false; };
+watch(more, (on) => (on ? addEventListener('pointerdown', pressed, true) : removeEventListener('pointerdown', pressed, true)));
+watch(() => props.open, (on) => { if (!on) more.value = false; }, { flush: 'sync' });
+onBeforeUnmount(() => removeEventListener('pointerdown', pressed, true));
 const focusAt = (box: HTMLElement, selector: string, i: number) => nextTick(() => box.querySelectorAll<HTMLElement>(selector)[i]?.focus());
 function onKey(e: KeyboardEvent, g: Switch) {
     const to = arrowTo(e, g.at, 0, 1);
@@ -206,43 +252,87 @@ document.addEventListener('visibilitychange', keepAwake); // (the browser lets i
 onBeforeUnmount(() => { document.removeEventListener('visibilitychange', keepAwake); awake?.release().catch(() => {}); });
 </script>
 
+<!-- The strip's height, for the page too: room under its foot, and its messages over the strip
+     (App.vue, _notices.scss) -->
+<style>
+html.gh-docked { --dock: clamp(206px, 26vh, 250px); scroll-padding-bottom: var(--dock); }
+@media (max-width: 719.98px) { html.gh-docked { --dock: 264px; } }
+</style>
+
 <style scoped>
-.gh { position: fixed; inset: 0; z-index: 1190; display: grid; place-items: stretch; --gh-on: #0f1a13; }
+.gh { --gh-on: #0f1a13; }
 .theme-sunrise .gh { --gh-on: #fff; }
-.gh-scrim { position: absolute; inset: 0; background: rgb(8 4 16 / .6); }
-/* The Full view's: nearly the whole window, the app behind it */
-.gh-over { padding: 3vmin; }
-.gh-sheet { position: relative; container-type: size; overflow: hidden; color: var(--pt-text); background: var(--pt-panel); }
-.gh-over .gh-sheet { border: 1px solid var(--pt-hairline); border-radius: 16px; box-shadow: 0 18px 50px rgb(0 0 0 / .5); }
-.gh-in { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 2cqh; padding: max(8px, 2.4cqmin) max(10px, 2.8cqmin); }
+.gh-full { position: fixed; inset: 0; z-index: 1190; }
+.gh-sheet { color: var(--pt-text); background: var(--pt-panel); }
+.gh-full .gh-sheet { position: absolute; inset: 0; container-type: size; overflow: hidden; }
+.gh-sheet:focus { outline: none; }
+.gh-in { position: absolute; inset: 0; display: grid; }
 
-.gh-head { display: flex; align-items: center; gap: max(8px, 1.4cqw); }
-.gh-title { display: flex; align-items: center; gap: 6px; margin-right: auto; font-size: clamp(13px, 1.6cqw, 22px); }
-.gh-sw { display: flex; gap: 4px; }
-.gh-key { padding: 0 max(8px, 1cqw); height: clamp(32px, 5cqh, 46px); font: 600 clamp(12px, 1.3cqw, 17px)/1 var(--pt-font); white-space: nowrap; }
-.gh-key.hw-down { color: var(--hw-led); }
-.gh-x { width: clamp(32px, 5cqh, 46px); height: clamp(32px, 5cqh, 46px); padding: 0; font: 600 15px/1 var(--pt-font); }
+.gh-head { grid-area: head; display: flex; align-items: center; gap: max(8px, 1.4cqw); min-width: 0; }
+.gh-title { display: flex; align-items: center; gap: 6px; min-width: 0; margin-right: auto; font-size: clamp(13px, 1.6cqw, 22px); }
+.gh-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gh-past { font-weight: 400; color: var(--pt-muted); }
+:deep(.gh-sw) { display: flex; gap: 4px; }
+:deep(.gh-key) { padding: 0 max(8px, 1cqw); height: clamp(32px, 5cqh, 46px); font: 600 clamp(12px, 1.3cqw, 17px)/1 var(--pt-font); white-space: nowrap; }
+:deep(.gh-key.hw-down) { color: var(--hw-led); }
+.gh-x, .gh-dots { width: clamp(32px, 5cqh, 46px); height: clamp(32px, 5cqh, 46px); padding: 0; font: 600 15px/1 var(--pt-font); }
+.gh-more { position: relative; }
+.gh-set { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; display: grid; gap: 8px; padding: 10px; border: 1px solid var(--pt-hairline); border-radius: 10px; background: var(--pt-surface-2); box-shadow: 0 10px 30px rgb(0 0 0 / .5); outline: none; }
+.gh-set :deep(.gh-key) { flex: 1; }
 
-.gh-main { min-height: 0; display: grid; grid-template: minmax(0, 5fr) minmax(0, 6fr) / minmax(0, 1fr) auto minmax(0, 1fr); gap: 2cqh 2cqw; align-items: center; }
-.gh-main.solo { grid-template-rows: minmax(0, 4fr) minmax(0, 7fr); }
-.gh-now, .gh-next { display: grid; justify-items: start; align-content: center; gap: 1.2cqh; min-width: 0; min-height: 0; }
-.gh-next { justify-items: end; text-align: right; }
-.gh-words { min-height: 1.2em; font-size: clamp(11px, 1.7cqw, 24px); line-height: 1.2; color: var(--pt-muted); }
-.gh-chord { font-weight: 800; line-height: .86; letter-spacing: -.03em; white-space: nowrap; }
-.gh-main .gh-name { font-size: min(13cqw, 32cqh); color: var(--hw-led); }
-.gh-main.solo .gh-name { font-size: min(12cqw, 25cqh); }
-.gh-main .gh-next .gh-name { font-size: min(8cqw, 19cqh); color: var(--pt-muted); }
-.gh-main.solo .gh-next .gh-name { font-size: min(7cqw, 15cqh); }
-.gh-main .gh-next.soon .gh-name { color: var(--pt-text); }
+.gh-now, .gh-next { display: grid; justify-items: start; align-content: center; min-width: 0; min-height: 0; }
+.gh-now { grid-area: now; }
+.gh-next, .gh-tip { grid-area: next; }
+.gh-tip { margin: 0; color: var(--pt-muted); }
+.gh-tip b { color: var(--hw-led); }
+.gh-words { min-height: 1.2em; line-height: 1.2; color: var(--pt-muted); }
+.gh-chord { font-weight: 800; line-height: .86; letter-spacing: -.03em; white-space: nowrap; color: var(--hw-led); }
+.gh-next .gh-chord { color: var(--pt-muted); }
+.gh-next.soon .gh-chord { color: var(--pt-text); }
 :deep(.gh-kind) { margin-left: .04em; font-size: .52em; letter-spacing: 0; }
 :deep(.gh-sign) { margin: 0 -.08em 0 -.1em; font-size: .6em; letter-spacing: 0; vertical-align: .32em; }
-.gh-lamps { display: flex; flex-wrap: wrap; justify-content: center; gap: max(4px, .7cqw); }
+.gh-neck { grid-area: neck; }
+
+/* ── The strip (the Full view) ── as wide as the app, the chords at its left, the neck along it */
+.gh-dock { position: fixed; z-index: 1000; left: 0; right: 0; bottom: 0; box-sizing: border-box; width: 100%; max-width: 1334px; margin: 0 auto; padding: 0 16px; pointer-events: none; }
+.gh-dock .gh-sheet { position: relative; height: var(--dock); container-type: inline-size; pointer-events: auto; border: 1px solid color-mix(in oklab, var(--pt-text) 45%, transparent); border-bottom: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -10px 50px rgb(0 0 0 / .6); }
+.gh-dock .gh-in { grid-template: "now head" 30px "now neck" minmax(0, 1fr) "next neck" auto / 204px minmax(0, 1fr); gap: 8px 18px; padding: 12px 16px 14px 20px; }
+.gh-dock .gh-head { gap: 10px; }
+.gh-dock .gh-title { font-size: 13px; }
+.gh-dock :deep(.gh-key) { height: 28px; padding: 0 10px; font-size: 12px; }
+.gh-dock .gh-x, .gh-dock .gh-dots { width: 32px; height: 28px; padding: 0; }
+.gh-dock .gh-now { align-content: start; gap: 8px; }
+.gh-dock .gh-now .gh-name { font-size: 76px; }
+.gh-dock .gh-next { gap: 5px; }
+.gh-dock .gh-next .gh-name { font-size: 32px; }
+.gh-dock .gh-words, .gh-dock .gh-tip { font-size: 13px; line-height: 1.35; }
+/* A narrow window: the chords side by side over the neck */
+@container (max-width: 700px) {
+    .gh-dock .gh-in { grid-template: "head head" 30px "now next" auto "neck neck" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; padding: 10px 12px; }
+    .gh-dock .along { grid-template-columns: auto minmax(0, 1fr); }
+    .gh-dock .gh-now .gh-name { font-size: 46px; }
+    .gh-dock .gh-now, .gh-dock .gh-next { gap: 4px; }
+    .gh-dock .gh-tip { font-size: 12px; line-height: 1.3; }
+    .gh-dock .gh-past { display: none; }
+}
+/* (a phone upright: the keys have the row) */
+@container (max-width: 460px) { .gh-dock .gh-title { display: none; } .gh-dock .gh-head { justify-content: flex-end; } }
+
+/* ── The whole screen (the Simple view, phone mode) ── */
+.gh-full .gh-in { grid-template: "head head head" auto "now lamps next" minmax(0, 5fr) "neck neck neck" minmax(0, 6fr) "foot foot foot" auto / minmax(0, 1fr) auto minmax(0, 1fr); gap: 2cqh 2cqw; align-items: center; padding: max(8px, 2.4cqmin) max(10px, 2.8cqmin); }
+.gh-full .gh-now, .gh-full .gh-next { gap: 1.2cqh; }
+.gh-full .gh-next { justify-items: end; text-align: right; }
+.gh-full .gh-words { font-size: clamp(11px, 1.7cqw, 24px); }
+.gh-full .gh-now .gh-name { font-size: min(13cqw, 32cqh); }
+.gh-full .gh-next .gh-name { font-size: min(8cqw, 19cqh); }
+.gh-full .gh-tip { font-size: clamp(11px, 1.7cqw, 24px); line-height: 1.35; }
+.gh-full .gh-neck { height: 100%; }
+.gh-lamps { grid-area: lamps; display: flex; flex-wrap: wrap; justify-content: center; gap: max(4px, .7cqw); }
 .gh-lamps i { width: clamp(8px, 1.6cqw, 22px); aspect-ratio: 1; border-radius: 50%; background: var(--hw-led-off); }
 .gh-lamps i.lit { background: var(--hw-led); }
 .gh-lamps i.bar { margin-left: max(6px, 1.2cqw); }
-.gh-neck { grid-column: 1 / -1; }
 
-.gh-foot { display: flex; align-items: stretch; gap: max(8px, 1.4cqw); height: clamp(36px, 7cqh, 60px); }
+.gh-foot { grid-area: foot; display: flex; align-items: stretch; gap: max(8px, 1.4cqw); height: clamp(36px, 7cqh, 60px); }
 .gh-play { flex: none; aspect-ratio: 1.4; padding: 0; border: 0; border-radius: 10px; color: var(--gh-on); background: var(--hw-led); cursor: pointer; }
 .gh-play.playing { box-shadow: 0 0 18px color-mix(in oklab, var(--hw-led) 45%, transparent); }
 .gh-play svg { display: block; width: 50%; margin: auto; fill: currentColor; }
@@ -251,6 +341,7 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', keepAwa
 .gh-part { position: relative; flex: 1 1 0; min-width: 0; container-type: inline-size; overflow: hidden; padding: 0; border: 0; border-radius: 6px; color: var(--pt-muted); background: var(--pt-inset); font: 600 clamp(12px, 2.4cqh, 18px)/1 var(--pt-font); }
 button.gh-part { cursor: pointer; }
 .gh-part > span { position: absolute; inset: 0; display: grid; place-items: center; }
+.gh-part .gh-chord { color: inherit; }
 .gh-part i { position: absolute; inset: 0 auto 0 0; background: color-mix(in oklab, var(--hw-led) 34%, transparent); }
 .gh-part.now { color: var(--pt-text); box-shadow: inset 0 0 0 1.5px var(--hw-led); }
 .gh-part.ask { color: var(--pt-text); box-shadow: inset 0 0 0 2px var(--pt-text); }
@@ -261,17 +352,14 @@ button.gh-part { cursor: pointer; }
 @container (max-width: 50px) { .gh-part > span:is([data-n='5'], [data-n='6'], [data-n='7']) > * { display: none; } }
 /* Upright (a tablet): the letters larger, the lamps under them, the neck as wide as the screen */
 @container (max-aspect-ratio: 1/1) {
-    .gh-main, .gh-main.solo { grid-template: auto auto auto / minmax(0, 1fr) minmax(0, 1fr); align-content: space-evenly; }
-    .gh-main .gh-name, .gh-main.solo .gh-name { font-size: 19cqw; }
-    .gh-main .gh-next .gh-name, .gh-main.solo .gh-next .gh-name { font-size: 13cqw; }
-    .gh-lamps { grid-area: 2 / 1 / 3 / -1; }
-    .gh-neck { height: 41cqw; }
+    .gh-full .gh-in { grid-template: "head head" auto "now next" auto "lamps lamps" auto "neck neck" auto "foot foot" auto / minmax(0, 1fr) minmax(0, 1fr); align-content: space-between; }
+    .gh-full .gh-now .gh-name { font-size: 19cqw; }
+    .gh-full .gh-next .gh-name { font-size: 13cqw; }
+    .gh-full .gh-neck { height: 41cqw; }
 }
 
-/* The narrowest phones: the icon says it */
-@container (max-width: 620px) { .gh-title span { display: none; } }
-
 @media (forced-colors: active) {
+    .gh-sheet, .gh-set { border: 1px solid CanvasText; }
     .gh-lamps i { border: 1px solid CanvasText; }
     .gh-lamps i.lit { forced-color-adjust: none; background: Highlight; }
     .gh-part.now { outline: 2px solid Highlight; outline-offset: -2px; }

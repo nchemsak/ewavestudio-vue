@@ -148,7 +148,7 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
     scripts/webkit-check.mjs` in another terminal; about a minute), the Full view and the Simple
     view each open as a first visit, light the quick tour's five steps by Next (item 57), roll a song, play
     and stop, with no errors in the console; the Melody Maker's falling notes come down onto the keys that light
-    (item 99), and the guitar helper turned on, its fingers on the neck and its lamps counting down (item 98); while
+    (item 99), and the guitar helper turned on, its fingers on the neck as it follows the song (item 98); while
     the Full view plays, its backs are turned round too (item 83: all four with their cables, a pedal's
     key clicked, a cable seen getting lighter as a note goes through it, Drift unplugged and its label read, then the fronts again), and the drummer is put on (item 106: its drums an MP3, which each
     browser decodes its own way). Then a pad changed and a reload: the
@@ -236,7 +236,7 @@ themes, are the same as before but for the scope's line (which moves). The main 
 Item 106 reached 799.9 kB and split off **Chop's row** (`ChopRow.vue`, fetched at start, its place kept until it's here) and **the MIDI settings**
 (`MidiToolbar.vue`, in the gear's panel: fetched at start too, while the panel is closed); the drummer's card, its sound and the sweep's are chunks of their own, and its two kits
 files of 1.6 MB, fetched on first use. The main chunk is 790.8 kB.
-Item 110 (the File menu and the top bar) made it 794.2 kB.
+Item 110 (the File menu and the top bar) made it 794.2 kB, item 111 (Pattern Tools, Drift's picture, the guitar's strip) 793.7.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

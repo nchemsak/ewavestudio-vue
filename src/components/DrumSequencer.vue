@@ -357,8 +357,8 @@
 							@click="chooseView('simple')"><svg viewBox="0 0 24 24" aria-hidden="true"><path
 								d="M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z" /></svg><span>Simple view</span></button>
 						<!-- The guitar helper's key (item 98), once it's turned on in the gear's panel -->
-						<button v-if="guitar.on" type="button" class="hw-cap about-key guitar-key" aria-label="Guitar helper"
-							title="Guitar helper: the chords of what plays, and where the fingers go" @click="guitarOpen = true"><GuitarIcon /></button>
+						<button v-if="guitar.on" type="button" class="hw-cap about-key guitar-key" aria-label="Guitar helper" :aria-expanded="guitarOpen ? 'true' : 'false'"
+							title="Guitar helper: the chords of what plays, and where the fingers go" @click="guitarOpen = !guitarOpen"><GuitarIcon /></button>
 						<!-- The About panel's key (item 56): what the app is, help, feedback, privacy -->
 						<button type="button" class="hw-cap about-key" aria-label="About and help"
 							title="About, help and feedback" @click="aboutOpen = true">?</button>
@@ -3450,6 +3450,7 @@ function tourGo(page: string, part: PartId | '', notes: boolean) {
 async function tourAgain() {
 	aboutOpen.value = false;
 	tour.value = ''; // (from its start, if it was on)
+	guitarOpen.value = false; // (its strip over what the tour shows)
 	if (cables.value) frontsAtOnce();
 	phoneCtx.pageAsked = { page: 'play' };
 	count('tour/again');
@@ -4902,7 +4903,8 @@ async function showThePart() {
 		: { part: openPart.value === 'song' ? '.ds-rail' : openPart.value === 'compose' ? '.ds-compose' : '.ds-sound', key: '.parts-boxes' };
 	const shown = grid.querySelector(part)?.getBoundingClientRect(), top = grid.querySelector(key)?.getBoundingClientRect();
 	if (!shown || !top) return;
-	const by = Math.min(shown.bottom + 16 - innerHeight, top.top - 12);
+	const foot = document.querySelector<HTMLElement>('.gh-dock')?.offsetHeight ?? 0; // (the guitar helper's strip)
+	const by = Math.min(shown.bottom + 16 + foot - innerHeight, top.top - 12);
 	if (by > 0) window.scrollBy({ top: by, behavior: glide() });
 }
 const glide = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' as const : 'smooth' as const);

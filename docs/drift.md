@@ -127,19 +127,20 @@ docs/") lists the other files.
   it, keys under it, one knob size, in three cards:
   - **Swarm** (grid area `swarm`): one big screen (a `ShapePad`, `.df-big`), the swarm's
     (`src/lib/driftView.ts`: the picked bar's notes as voiced, a line per voice, spread and
-    wandering as set, faded in and out) with its **fades on it**: a dashed line on a ruler of
-    **9 bars spaced by the square root** (`fadeX()`, `FADE_BARS`; as the Envelope card spaces
-    time, so a short fade has room and 4 + 1 + 4 bars still fit; the bar lines drawn), dragged
-    by its two grips, the peak for **Attack** and the end for **Release** (`fadeDragged()`:
-    quarter bars, 0.25 to 4; the end counts from Attack and the held bar; one undo step a drag,
-    as the Synth's cards: the history waits while a pointer is held). The swarm fades in and out
-    under the line (a mask from its stops, `fadeRulerStops()`). Its readout: the voices, Drift,
-    the wave, the grains, then "in 1 bar · out 2 bars". **A click away from the grips plays the
-    chord** while stopped, as the screen did before: the pad's `reach` (26 px) takes hold only
+    wandering as set, faded in and out) with its **fades on it, from edge to edge** (item 111, A of two mockups; the
+    maintainer's note 19 after PR 229: the screen was "often half empty on the right side … It makes it look like the sound is
+    going to be cut off"): a line in from the left edge, held, out to the right one, whatever Attack and Release are, with
+    "In 1 bar", "Held" and "Out 2 bars" over its three parts. It's dragged by its two corners, the left one for **Attack**, the
+    right one for **Release** (`fadeDragged()`: quarter bars, 0.25 to 4; one undo step a drag,
+    as the Synth's cards: the history waits while a pointer is held). A fade's share of the width goes by the square root
+    (`fadeShare()`: 4 bars, the longest, 46 %, 1 bar 23 %), as the Envelope card spaces time, so a short one has room; 8 % at
+    least is always held, and neither corner moves the other. The swarm fades in and out under the line (a mask from
+    `fadeStops()`), and along its foot is what sounds: the voices, Drift, the wave, the grains. Until item 111 a ruler of 9
+    bars (4 + 1 + 4) by the square root, its bar lines drawn and its end a grip at the foot: a sound in 1 bar and out 1 ended
+    at 58 % of it. B of the two mockups showed the next chord coming in under the fade out, with more to read. **A click away
+    from the grips plays the chord** while stopped, as the screen did before: the pad's `reach` (26 px) takes hold only
     near a grip (the cursor a hand there, a pointer elsewhere), and a press anywhere else is a
-    click (`miss`). Of the three rulers the maintainer watched (fixed and linear, fitted to the
-    fades, the square root's), this one: fixed, so a grip stays under the pointer, and a fade
-    out looks shorter than a fade in of the same length. Beside it **six mini knobs**, two
+    click (`miss`). Beside it **six mini knobs**, two
     columns: Voices, Drift, Wave, Particle, Attack, Release (since item 59 Voices, Drift,
     Attack, Release, Wave, Particle, at the column's foot, the grains under the last two). Under
     both, Wave ↔ particle's grains, and Drops' keys while Drops is picked (see "Wave ↔ particle"
@@ -550,8 +551,8 @@ docs/") lists the other files.
   lasts its bar heard all through it), live (plays, muted from the rail, Stop fades it, the Chord
   keyboard plays the chord, no dip at a bar line); the reverb send (no echoes, the
   stems adding up); a project from before; the dialog fitting a loop to its bars. Item 52: the
-  fades dragged on the swarm's screen (the grips where the ruler puts them, one undo step a drag,
-  saved; a click away from the grips plays the chord and makes no step); the Chord keyboard (the
+  fades dragged on the swarm's screen (edge to edge before and after, neither corner moving the other, one undo step a drag,
+  saved; a click away from the corners plays the chord and makes no step); the Chord keyboard (the
   notes lit and named as voiced, Low root and an octave up, names apart, upright and across, it
   plays the chord); Pulse's screen (Off flat, a 1/8 gate's eight drops, Duck's four lit steps,
-  Depth 0 flat); `driftView.test.ts` the ruler, the drag, the keyboard, the names, the screen.
+  Depth 0 flat); `driftView.test.ts` the fades, the drag, the keyboard, the names, the screen.
