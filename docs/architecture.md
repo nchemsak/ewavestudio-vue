@@ -187,8 +187,8 @@ src/components/
                          shows their mix (see "Layout" under Conventions)
   GuitarStrip.vue        The Waveforms card's guitar: Sing; Howl and Clear in a song that has them (docs/guitar.md)
   GuitarHelper.vue, GuitarNeck.vue, GuitarIcon.vue  The guitar helper (item 98, off until it's turned on): the
-                         chord now and the next over a guitar's neck, a chunk of its own, a strip along the
-                         foot of the Full view, the whole screen in the small ones; its neck; its
+                         chord now and the next over a guitar's neck, a chunk of its own, a small window to
+                         drag in the Full view, the whole screen in the small ones; its neck; its
                          key's picture (docs/guitar.md, "The guitar helper")
   SampleTile.vue         The Waveforms card's Sample strip: REC, the recording to pick, its tick
                          box (in Random's mix) and Length (see
@@ -304,6 +304,8 @@ src/lib/export/          Export helpers (pure, unit-tested): audio.ts (loop fold
                          midiNotes.ts (note numbers, the app's own), zip.ts, unzip.ts (a backup's, item
                          81), names.ts
 src/lib/guitar.ts        A chord's shape on a guitar, the capo, the hand's place in Play along (items 98, 111; docs/guitar.md)
+src/composables/useBarShown.ts  The bar at the piano's keys as falling notes come down, and the next (item 116)
+src/lib/floatingWindow.ts  Where a window you drag may be: kept inside the browser's, its least size (pure; item 116)
 src/lib/guitarSong.ts    Each bar's chord, and where the song is among them, for the guitar helper
 src/lib/random.ts        Seeded random numbers (export stems; tests)
 src/lib/about.ts         The About panel's feedback address, Ko-fi link and version (each part

@@ -49,8 +49,8 @@ For something new, in short:
   - Closed, the focus goes back to the key that opened it, unless something else has it by then. That
     key is `lastPress.on` (press.ts) where the browser gives a clicked button no focus, as Safari does.
   - One sheet that gives way to another (the phone's Edit to its Patterns) is one layer.
-  - **The guitar helper's strip in the Full view is not one** (item 111; docs/guitar.md): it's used beside the page, so it takes the
-    keyboard as it opens but doesn't keep it. Escape closes it from inside it, and the focus goes back to its key.
+  - **The guitar helper's window in the Full view is not one** (items 111 and 116; docs/guitar.md): it's used beside the page, so it takes the
+    keyboard as it opens but doesn't keep it. Its top edge and its corner are buttons, for the arrow keys. Escape closes it from inside it, and the focus goes back to its key.
 - **The ring** is one colour, `--pt-ring` (`_themes.scss`: the theme's accent, darker on Sunrise's
   paper); a control with no rule of its own keeps the browser's. 140 controls had none until item 86:
   their rule named `--pt-accent`, which holds a number, so the browser dropped it. Where the accent

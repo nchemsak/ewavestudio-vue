@@ -219,8 +219,8 @@ src/components/
   KnobGroup, PtSelect, InfoPopover, SectionWrap (.vue)  Panel parts
   GuitarStrip.vue        Sing under the wave tiles, Howl and Clear in a song that has them (docs/guitar.md)
   GuitarHelper.vue, GuitarNeck.vue, GuitarIcon.vue  The guitar helper, off until it's turned on: the chord
-                         now and the next over a guitar's neck, a strip along the Full view's foot (`--dock`),
-                         a chunk of its own (docs/guitar.md)
+                         now and the next over a guitar's neck, a small window to drag in the Full view
+                         (src/lib/floatingWindow.ts), a chunk of its own (docs/guitar.md)
   BassPads.vue, BassSound.vue, BassMove.vue   Bass (docs/bass.md)
   DrumPads.vue, DrumSound.vue, DrumMarks.vue  Drums (docs/drums.md); PlayedBy.vue, DrummerCard.vue,
                          DrummerKitSwitch.vue, drummerNow.ts, the drummer's
@@ -333,7 +333,7 @@ src/lib/                 Pure logic, unit-tested
 src/stores/projectStore.ts  Pinia store: the open project's id, name and snapshot
 src/composables/         useProjectSync, useSafetyCopy, useUndoHistory, useMidiInput, useMidiLearn, usePwa,
                          useLayer (what opens takes the keyboard: docs/accessibility.md),
-                         useNotices (the messages, one at a time: docs/conventions.md, "Messages"),
+                         useNotices (the messages, one at a time: docs/conventions.md, "Messages"), useBarShown (falling notes' bar),
                          useDrumPictures, usePhoneMode, usePlayView, useTheme, useMelodyView, useTakeRecorder,
                          useSampleRecorder, useLfoVisual, usePlayhead, useDriftMotion,
                          useFirstGenerate, useGuitar, useTour, useMediaQuery, useCords (the cables' cords, moved a frame
@@ -509,7 +509,7 @@ docs/plan.md ("Decided in the review after PR …"), which also has **what "done
 get in, and new ideas go to v3. The ten lessons come in v3 (a kids edition would rewrite them).
 
 **The rounds after PRs 217, 220 and 224** (the maintainer's notes, 27, 28 and 31 December 2026, each answered on a review page of
-Claude's) became items 95 to 106 (PRs 218 to 229), all done, and items 107 and 108 below; **the new stop date is the end of
+Claude's) became items 95 to 106 (PRs 218 to 229), all done, and item 107 below (108 went to v3); **the new stop date is the end of
 January 2027**, so the break starts in February. Each account, with the maintainer's picks in their own words, is in
 docs/history.md, "How the plan came about"; each note's answer in docs/plan.md.
 
@@ -529,18 +529,23 @@ list: Trance only. Dot: A. Rename: In the File menu. Drums: Bigger drums. Sub: B
 the review after PR 232"; `scripts/mockups-232/`) were one item, 115, PR 233. Two were Claude's misreadings: when a note can be read two
 ways, ask.
 
+**After PR 233, nine notes** (Claude's review page "Ephemeral Wave: your notes after PR 233", 1 January 2027; the picks and each note: docs/plan.md,
+"Decided in the review after PR 233"; `scripts/mockups-233/`, `scripts/audition-ambience-233/`) became items 116 to 118. Item 116 was PR 234 (the guitar helper's window, Reverse once a bar, the drummer's words, the settings' dim, falling
+notes' next pattern, lo-fi and pump: docs/guitar.md, docs/drums.md, docs/melody-maker.md, docs/effects.md); the other two are below.
+
 Next, in this order (the last week of January is for faults only: what isn't in by then goes to v3):
 
+117. **The Synth's Sound (A) and Pattern Tools (D), tidied**: Quick draw, Loudness and Octave in one view, the other moves behind a More key beside
+     the screen; the Noise card's six keys behind a small key at the Noise row's name.
+118. **Four ambient sounds** (coyotes, a stream, morning birds, train tracks; thunder out of the row) **and your own file in a Drums slot**.
 112. **The phone** (notes 3, 6, 10): Sound and Pattern sharing a row, no arrows; the LFO over Noise (B); a small Song sheet.
-113. **Roll a song, caught up** (note 9): the drummer, Pump, sweeps and moving basses in more kinds. A before-and-after
+113. **Roll a song, caught up** (note 9): the drummer, Pump, sweeps, moving basses and Drift's rarer presets in more kinds. A before-and-after
      listening page first (the candidates are in docs/plan.md).
 114. **Help and the Quest** (note 8): help you can search, each answer with a Show me; eight levels in the Simple view that build a
      real song by hand, earning each dice; the two secret levels, Underwater level and Boss battle, last. Nothing locked
      outside the Quest.
-107. **Chopped voices** (note 14 after PR 224, as is the next): a listening page first, made in the app itself; there's nothing to
+107. **Chopped voices** (note 14 after PR 224): a listening page first, made in the app itself; there's nothing to
      hear yet, and it's the hardest to make sound good.
-108. **Patterns two bars long**: the largest, as it touches the pads, the saves, the export and every view. Mockups first. The
-     one to leave for v3 if January gets short.
 58. **Notes for coming back**: how to run, deploy and check the FTP certificate, tried once from the
     beginning; Node 24 in the Checks and the deploy (Node 22's support ends in April 2027; the app's
     dependencies stay as they are, so it isn't item 26); security alerts on; a list in the page of what
@@ -551,8 +556,8 @@ Then the launch (the maintainer's posts), and the break; v3 from about November 
 the break's data (docs/plan.md, "After the December plan: v3").
 
 Put off after PR 161 (the maintainer's call; ask before starting one; in full in docs/plan.md,
-"Put off"): **44**, load a sound from a file (the Sample strip or a Drums slot; the first to bring
-back); **45**, Import patterns from another project; **26**, the
+"Put off"): **44**, load a sound from a file into the Sample strip (the Drums slots' half is
+item 118); **45**, Import patterns from another project; **26**, the
 major-version upgrades (Vite 8, Pinia 4, Vitest 5, Playwright), last, or sooner if Vite 7 stops getting fixes or `npm audit` needs a new major.
 
 ## Testing a PR

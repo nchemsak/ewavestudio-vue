@@ -4,7 +4,7 @@
 // (scripts/audition-guitar-95/):
 //
 // - **The wall**, strummed chords blurred together: what Drift plays with one of its guitar
-//   sounds (`body` in its voice; Strum, Reverse, Shimmer). Each held note is a string with a
+//   sounds (`body` in its voice; Strum, Reverse, Shimmer; two Reverses, see WALLS). Each held note is a string with a
 //   distortion of its own, so a chord stays a chord (one distortion for them all makes notes
 //   that aren't in it). Every string is played twice, a little out of tune, once to each side;
 //   each side goes through an amp, a speaker's roll-off and a chorus. A strum starts every string
@@ -25,7 +25,7 @@ import type { DriftSounding, DriftVoice } from './drift';
 import type { PitchedSource } from './sample';
 
 // What Drift plays its chords with: the swarm, or a guitar
-export const DRIFT_BODIES = ['swarm', 'strum', 'reverse', 'shimmer'] as const;
+export const DRIFT_BODIES = ['swarm', 'strum', 'reverse', 'shimmer', 'backwards'] as const;
 export type DriftBody = typeof DRIFT_BODIES[number];
 export type WallKind = Exclude<DriftBody, 'swarm'>;
 export const clampBody = (x: unknown): DriftBody => ((DRIFT_BODIES as readonly unknown[]).includes(x) ? (x as DriftBody) : 'swarm');
@@ -49,10 +49,13 @@ type WallSettings = {
 export const WALLS: Record<WallKind, WallSettings> = {
 	// The strummed one, with the arm in the hand the whole time: every strum sags and comes back
 	strum: { strum: 'x.xux.xux.xux.xu', drive: 6, amp: 1.5, cab: 3900, bright: 2700, ring: 0.32, hold: 0.16, armBeats: 2, rise: 0, chorus: 0.45, out: 0.56 },
-	// Struck twice a bar and turned round: each hit comes from nothing, as a tape run backwards
+	// Struck twice a bar and turned round: each hit comes from nothing, as a tape run backwards. What the songs saved
+	// before item 116 play; Reverse has been `backwards` since
 	reverse: { strum: 'x.......x.......', drive: 10, amp: 1.8, cab: 2600, bright: 1700, ring: 2.4, hold: 0.7, armBeats: 8, rise: 0.8, chorus: 0.6, out: 0.85 },
 	// The bright one: sixteenths brushed so fast they blur, less distortion, more shimmer
 	shimmer: { strum: 'xuxuxuxuxuxuxuxu', drive: 3.2, amp: 1.2, cab: 5200, bright: 3600, ring: 0.22, hold: 0.24, armBeats: 4, rise: 0, chorus: 0.8, out: 0.72 },
+	// Reverse: once a bar, rising all the way into the next (item 116; the maintainer: "it swells twice")
+	backwards: { strum: 'x...............', drive: 10, amp: 1.8, cab: 2600, bright: 1700, ring: 2.4, hold: 0.7, armBeats: 8, rise: 0.94, chorus: 0.6, out: 0.85 },
 };
 /** How far the arm dips at full Drift, in cents */
 export const ARM_CENTS = 60;

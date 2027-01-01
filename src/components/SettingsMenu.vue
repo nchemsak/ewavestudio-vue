@@ -5,7 +5,7 @@
      The panel stays mounted while closed (v-show): MidiToolbar ends MIDI learn when it's
      unmounted, and learn mode closes the panel so the knobs can be clicked. -->
 <template>
-    <div class="sm" ref="wrap">
+    <div class="sm" :class="{ open }" ref="wrap">
         <button type="button" class="sm-btn hw-cap" :class="{ 'hw-down': open }" aria-label="Settings"
             title="Theme, MIDI and extras" aria-haspopup="dialog" :aria-expanded="open ? 'true' : 'false'" @click="open = !open">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -15,6 +15,7 @@
             <span v-if="midi?.selectedId" class="sm-dot" aria-hidden="true"></span>
         </button>
 
+        <div v-if="open && !learn.state.learning" class="sm-dim" aria-hidden="true" @click="open = false"></div>
         <div v-show="open" ref="panel" class="sm-panel" role="dialog" aria-label="Settings">
             <div class="sm-cap">Theme</div>
             <ThemeToggle />
@@ -114,11 +115,22 @@ onUnmounted(() => document.removeEventListener('pointerdown', onDown, true));
     box-shadow: 0 0 6px var(--hw-led, #7dffb2);
 }
 
+/* The page behind it, dark, under the key that opened it, as behind the File menu (item 116); a click on it closes it.
+   Not during MIDI learn, when the knobs behind it are what's clicked */
+.sm-dim {
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    background: rgb(5 4 6 / .62);
+}
+
+.sm.open > .sm-btn { z-index: 1002; }
+
 .sm-panel {
     position: absolute;
     top: calc(100% + 6px);
     right: 0;
-    z-index: 1001;
+    z-index: 1002;
     width: 268px;
     max-width: calc(100vw - 24px);
     padding: 12px;

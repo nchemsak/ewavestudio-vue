@@ -1241,13 +1241,13 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// without it (offline before its first time), the slots play them.
 	let drummer: (DrummerPlayer & { takes: unknown }) | null = null;
 	let drummerCode: typeof import('./drummer') | null = null, drummerHas = '';
-	const drummerState = ref<'off' | 'loading' | 'ready' | 'failed'>('off');
+	const drummerState = ref<'off' | 'loading' | 'waiting' | 'ready' | 'failed'>('off'), drummerHad = new Set<string>();
 	async function loadDrummer() {
 		const d = s.drums?.drummer;
 		if (!d?.on) { drummerState.value = 'off'; return; }
 		const kit = d.kit;
 		if (drummer && drummerHas === kit) { drummerState.value = 'ready'; return; }
-		drummerState.value = 'loading';
+		drummerState.value = drummerHad.has(kit) ? 'waiting' : 'loading'; // (only one is kept, decoded: back to the first takes a moment)
 		try {
 			const [code, takes] = await Promise.all([import('./drummer'), import('./drummerKit').then((m) => m.loadDrummerKit(kit, audioCtx.sampleRate))]);
 			if (!s.drums?.drummer.on || s.drums.drummer.kit !== kit) return; // (another asked for since)
@@ -1256,6 +1256,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			drummer.takes = takes;
 			drummer.reset();
 			drummerHas = kit;
+			drummerHad.add(kit);
 			drummerState.value = 'ready';
 		} catch (err) {
 			console.warn('The drummer could not be loaded:', err);

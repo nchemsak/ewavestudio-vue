@@ -7,17 +7,19 @@ import { storageKey } from '../lib/storage/namespace';
 import { count } from '../lib/analytics';
 
 const KEY = storageKey('guitar');
-const FIRST = { on: false, left: false, capo: true };
+// (`withCapo`, off at first since item 116. Until then it was `capo`, on and saved with the rest whether it was picked or not,
+// so what's saved of that says nothing)
+const FIRST = { on: false, left: false, withCapo: false };
 export type GuitarSettings = typeof FIRST;
 
 function read(): GuitarSettings {
 	try {
 		const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {};
-		return { on: s.on === true, left: s.left === true, capo: s.capo !== false };
+		return { on: s.on === true, left: s.left === true, withCapo: s.withCapo === true };
 	} catch { return { ...FIRST }; }
 }
 
-/** `on`: its key shows; `left`: the neck the other way round; `capo`: use one where it makes a song easier */
+/** `on`: its key shows; `left`: the neck the other way round; `withCapo`: use one where it makes a song easier */
 export const guitar = reactive(read());
 
 export function setGuitar(to: Partial<GuitarSettings>) {

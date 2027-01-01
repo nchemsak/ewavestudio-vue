@@ -48,8 +48,11 @@ describe('Drift sounds', () => {
 	});
 
 	it('item 95: the last three play their chords on a guitar; the dice never does', () => {
-		expect(DRIFT_SOUNDS.map((p) => p.sound.body)).toEqual([...Array(6).fill('swarm'), 'strum', 'reverse', 'shimmer']);
+		expect(DRIFT_SOUNDS.map((p) => p.sound.body)).toEqual([...Array(6).fill('swarm'), 'strum', 'backwards', 'shimmer']);
 		expect(DRIFT_SOUNDS.map((p) => driftGuitar(p.sound)?.label)).toEqual([...Array(6).fill(undefined), 'Strum', 'Reverse', 'Shimmer']);
+		// A song from before item 116 keeps its two swells a bar, and is still called Reverse
+		const reverse = DRIFT_SOUNDS.find((p) => p.id === 'reverse')!.sound, older = { ...reverse, body: 'reverse' as const };
+		expect([driftGuitar(older)?.label, driftSoundKey(older)]).toEqual(['Reverse', driftSoundKey(reverse)]);
 		// (no voices to count, so Voices doesn't make it another sound)
 		const strum = DRIFT_SOUNDS.find((p) => p.id === 'strum')!.sound;
 		expect(driftSoundKey({ ...strum, voices: 7 })).toBe(driftSoundKey(strum));

@@ -64,7 +64,7 @@
                  its range fitted to them (item 61). Or the same as falling notes, over the piano (item
                  99, the header's switch: useMelodyView.ts) -->
             <div class="mm-screen" role="img" :aria-label="screenLabel">
-                <FallingNotes v-if="falling" :segs="segments" :ghost="roll.ghostNotes" :low="low" :octaves="wide ? 2 : 1" :scale="scaleNotes"
+                <FallingNotes v-if="falling" :segs="shown.now" :next="shown.next" :ghost="roll.ghostNotes" :low="low" :octaves="wide ? 2 : 1" :scale="scaleNotes"
                     :root="rootSemitone" :swing="swing" :playing="playingHit" :view="playView" />
                 <svg v-else class="mm-roll" :viewBox="`0 0 ${ROLL_W} ${ROLL_H}`" preserveAspectRatio="none" aria-hidden="true">
                     <rect v-if="roll.band" x="0" :y="roll.band.y" :width="ROLL_W" :height="roll.band.h" class="mm-band" />
@@ -191,6 +191,7 @@ import { pianoAt, reaches } from '../lib/melody/keyPlace';
 import { arrowTo } from '../lib/press';
 import RollPlayhead from './RollPlayhead.vue';
 import { fallingNotes } from '../composables/useMelodyView';
+import { useBarShown } from '../composables/useBarShown';
 import { watchOnScreen, type OnScreen } from '../lib/viewClock';
 import { generatedOnce, noteGenerated } from '../composables/useFirstGenerate';
 import { tour } from '../composables/useTour';
@@ -207,6 +208,7 @@ const FallingNotes = defineAsyncComponent(() => import('./FallingNotes.vue'));
 // "7th on downbeats", which put the 7th on every beat and sounded repetitive) or the whole scale
 type ArpTones = 'chord' | 'seventh' | 'scale';
 
+type Lane = { frequencies: readonly number[]; steps: readonly boolean[]; ratchets?: readonly number[]; repeatNotes?: readonly string[] };
 const props = defineProps<{
     frequencies?: number[];
     steps?: boolean[];
@@ -254,6 +256,9 @@ const props = defineProps<{
     // Where the bar is while playing (usePlayhead.ts). Only RollPlayhead and `playingHit`
     // read it, so the card doesn't redraw every frame.
     playView?: PlayView | null;
+    // Falling notes (item 116): which pattern this is, and the one that plays after this bar, where it's another
+    patternAt?: number;
+    nextLane?: Lane | null;
     // Phone mode's Key page (PR 106): the keyboard, Scale and the maker's settings in a column
     // beside the screen and Generate, so the card fits 568 × 320 without scrolling
     compact?: boolean;
@@ -440,24 +445,31 @@ const uid = useId(); // the notes' gradients need ids no other Melody Maker has 
 // While playing (PR 80; roll.ts): each hit as long as it sounds (Attack + Decay at the tempo,
 // cut where the next begins; repeats as their 2–4 hits, climbing or falling for Up / Down),
 // and the hit the playhead is in, which glows
-const segments = computed(() => rollSegments({
-    freqs: props.frequencies ?? [],
-    steps: props.steps ?? [],
-    ratchets: props.ratchets,
-    repeatNotes: props.repeatNotes,
+const stacked = computed(() => !props.compact || !!props.tall);
+const falling = computed(() => stacked.value && fallingNotes.value);
+const segmentsOf = (lane: Lane) => rollSegments({
+    freqs: lane.frequencies,
+    steps: lane.steps,
+    ratchets: lane.ratchets,
+    repeatNotes: lane.repeatNotes,
     chord: props.repeatChord,
     swing: props.swing,
     noteSteps: props.noteSteps ?? 1,
     range: { min: props.minFreq ?? 100, max: props.maxFreq ?? 2000 },
-}));
+});
+const segments = computed(() => segmentsOf({ frequencies: props.frequencies ?? [], steps: props.steps ?? [], ratchets: props.ratchets, repeatNotes: props.repeatNotes }));
+const nextSegments = computed(() => (falling.value && props.nextLane ? segmentsOf(props.nextLane) : null));
+// As the notes fall, what sounds is the bar that's at the keys
+const shown = useBarShown(() => ({ at: props.patternAt ?? 0, now: segments.value, next: nextSegments.value }), () => (falling.value ? props.playView?.pos : null));
+const playingBar = computed(() => (falling.value ? shown.value.now : segments.value));
 // It reads the playhead every frame, but only changes (and redraws the card) from hit to hit
-const playingHit = computed(() => soundingKey(segments.value, props.playView?.pos ?? null));
+const playingHit = computed(() => soundingKey(playingBar.value, props.playView?.pos ?? null));
 // The badge in the screen's corner: the note of the hit playing, held until the next hit (a gap
 // between short notes keeps it), gone once playing stops; or Drift's chord, when given
 const lastHitNote = ref<string | null>(null);
 watch(playingHit, (k) => {
     if (!k) return;
-    const s = segments.value.find((x) => `${x.i}:${x.k}` === k);
+    const s = playingBar.value.find((x) => `${x.i}:${x.k}` === k);
     if (s) lastHitNote.value = hzNoteName(s.hz, preferFlat.value);
 });
 const stopped = computed(() => props.playView?.pos == null);
@@ -466,11 +478,9 @@ const badgeNote = computed(() => (props.chord !== undefined ? props.chord : stop
 // The piano (item 99): two octaves on a wide card, one on a narrow one or beside phone mode's screen;
 // which two is where the song is (pianoAt), and the hit playing lights its key there
 const NARROW_CARD = 560; // px: under it, two octaves of keys would be too thin for a finger
-const stacked = computed(() => !props.compact || !!props.tall);
 const cardWidth = ref(window.innerWidth); // (until it's measured: a part that's closed has no width)
 const wide = computed(() => stacked.value && cardWidth.value >= NARROW_CARD);
 const hasSets = computed(() => !stacked.value || mode.value === 'arp' || keyScale.value === 'none');
-const falling = computed(() => stacked.value && fallingNotes.value);
 const rootSemitone = computed(() => NOTE_TO_SEMITONE[keyRoot.value] ?? 0);
 const home = computed(() => 12 * (PRESETS.mid.minOct + (props.octaveShift ?? 0) + 1));
 const songsHz = computed(() => props.songHz ?? segments.value.map((s) => s.hz));
@@ -482,7 +492,7 @@ watch([songsHz, keyAt, () => props.keyKept, home, wide], (_, was) => {
 }, { immediate: true });
 const pianoKeys = computed(() => (wide.value ? [0, 1] : [0]).flatMap((octave) => NATURALS.map((k) => ({ ...k, octave, at: octave * 12 + NOTE_TO_SEMITONE[k.n] }))));
 const lit = computed(() => {
-    const s = playingHit.value && segments.value.find((x) => `${x.i}:${x.k}` === playingHit.value);
+    const s = playingHit.value && playingBar.value.find((x) => `${x.i}:${x.k}` === playingHit.value);
     return s ? { at: foldTo(Math.round(midiOf(s.hz)), low.value, wide.value ? 24 : 12) - low.value, colour: `hsl(${padHue(s.hz)} 90% 62%)` } : null;
 });
 // `at` in these: how far above the piano's lowest C. On two octaves a key is a place, on one a name

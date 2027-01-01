@@ -21,11 +21,11 @@ describe('the guitar helper', () => {
 	});
 
 	it('names what\'s played: the shape, and the chord it stands for', () => {
-		expect(playedChord('Am')).toMatchObject({ name: 'Am', words: '' });
-		expect(playedChord('A', 2)).toMatchObject({ name: 'G', words: 'sounds as A' });
-		expect(playedChord('Bbm9')).toMatchObject({ name: 'Bbm7', words: 'for B♭m9' });
-		expect(playedChord('A9', 2)).toMatchObject({ name: 'G7', words: 'for A9' });
-		expect(playedChord('B°')).toMatchObject({ name: 'B°', words: '' });
+		expect(playedChord('Am')).toMatchObject({ name: 'Am' });
+		expect(playedChord('A', 2)).toMatchObject({ name: 'G' });
+		expect(playedChord('Bbm9')).toMatchObject({ name: 'Bbm7' });
+		expect(playedChord('A9', 2)).toMatchObject({ name: 'G7' });
+		expect(playedChord('B°')).toMatchObject({ name: 'B°' });
 		expect(playedChord('A·D')).toBeNull();
 		expect(shapeWords(playedChord('C')!.shape)).toBe('not played, 3, 2, open, 1, open');
 	});

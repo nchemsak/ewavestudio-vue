@@ -1,0 +1,48 @@
+<div class="bar"><div class="w"><span id="sum" role="status"></span><button class="cp" type="button">Copy my choices</button></div></div>
+<div id="out" hidden><label for="txt">Copy this into the chat:</label><textarea id="txt"></textarea></div>
+<dialog id="big" aria-label="A larger picture"><button type="button">Close</button><img alt=""></dialog>
+<script>
+{
+const $ = i => document.getElementById(i);
+// The choices: [answer, title, line, picture, my pick]
+const cards = (host, list, w, h) => { $(host).innerHTML = list.map(([o, title, line, img, mine]) => `<div class="c"><button class="o" type="button" data-o="${o}"><strong>${title}${mine ? ' <em>my pick</em>' : ''}</strong>${img ? `<img src="img/${img[0]}.jpg" width="${img[1]}" height="${img[2]}" loading="lazy" alt="">` : ''}<small>${line}</small></button>${img && img[1] > 1000 ? `<button class="z" type="button" data-z="${img[0]}" aria-label="Look closer: ${title}">Look closer</button>` : ''}</div>`).join(''); };
+cards('ptl', [
+  ['C', 'C. Along the bottom', 'Octave up, Octave down and More under the rest. The screen gets low while More is open.', ['tools-C', 1330, 534]],
+  ['D', 'D. Beside the screen', 'Octave stays where it is today, with More under it. What More opens is right below it, and the screen stays taller.', ['tools-D', 1330, 534], 1],
+]);
+cards('nz', [
+  ['On the Noise row', 'Yes, on the Noise row', 'Six keys behind one small one.', ['noise', 1096, 262], 1],
+  ['Take them out', 'No, take them out', 'You tap the Noise row yourself.'],
+]);
+
+const big = $('big');
+document.querySelectorAll('.z').forEach(b => b.addEventListener('click', () => { const i = big.querySelector('img'); i.src = `img/${b.dataset.z}.jpg`; i.alt = b.getAttribute('aria-label') || 'The picture, larger'; big.showModal(); big.scrollTo(0, 0); }));
+big.querySelector('button').addEventListener('click', () => big.close());
+big.addEventListener('click', e => { if (e.target === big) big.close(); });
+
+// The choices: kept in this browser, copied as one line
+const KEY = 'r233b-picks'; let P = {};
+try { P = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { /* none kept */ }
+const QS = [...document.querySelectorAll('.pick')], has = k => (P[k] || []).length > 0;
+function show() {
+  for (const q of QS) for (const b of q.querySelectorAll('.o')) b.setAttribute('aria-pressed', (P[q.dataset.q] || []).includes(b.dataset.o));
+  const n = QS.filter(q => has(q.dataset.q)).length;
+  $('sum').textContent = (n ? `${n} of ${QS.length} chosen.` : 'Nothing chosen yet.');
+}
+for (const q of QS) for (const b of q.querySelectorAll('.o')) b.addEventListener('click', () => {
+  const k = q.dataset.q, o = b.dataset.o, had = P[k] || [];
+  P[k] = had.includes(o) ? had.filter(x => x !== o) : q.dataset.many ? [...had, o] : [o];
+  try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (err) { /* not kept */ }
+  show();
+});
+document.querySelector('.cp').addEventListener('click', async e => {
+  const b = e.currentTarget, got = QS.filter(q => has(q.dataset.q)).map(q => `${q.dataset.q}: ${P[q.dataset.q].join(', ')}`), left = QS.filter(q => !has(q.dataset.q)), mine = left.some(q => q.querySelector('em')), ear = left.filter(q => !q.querySelector('em')).map(q => q.dataset.q);
+  const text = `${got.length ? got.join('. ') + '. ' : ''}${mine ? (got.length ? 'Your picks for the rest. ' : 'Your picks. ') : ''}${ear.length ? `Not decided yet: ${ear.join(', ')}. ` : ''}Start item 116.`;
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; $('out').hidden = true; }
+  catch (err) { const t = document.querySelector('#out textarea'); $('out').hidden = false; t.value = text; t.focus(); t.select(); b.textContent = 'Copy it from here'; }
+  setTimeout(() => { b.textContent = 'Copy my choices'; }, 2500);
+});
+show();
+}
+</script>
+</body></html>

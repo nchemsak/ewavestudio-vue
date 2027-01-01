@@ -21,7 +21,7 @@ song, beside Drift's strings of today. The maintainer: "Guitar 1 and Guitar 2 an
 | On the page | Drift's sound | The Synth's wave | Fuzz's version |
 |---|---|---|---|
 | Guitar 1 | Strum (`strum`) | Sing (`gtr-sing`) | `daydream-fuzz` |
-| Guitar 2 | Reverse (`reverse`) | Howl (`gtr-howl`), until item 104 | `daydream-fuzz-heavy`, until item 104 |
+| Guitar 2 | Reverse (`reverse`; `backwards` since item 116) | Howl (`gtr-howl`), until item 104 | `daydream-fuzz-heavy`, until item 104 |
 | Guitar 3 | Shimmer (`shimmer`) | Clear (`gtr-clear`), until item 104 | `daydream-fuzz-bright`, until item 104 |
 
 **Howl and Clear left the Synth** (item 104, the maintainer's note 10 after PR 224: "I don't like the guitar sounds on the
@@ -37,8 +37,12 @@ levels are within about 0.2 dB of them, in nearly every band.
 
 - **Three of Drift's sounds**, after the six (`DRIFT_SOUNDS`, docs/drift.md): **Strum** (strummed, the
   tremolo arm in the hand the whole time, so every strum sags and comes back), **Reverse** (struck
-  twice a bar and turned round, each hit swelling from next to nothing, as a tape run backwards) and
+  once a bar and turned round, swelling from next to nothing into the next bar, as a tape run backwards) and
   **Shimmer** (sixteenths brushed so fast they blur, brighter, less distortion). Settings: `WALLS`.
+- **Reverse is once a bar since item 116** (the maintainer's note 7 after PR 233: it "swells twice"; it was made so, on steps 1 and 9).
+  That's a body of its own, `backwards`, saved beside the old `reverse`, so **a song saved with the old one keeps its two swells**, under
+  the same name. Its swell is as long as the bar at any tempo. Measured at 70, 120 and 160 bpm it's 1.6 to 2 dB quieter than the old one
+  over a bar, and its loudest moment no louder.
 - **The graph** (`createWall()`): each held note is a string (a plucked string's harmonics, `stringSeries()`)
   with **a distortion of its own**, so a chord stays a chord: one distortion for them all makes notes that
   aren't in it, which is what a cheap fuzz does to a full chord. Every string is played twice, a few cents
@@ -120,14 +124,15 @@ has to be turned on in settings". Nothing else in the app mentions it, the help 
 - **The screen** (`GuitarHelper.vue`, a chunk of its own, fetched when it's first opened): the chord now, the next one, and
   the neck. In Loop it follows the pattern showing: its one chord, or Drift's own bars. The screen doesn't go to
   sleep while it's open (a wake lock, where the browser has one).
-  - **In the Full view a strip along the window's foot** (item 111; the maintainer's note 1 after PR 229: "too large and
-    doesn't need to cover the entire screen"; the other mockup was a small window to drag about, its neck harder to read from
-    a chair). As wide as the app, 206 to 250 px tall (264 under 720 px wide, the chords side by side over the neck). **The
-    app over it stays in use**: no dark page, and it's no layer (docs/accessibility.md): opened, the keyboard goes to it, but
-    Tab leaves it, and Escape closes it only from inside it. Its key in the top bar puts it away too. The page makes room
-    (`--dock`, on `<html>` while it's open): it can be scrolled clear of the strip, the messages and the Phone view button
-    sit over it, and a part opened from its box comes into sight above it. Left out of it, as the transport over it has them:
-    Play, the song's parts and the lamps. The quick tour puts it away.
+  - **In the Full view a small window** (item 116, A of two mockups in `scripts/mockups-233/`; the maintainer's note 1 after PR 233:
+    the strip along the foot, item 111's and their own pick of two then, moved the page; before that it was the whole screen). **Nothing
+    behind it moves, and all of it still works**: no dark page, and it's no layer (docs/accessibility.md): opened, the keyboard goes
+    to it, but Tab leaves it, and Escape closes it only from inside it. Its key in the top bar puts it away too. **Dragged by its top
+    edge, pulled larger by its corner**, each a button for the arrows too; its letters and its neck grow with it. It opens where it
+    was left, as large (`guitar-window` in this browser): first 430 × 306 px at the app's right edge, over the pads; under 1200 px at the
+    foot. 360 × 264 at the least, and never past the window's edge: a smaller browser window moves it in, and it goes back as that
+    grows (`src/lib/floatingWindow.ts`, pure). Left out of it, as the transport has them: Play, the song's parts and the lamps. The
+    quick tour puts it away.
   - **In the small views the whole screen**, as it was: the beats left of the chord as lamps that go out (at most its last four
     bars', in fours), and along the foot Play and **the song's parts by their chords**, each a jump (as the display's strip: at
     the next bar line, or where Play starts). A part too short for its chord's name is a bar without one; its tip and its name
@@ -136,27 +141,29 @@ has to be turned on in settings". Nothing else in the app mentions it, the help 
 - **The neck** (`GuitarNeck.vue`) lies as tablature does: the thickest string along the bottom, the neck's end at the
   left; **Lefty** turns it round. A dot for each finger, numbered as in a songbook (1 the pointer), which slides to its
   next place as the chord changes; a dashed ring there meanwhile, solid on the last four beats. A circle is an open
-  string, a cross one that isn't played. It shows as many frets as the song's furthest chord needs, so it keeps still.
+  string, a cross one that isn't played. It shows as many frets as the song's furthest chord needs, so it keeps still. As it opens, or is pulled larger, the
+  fingers are at their places at once (item 116; they slid in from off the neck for a moment).
 - **Chords | Play along** (item 111; Solo until then, twelve frets with every note of the key, about 47 dots: "I don't quite
   understand what the Solo mode is showing. I think there is too much information"). **One place for the hand and five notes that
-  always fit**: four frets, a finger each, two notes on every string, named in words ("Your hand: frets 5 to 8"). "Play any dot,
-  in any order: they all fit." The ones in the chord now are larger and green, and a little house marks the key's own note. The
+  always fit**: four frets, a finger each, two notes on every string, named in words ("Frets 5 to 8"; "Your hand:" went in item 116).
+  "Every dot fits. Green fits best right now." The ones in the chord now are larger and green, and a little house marks the key's own note. The
   hand stays through the song; only the green moves.
   - The five (`fiveNotes()`) are the key's pentatonic, major's or minor's; in harmonic minor, which has no flat seventh, the
     second takes its place. They leave out the two notes of a scale that clash with some of its chords.
   - The place (`handPlace()`) is the one nearest the fifth fret of those with two of the five on every string: between frets 3
-    and 10 (2 and 11 in harmonic minor), never the open strings. With a capo it's past it, and the frets are still counted from the neck's end, as its dots are
-    (the title says so).
+    and 10 (2 and 11 in harmonic minor), never the open strings. With a capo it's past it, and the frets are still counted from the neck's end, as its dots are.
 - **The capo** (`bestCapo()`) is offered only where one makes the song easier: by at least a whole barre chord, on frets 1
-  to 5. It's then on from the start ("Capo 3"), with "No capo" beside it; the letters are the shapes the hand makes, and
-  under them what's heard ("Am, sounds as Cm"), and over the neck "Capo on fret 3" (item 111). In Play along the letters are
-  always what's heard. Its switch is behind "⋯".
+  to 5. **It's off until it's turned on** (item 116; on from the start until then, and the maintainer, whose note 2 after PR 233 asked what
+  "G sounds as A" meant, has no capo in mind; taking it out altogether was the other choice). "No capo | Capo 3" is behind "⋯". On, the letters are the
+  shapes the hand makes, with "Capo on fret 3" over the neck; in Play along they're always what's heard. Kept as `withCapo`: the
+  old `capo`, saved as on for everyone who had opened it, isn't read.
 - **Which chord a bar has** (`src/lib/guitarSong.ts`, pure): the chord the Song dice or Roll a song gave the pattern, its
   key change too; unless Drift's plates were changed since, then theirs, where they name a chord; with neither, the key's
   triad the Synth's and Bass's notes fit best, Bass's root counting twice; an empty pattern has the key's own chord. A
   muted instrument doesn't count.
 - **The shapes** (`src/lib/guitar.ts`, pure): open ones first, then barre shapes on the A, E or D string, the lowest on
-  the neck. A chord with a ninth or more is played as its plain seventh, and says so ("Am7, for Am9"). **Two chords the
+  the neck. A chord with a ninth or more is played as its plain seventh, and only that is shown ("Am7"; "for Am9" went in item 116, with
+  "sounds as"). **Two chords the
   fingers play alike are one**: Am11 into Am7 isn't a change, in Chords. A diminished chord is written "dim" here, as in a
   songbook (Drift's plates write °).
 - **How many songs are easy** (24 rolled from each of the 76 recipes, an F counted as easy): in the app's first key, A, 51 %
@@ -165,5 +172,6 @@ has to be turned on in settings". Nothing else in the app mentions it, the help 
 - Counted: `guitar/on`, `guitar/open`, `guitar/solo` (Play along, under its first name: docs/conventions.md, "Analytics").
 - Tests: `guitar.test.ts` (every shape's notes are its chord's, and a hand can hold it; the capo; the five notes, and the hand's place in every key, scale and capo) and
   `guitarSong.test.ts`; in the browser "item 98: …": off at first, turned on, kept; following a song, a jump, a loop;
-  the capo and Drift's bars; a phone's four sizes, no word under 10 px and nothing past the edge; "item 111: …": the strip in
-  four windows, the app over it in use; Play along, the dots still and the green moving.
+  the capo and Drift's bars; a phone's four sizes, no word under 10 px and nothing past the edge; "item 116: …": the small window in
+  four of the browser's, nothing behind it moved and all of it in use, its words at its smallest; dragged, pulled, by the arrows, kept;
+  "item 111: Play along…", the dots still and the green moving; `floatingWindow.test.ts`.

@@ -8,7 +8,7 @@
      larger, a little house on the key's. GuitarHelper.vue has the rest. -->
 <template>
     <div ref="host" class="gn">
-        <svg class="gn-svg" :viewBox="`0 0 ${W} 320`" role="img" :aria-label="label">
+        <svg class="gn-svg" :class="{ still }" :viewBox="`0 0 ${W} 320`" role="img" :aria-label="label">
             <!-- The wood -->
             <rect v-if="hand" x="0" y="6" :width="W" height="308" rx="16" class="gn-board" />
             <rect v-else :x="left ? z - 30 : 0" y="6" :width="(left ? W - z : a) + 30" height="308" rx="24" :class="capo ? 'gn-board' : 'gn-head'" />
@@ -69,19 +69,25 @@ const named = (on: (n: HandPlace['notes'][number]) => boolean) => [...new Set(pr
 const label = computed(() => (props.hand ? `Frets ${props.hand.from} to ${props.hand.to}: ${named(() => true)}. Best over ${props.name}: ${named((n) => n.chord) || 'any of them'}`
     : props.shape ? `${props.name}: the strings from the lowest, ${shapeWords(props.shape)}${props.capo ? `, counted from the capo on fret ${props.capo}` : ''}` : props.name));
 
-// As wide as the room it has, 320 units high, so the drawing is never stretched
+// As wide as the room it has, 320 units high, so the drawing is never stretched. As it opens, or its window is pulled
+// larger, the fingers are at their places at once (`still`): they only slide from chord to chord
 const host = ref<HTMLElement | null>(null);
-const W = ref(1200);
+const W = ref(1200), still = ref(true);
+let frame = 0;
 let watcher: ResizeObserver | undefined;
 function measure() {
     const r = host.value?.getBoundingClientRect();
-    if (r?.width && r.height) W.value = Math.round(Math.min(2300, Math.max(760, (320 * r.width) / r.height)));
+    if (!r?.width || !r.height) return;
+    W.value = Math.round(Math.min(2300, Math.max(760, (320 * r.width) / r.height)));
+    still.value = true;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { still.value = false; }); });
 }
 onMounted(() => {
     measure();
     if (typeof ResizeObserver !== 'undefined' && host.value) (watcher = new ResizeObserver(measure)).observe(host.value);
 });
-onBeforeUnmount(() => watcher?.disconnect());
+onBeforeUnmount(() => { watcher?.disconnect(); cancelAnimationFrame(frame); });
 
 // Where a fret and a string are: the frets closer together up the neck, as on a guitar
 const away = (f: number) => 1 - 2 ** (-f / 12);
@@ -162,4 +168,5 @@ const fingers = computed(() => [1, 2, 3, 4].map((k) => {
 @media (prefers-reduced-motion: reduce) {
     .gn-finger { transition: none; }
 }
+.still .gn-finger { transition: none; }
 </style>

@@ -167,6 +167,7 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
     for anything an iPhone or iPad does differently. Its output names the error, which a real
     device hides. On a device, Chrome's `chrome://inspect` (Start logging, then open the app in
     another tab) shows the console too.
+  Run it with nothing beside it: on a busy machine it stops at a different step each time (item 116; the code before did too).
 - **No linter yet.** Current ESLint and typescript-eslint releases depend on `minimatch` 10,
   which has a moderate advisory (GHSA-g3hv-75wg-m249) that only `minimatch` 11 fixes. Adding
   them now would make `npm install` report 14 vulnerabilities. Add ESLint once they move to
@@ -240,7 +241,8 @@ themes, are the same as before but for the scope's line (which moves). The main 
 Item 106 reached 799.9 kB and split off **Chop's row** (`ChopRow.vue`, fetched at start, its place kept until it's here) and **the MIDI settings**
 (`MidiToolbar.vue`, in the gear's panel: fetched at start too, while the panel is closed); the drummer's card, its sound and the sweep's are chunks of their own, and its two kits
 files of 1.6 MB, fetched on first use. The main chunk is 790.8 kB.
-Item 110 (the File menu and the top bar) made it 794.2 kB, item 111 (Pattern Tools, Drift's picture, the guitar's strip) 793.7.
+Item 110 (the File menu and the top bar) made it 794.2 kB, item 111 (Pattern Tools, Drift's picture, the guitar's strip) 793.7,
+item 116 794.8.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works
