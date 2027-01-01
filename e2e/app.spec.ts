@@ -16824,10 +16824,16 @@ test('item 106: the sweep\'s key beside the crash\'s, and its wedge on the song\
 	for (const width of [1024, 820, 768]) {
 		await page.setViewportSize({ width, height: 1000 });
 		await key.click();
-		const [b, at] = [(await win.boundingBox())!, (await key.boundingBox())!];
-		expect(b.y + b.height, `${width}`).toBeLessThan(at.y);
-		expect(b.x, `${width}`).toBeGreaterThanOrEqual(0);
-		expect(b.x + b.width, `${width}`).toBeLessThanOrEqual(width);
+		await expect(win).toBeVisible();
+		// Both read at once: a click the new layout moved away from is tried again with the key scrolled to
+		// the middle, smoothly, and two readings of a page still moving were 8 px apart
+		const at = await key.evaluate((k) => {
+			const r = (e: Element) => { const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
+			return { key: r(k), win: r(k.parentElement!.querySelector('[role="dialog"]')!) };
+		});
+		expect(at.win.bottom, `${width}`).toBeLessThan(at.key.top);
+		expect(at.win.left, `${width}`).toBeGreaterThanOrEqual(0);
+		expect(at.win.right, `${width}`).toBeLessThanOrEqual(width);
 		await key.click();
 		await expect(win).toBeHidden();
 	}
