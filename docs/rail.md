@@ -174,8 +174,8 @@ lists the other files.
   part of the mixer. Its screen is under the machines' Steps column. See "Chop".
 - **The song's crash and its sweep** (items 104 and 106, `SongKeys.vue`, MachineRail's `crash` slot): two small keys at the left of the patterns' row,
   so beside SONG in the Full view's Song part. A key's window opens down over Chop's and the ambient sounds' rows there, up
-  over the machines in the narrower rail (`up`), whose cells are right under the key. In a rail too narrow for them the word
-  PATTERN gives way first. Each cell's third row has three marks now: Chop's, the sweep's wedge, the crash's. See "The song's crash" and "The song's
+  over the machines in the narrower rail (`up`), whose cells are right under the key. In a rail too narrow for them (a row under
+  440 px) the word PATTERN gives way, and the two keys and Copy are narrower, so the patterns keep their width. Each cell's third row has three marks now: Chop's, the sweep's wedge, the crash's. See "The song's crash" and "The song's
   sweep" in docs/patterns.md.
 - **The ambient sounds' row** (item 82, `AmbienceRow.vue`, MachineRail's `ambience` slot) is under
   Chop's, over the pattern keys, whose sounds they are; the rail is 49 px taller for it. See "Ambient

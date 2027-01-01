@@ -951,15 +951,17 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     max-height: 22px;
 }
 
-/* Room for the caption's words beside the crash's key (item 104) */
+/* Where the caption has no room (six keys since item 70, the crash's since item 104 and the sweep's since item
+   106: below 440 px; the rail beside the transport, and a phone held upright), no word Pattern, and what was
+   rolled is a bubble over the row, as a knob's value pops up. The two keys at the left and Copy are narrower,
+   so the patterns keep their width */
 @container mr-patterns (max-width: 439px) {
     .mr-slots { gap: 4px; }
-    .mr-cap { letter-spacing: 0; }
-}
+    .mr-cap:not(.is-song) { display: none; }
+    .mr-slots > :deep(.ck) { gap: 3px; margin-right: auto; }
+    .mr-slots :deep(.ck-key) { width: 24px; }
+    .mr-copy { min-width: 50px; padding: 0 4px; margin-left: 0; }
 
-/* Where the caption has no room (six keys since item 70: below 420 px; the rail beside the
-   transport, and a phone held upright), it's a bubble over the row, as a knob's value pops up */
-@container mr-patterns (max-width: 419px) {
     .mr-cap.is-song {
         position: absolute;
         left: 50%;
@@ -982,17 +984,9 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     }
 }
 
-/* Below 350 px (six keys since item 70; 260 px with four): no caption, the slots share what's
-   left (the row ran over by 7 px before the dice) */
-@container mr-patterns (max-width: 349px) {
-    .mr-slots {
-        gap: 4px;
-    }
-
-    .mr-cap:not(.is-song) {
-        display: none;
-    }
-
+/* Below 380 px (350 until item 106's key; 260 px with four patterns): the slots share what's left, the
+   die's key as wide as its letter and its die */
+@container mr-patterns (max-width: 379px) {
     .mr-slot-key {
         flex: 1 1 0;
         min-width: 0;
@@ -1004,16 +998,23 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
     }
 
     .mr-slot-key:has(.has-die) {
-        flex-grow: 2;
+        flex: 0 0 40px;
     }
 
     .mr-slot.has-die {
         min-width: 0;
-        padding: 0 19px 0 4px;
+        padding: 0 18px 0 4px;
     }
+
+    .mr-slot-die { right: 3px; } /* (clear of the key's middle) */
 }
 
-/* A narrow rail (720–1023 px): the keys closer, the die's key its own width, Copy narrower */
+/* A narrow rail (720–860 px): the two keys and Copy narrower still */
+@container mr-patterns (max-width: 329px) {
+    .mr-slots :deep(.ck-key) { width: 22px; }
+    .mr-copy { min-width: 44px; padding: 0 3px; }
+}
+
 @container mr-patterns (max-width: 259px) {
     .mr-slots {
         gap: 3px;
@@ -1022,12 +1023,6 @@ onBeforeUnmount(() => stops.forEach((s) => s()));
 
     .mr-slot-key:has(.has-die) {
         flex: 0 0 32px;
-    }
-
-    .mr-copy {
-        min-width: 44px;
-        padding: 0 3px;
-        margin-left: 0;
     }
 }
 

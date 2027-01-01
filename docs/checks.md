@@ -150,13 +150,14 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
     and stop, with no errors in the console; the Melody Maker's falling notes come down onto the keys that light
     (item 99), and the guitar helper turned on, its fingers on the neck and its lamps counting down (item 98); while
     the Full view plays, its backs are turned round too (item 83: all four with their cables, a pedal's
-    key clicked, the sand in the cables seen moving, Drift unplugged and its label read, then the fronts again). Then a pad changed and a reload: the
+    key clicked, the sand in the cables seen moving, Drift unplugged and its label read, then the fronts again), and the drummer is put on (item 106: its drums an MP3, which each
+    browser decodes its own way). Then a pad changed and a reload: the
     song nobody saved is there again (item 84's safety copy), and in the Full view once more after a Save.
     A line of the app's letters must be 11 px tall at 10 px, as in Chromium (item 85: docs/conventions.md,
     "The type"). A press counts once it goes down: WebKit sends no click for one on a lit pad, whose light, under
     the pointer, goes as it's let go; asked for the click, the check pressed it twice, off and on again (item 100).
     `--shots=<folder>` keeps a screenshot of each. Run it alone: two at once on one computer are too slow for its waits (and one stopped half way
-    leaves its browser going for a while). Even alone it misses a step now and then, as it does on a build that passed before ("the backs didn't turn to their fronts", in PR 228):
+    leaves its browser going for a while). Even alone it misses a step now and then, as it does on a build that passed before ("the backs didn't turn to their fronts", in PR 228, and on `main` too, one turn in four, in PR 229):
     run it again, and look into what fails twice. It has no touch screen, so phone mode isn't
     seen. Run it after a change to a template's markup or to what runs as the app starts, and
     for anything an iPhone or iPad does differently. Its output names the error, which a real

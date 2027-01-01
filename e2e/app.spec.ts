@@ -662,6 +662,8 @@ test('the machine rail: its screens draw while something plays, and Rhythm mutes
 	// At rest, each shows its resting picture (item 48: until then they were empty strips, and at
 	// a first visit the rail's top looked broken): the scope's graticule and flat line, the
 	// spectrogram's faint lines at 100 Hz and 1 kHz
+	// (drawn a frame or two after the part opens)
+	await expect.poll(async () => Math.min((await painted(scope)).share, (await painted(spec)).share)).toBeGreaterThan(0);
 	const restScope = await painted(scope);
 	const restSpec = await painted(spec);
 	expect(restScope.share, "the scope's resting picture").toBeGreaterThan(0.01);
@@ -6944,7 +6946,7 @@ test("MIDI learn: a controller knob turns the knob it's linked to, along its ran
 	await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
 	await openSettings(page);
 	await expect(learn).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('.knob-wrapper.midi-learnable')).toHaveCount(77); // Pump's Amount and Bass's Move depth since item 105, the ambient sounds' Near-Far and Breathe since item 94, Feel since item 87, the ambient sounds' Level since item 82, Bass's eight since PR 115, the rail's Pedals since PR 116, Drums' 14 since PR 119, Drift's 9 since PR 122, less the reverb's PRE since PR 126, Drift's Motion depth since PR 137, its Pulse depth since PR 138, its Particle since item 36, Chop's Depth since item 65
+	await expect(page.locator('.knob-wrapper.midi-learnable')).toHaveCount(81); // the drummer's four since item 106, Pump's Amount and Bass's Move depth since item 105, the ambient sounds' Near-Far and Breathe since item 94, Feel since item 87, the ambient sounds' Level since item 82, Bass's eight since PR 115, the rail's Pedals since PR 116, Drums' 14 since PR 119, Drift's 9 since PR 122, less the reverb's PRE since PR 126, Drift's Motion depth since PR 137, its Pulse depth since PR 138, its Particle since item 36, Chop's Depth since item 65
 	await cutoff.click();
 	await expect(cutoff).toHaveClass(/\bmidi-armed\b/);
 	await expect(bar).toContainText('Cutoff: turn a knob on your controller.');
@@ -8584,7 +8586,9 @@ test('item 82: Roll a song changes a pattern as it repeats, on the pads as Every
 	await die(other).click();
 	const b = await saved();
 	expect(b.patterns.songParts[other].changes.length).toBeGreaterThan(0);
-	for (let s = 0; s < 6; s++) if (s !== other && s !== main) expect(b.patterns.slots[s], `pattern ${'ABCDEF'[s]}`).toEqual(slots[s]);
+	// (Every written out as every bar on each step is the same as none, as the app counts it: slots.ts, comparableProject())
+	const plain = (x: any) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'every' && Array.isArray(v) && v.every((e) => e === 'all') ? undefined : v)));
+	for (let s = 0; s < 6; s++) if (s !== other && s !== main) expect(plain(b.patterns.slots[s]), `pattern ${'ABCDEF'[s]}`).toEqual(plain(slots[s]));
 	expect(changing(b)).toBe(true);
 	// and on the main one: a new main pattern, changing too
 	await slotButton(page, 'ABCDEF'[main]).click();
