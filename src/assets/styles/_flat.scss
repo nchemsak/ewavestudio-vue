@@ -110,11 +110,10 @@ html.theme-flat {
     .cb-hole, .lv-hole { background: radial-gradient(circle closest-side, #0b0d0e 0 52%, #8d959e 53% 74%, transparent 75%); }
     .lv-hole.plugged { background: radial-gradient(circle closest-side, var(--lfo-mod) 0 74%, transparent 75%); }
 
-    /* ══ The cords ══ one line in one colour, plugs in one grey: no shadow, no sheen, no sand */
-    .cast, .cord-edge, .cord-soft, .cord-shine, .cord-gleam, .cord-grip, .cord-spot, .cord-ring, .parts-sand, .cb-sand { display: none; }
+    /* ══ The cords ══ one line in one colour, plugs in one grey: no shadow, no sheen, no light in it as notes pass */
+    .cast, .cord-edge, .cord-soft, .cord-shine, .cord-gleam, .cord-grip, .cord-spot, .cord-ring, .parts-light, .cb-light { display: none; }
     .cord-body { stroke: var(--k); stroke-width: calc(var(--w) * 1px); }
     .cord-metal, .cord-mould, .cord-face, .cord-tip { fill: #e8eaec; stroke: none; }
     .cord-metal, .cord-tip { fill: #8d959e; }
     .cord-hub { fill: var(--k); }
-    .parts-cords .cord { --k: #ff6a2b !important; } /* (over the element's own) */
 }

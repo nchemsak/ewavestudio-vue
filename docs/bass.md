@@ -14,13 +14,28 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
 - **The sound** (`src/audio/bass.ts`, both engines; `playBassNote()`): saw (or square at 0.6,
   for its loudness) + sine at half the pitch × Sub × 0.9 → a `BiquadFilter` low-pass (Q
   0.7–14.7 from Reso, `bassQ()`), its envelope an offset in cents on `detune` (time constant
-  Decay / 4, kept under 18 kHz) → the level's envelope (3 ms attack, held while the note is
-  tied or slid, then a decay with time constant Decay / 3, ending at hold + 1.6 × Decay) → a
+  Decay / 4, kept under 18 kHz) → the level's envelope (3 ms attack; while the note is tied or slid it
+  eases to half its peak, then a decay to nothing, each with time constant Decay / 3, ending at hold + 1.6 × Decay) → a
   cut gain → the drive, as the synth lane's notes (so the delay, reverb and lo-fi pedal too).
   At full velocity the peak is 0.5 × the machine's level. **Accent** (`accent`, 0–1): up to
   +6 dB, the filter's envelope up to 2 octaves further and up to twice as short
   (`bassNoteShape()`). **Slide time** (10–400 ms): each glide is a `setTargetAtTime` on both
   oscillators' frequency, time constant a third of it.
+- **How loud a tied note is** (item 109, the maintainer's note 18 after PR 229: "when using the TIE in bass, it makes
+  the bass volume much louder. Is that just the way it works or is there a fix?"): a fault. A held note stayed at its
+  peak until its last step, while every other one starts to die away at once: four steps tied were 5.5 to 11.5 dB over
+  the same four pads played (the loudest 0.4 s, as the ear weighs it, each of the seven sounds). It settles to half its
+  peak now (`HELD` in `bass.ts`), as quickly as it dies away. Tied over four steps it's within 1.3 dB of the four pads
+  played, and two tied within 3; a note that isn't tied or slid is as it was. The moving sounds have the same level
+  under them. Songs saved with ties are a little softer there.
+  - **Roll a song keeps its balance**: half its kinds hold their bass, and their trims, and the maintainer's picks by
+    ear, were made with it at its peak. They'd have lost 2 to 4 dB. So a rolled line with held notes plays harder, as
+    loud over the bar as it was (`evenHeld()` in `roll.ts`, with `bassBarPower()`'s sum). Rendered with the old code and
+    the new, fifteen kinds, six lines each: thirteen within 0.4 dB. A kind whose notes are at full velocity already can't
+    play harder: Trip hop and Downtempo are 2 to 2.5 dB softer, and by the sum Lofi, Desk lamp and Beach's Dub about 1.5. The
+    bass's dice in a style do the same.
+  - Tests: `bass.test.ts` (the level's own automation, tied and not; four pads tied beside four played), `styles.test.ts`
+    (every kind's lines as loud as they were balanced, none over full velocity).
 - **One note at a time**: each engine keeps the note sounding; a new one cuts it (`cut()`: its
   own gain down in 5 ms, the oscillators stopped), as a single-voice synth retriggers. MIDI
   notes play Bass while Bass is chosen (unless it's muted), cutting the same way.

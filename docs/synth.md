@@ -157,12 +157,13 @@ the same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   the pads that item 38 left, so the Step Sequencer card is still 321 px; under 640 px (pads in two
   rows of 8) each strip was two lines of 8 until item 71.
 - **On a narrow Full view** (under 640 px, pads in two rows of 8; item 71, the maintainer's note
-  24, way B of three mockups): **pads 1–8 with their rows under them, then 9–16 with theirs**, the
-  rows named over the first eight only (StepStrips' `from`, `to` and `unnamed`), so a row's key
-  sits under its pad. One pad grid still (SynthStepGrid's `split` and its `split` slot between
+  24, way B of three mockups): **pads 1–8 with their rows under them, then 9–16 with theirs**
+  (StepStrips' `from` and `to`), so a row's key sits under its pad. **Both are named** since item 109 (the maintainer's
+  note 7 after PR 229: named over the first eight alone, "it looks like a mistake"), and the rows are as wide as the
+  pads: they ended 12 px short, which is right beside the wide view's sixteen, so here step 8's mark was 11 px left of its pad. One pad grid still (SynthStepGrid's `split` and its `split` slot between
   pad 8 and pad 9), so Tab, the arrow keys and a drag still cross from 8 to 9; Bass's pads the
   same (BassPads.vue). A was two lines of 8 per strip, as before, under all 16; C named the rows
-  on both halves.
+  on both halves, as now.
 - **Accent** (`src/audio/accent.ts`, both engines; `note.ts`'s `accent`): a harder hit, one fixed
   amount (as the VEL switch: no knob): **3 dB louder** (`ACCENT_GAIN`, √2), its **filter envelope an
   octave further** the way it goes (`accentFilterOctaves()`; with Env Amt at 0, an octave above the

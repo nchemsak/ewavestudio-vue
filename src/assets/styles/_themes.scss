@@ -299,6 +299,9 @@ $machines: (
     --back-metal: #2a2c36;
     /* The LFO's cable there, in rubber: its amber, deeper (Analog's is blue, as its card) */
     --cord-lfo: #d08a17;
+    /* The front's one cable, from the pads to the open part, in the theme's own colour (item 109, the
+       maintainer's picks; it was the LEDs' green in them all) */
+    --cord-front: #7d5cf0;
     /* The pedals' colours where they're small: the Pedals box's picture, a pedal's name on its back */
     --pedal-drive: #ecc561;
     --pedal-delay: #f2857c;
@@ -344,11 +347,13 @@ $machines: (
     --piece-from: #262933;
     --piece-to: #1a1c23;
     --back-metal: #2b2d34;
+    --cord-front: #4b86c9;
 }
 
 .theme-analog {
     --back-metal: #322e29;
     --cord-lfo: #2f7fc4;
+    --cord-front: #d9832b;
     --pedal-drive: #e0bb5e;
     --pedal-delay: #d6894f;
     --pedal-reverb: #e8dec7;
@@ -361,6 +366,7 @@ $machines: (
     --piece-hi: transparent;
     --back-metal: #24292e;
     --cord-lfo: #e0a81e;
+    --cord-front: #ff6a2b;
     --pedal-drive: #f0c23b;
     --pedal-delay: #f2734f;
     --pedal-reverb: #a99bf0;

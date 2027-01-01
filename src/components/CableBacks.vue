@@ -7,8 +7,8 @@
      while a plug is in hand the sockets it fits light up, and a label says what they are. Put in one of
      them it goes there; dropped on a socket it doesn't fit, or off the board, it swings back; dropped on
      bare metal it hangs loose, and a label says what that means. A click on a socket does the same. The
-     black cables stay. The pads and Play stay at the front, so what's patched is heard at once, and the
-     sand in a cable is pushed on at each note.
+     black cables stay. The pads and Play stay at the front, so what's patched is heard at once, and a
+     cable gets slightly lighter as a note goes through it.
      A chunk of its own, fetched as the Full view shows. -->
 <template>
     <div ref="box" class="cb" :class="{ holding: held }" :inert="!open" @click.capture="swallow">
@@ -43,8 +43,8 @@
             <CordShape v-for="(c, i) in cords" :key="`s-${c.id}`" shadow :d="shades[i] ?? ''" :width="c.width" :plugs="plugs[i]" />
             <CordShape v-for="(c, i) in cords" :key="c.id" :data-cord="c.id" :d="paths[i] ?? ''" :colour="c.colour" :width="c.width" :plugs="plugs[i]" />
         </svg>
-        <!-- (the sand in them, on a layer of its own) -->
-        <canvas ref="canvas" class="cb-cords cb-sand" :class="{ up: corded }" aria-hidden="true"></canvas>
+        <!-- (their light as notes pass, on a layer of its own) -->
+        <canvas ref="canvas" class="cb-cords cb-light" :class="{ up: corded }" aria-hidden="true"></canvas>
         <!-- A plug that hangs loose: take it where it hangs, or click it to put it back -->
         <button v-for="l in loose" :key="l.id" type="button" class="cb-loose" :style="{ left: `${l.x}px`, top: `${l.y}px`, rotate: `${l.turn}deg` }" aria-hidden="true" tabindex="-1"
             @pointerdown="take($event, l.id, l.end)" @click="plugIn(l.id)"></button>
@@ -58,7 +58,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch,
 import AppLogo from './AppLogo.vue';
 import CordShape, { type CordPlug } from './CordShape.vue';
 import { useCords, type CordSpec } from '../composables/useCords';
-import { allBacks, sandIn, type Act, type Back, type Cable, type Jack, type PatchState } from '../lib/cables';
+import { allBacks, lightIn, type Act, type Back, type Cable, type Jack, type PatchState } from '../lib/cables';
 import type { MachineId } from '../lib/machines/mix';
 
 const props = defineProps<{
@@ -121,7 +121,7 @@ function lay(move = false) {
         // (the speakers' leaves by the page's side)
         const b = c.to !== 'page' ? at.get(c.to) : a && { x: innerWidth - o.left + 40, y: a.y + 70, w: 0, s: 0 };
         if (!a || !b) continue;
-        const spec = { id: c.id, colour: c.colour, sand: sandIn(c), width: c.width ?? 8.6 };
+        const spec = { id: c.id, colour: c.colour, light: lightIn(c), width: c.width ?? 8.6 };
         const add = (from: Point, to: Point, hang: CordSpec['hang'], its: CordPlug[], off?: number) => list.push({ ...spec, a: flat(from), b: flat(to), hang, plugs: its, off });
         if (hand?.id === c.id) {
             // In hand: its tip away from the cord; over a socket it fits it's in that already
@@ -620,7 +620,7 @@ button.cb-jack:hover .cb-key { filter: brightness(1.12); }
     z-index: 5;
 }
 
-.cb-sand { will-change: transform; } /* (a layer of its own) */
+.cb-light { will-change: transform; } /* (a layer of its own) */
 
 .cb-cords.up {
     opacity: 1;

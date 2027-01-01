@@ -11,7 +11,7 @@
 import { BASS_TILES, type BassTile } from './bassTiles';
 import { PULSE_MODES, PULSE_NAMES, type PulseMode } from '../audio/driftPulse';
 import type { LfoTarget } from '../audio/lfo';
-import { SAND, type Hang } from './cord';
+import { LIGHT, LIGHT_ON_BLACK, type Hang } from './cord';
 import type { MachineId } from './machines/mix';
 
 export type PartId = 'song' | 'compose' | 'sound' | 'fx';
@@ -41,8 +41,7 @@ export type Grip = { fits: string[]; says: string; pull?: Act };
 /** Pulled out: where its plug hangs from the socket it's still in, and how it's turned (0: straight down) */
 export type Dangle = { x: number; y: number; turn: number };
 /** `to` may be 'page': out at the page's side. `link`: a short one between two keys' sides. `out`: pulled
-    out, so it hangs from one end. `by`: the instruments whose notes push on the sand in it, `after` ms from
-    the note */
+    out, so it hangs from one end. `by`: the instruments whose notes make it lighter, `after` ms from the note */
 export type Cable = {
     id: string; colour: string; from: string; to: string; hang: Hang; width?: number; link?: boolean;
     out?: boolean; dangle?: Dangle; a?: Grip; b?: Grip; by?: MachineId[]; after?: number;
@@ -77,9 +76,9 @@ const PEDAL_COLOURS: Record<PedalId, string> = { drive: 'var(--pedal-drive)', de
 const LFO = 'var(--lfo-mod, #ffc53d)', LFO_CORD = 'var(--cord-lfo)', TUNE = 'hsl(var(--pt-accent) 82% 62%)', TUNE_CORD = 'hsl(var(--pt-accent) 70% 51%)';
 /** A cable that stays, and the name of a socket it's in */
 const BLACK = '#34313c', PLAIN = '#e4dfd6';
-/** The sand in a cable that carries something (item 100), pale in a black one; none in one that's pulled out,
-    or that no note goes through */
-export const sandIn = (c: Cable) => (c.out || !c.by?.length ? undefined : c.colour === BLACK ? 'rgba(233, 220, 192, .7)' : SAND);
+/** The light in a cable as a note passes (item 109; sand until then); none in one that's pulled out, or that no
+    note goes through */
+export const lightIn = (c: Cable) => (c.out || !c.by?.length ? undefined : c.colour === BLACK ? LIGHT_ON_BLACK : LIGHT);
 // THE COLOURS END
 
 /** The pedals in the sound's order (docs/engine.md) */

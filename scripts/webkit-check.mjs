@@ -164,15 +164,13 @@ async function backs(wrong) {
 	await click(reverb);
 	await sleep(500);
 	if (await js('return document.querySelector(arguments[0])?.getAttribute("aria-pressed")', [reverb]) === was) wrong.push('a click on a pedal\'s key did nothing');
-	// (the sand in the cables, a canvas: how many grains' worth of it is drawn, and whether it changes)
-	const sand = () => js(`const c = document.querySelector('.cb-sand'); if (!c?.width) return null;
-		const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, sum = 0;
-		for (let i = 3; i < d.length; i += 4) if (d[i] > 60) { n++; sum = (sum * 31 + i) % 1000003; } return { n, sum };`);
-	const grains = await sand();
-	let moved = false;
-	for (let t = 0; t < 20 && !moved; t++) { await sleep(80); moved = (await sand())?.sum !== grains?.sum; }
-	if (!(grains?.n > 1000)) wrong.push(`no sand in the cables: ${JSON.stringify(grains)}`);
-	if (!moved) wrong.push('the sand in the cables lay still');
+	// (the cables' light as notes pass, on a canvas: how much of it is lit now, in pixels; item 109)
+	const light = () => js(`const c = document.querySelector('.cb-light'); if (!c?.width) return -1;
+		const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
+		for (let i = 3; i < d.length; i += 4) if (d[i] > 4) n++; return n;`);
+	let lit = 0;
+	for (let t = 0; t < 25 && lit < 1000; t++) { lit = Math.max(lit, await light()); await sleep(80); }
+	if (lit < 1000) wrong.push(`no cable got lighter as the notes went through: ${lit}`);
 	await click(drift);
 	const out = await turned((s) => s.label === 'Drift is unplugged: silent');
 	if (out) wrong.push(`Drift unplugged: ${out}`);

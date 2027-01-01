@@ -25,7 +25,7 @@
                 <span class="tk-song-text" aria-hidden="true">Roll<br>a song<b v-if="styleShort" class="tk-song-style">{{ styleShort }}</b><b
                     class="tk-song-style tk-song-sizer">{{ LONGEST_SHORT }}</b></span>
             </button>
-            <StylePicker class="tk-style" :model-value="songStyle ?? 'any'" :rolled="rolled" @update:model-value="(id) => emit('style', id)"
+            <StylePicker class="tk-style" :model-value="songStyle ?? 'any'" @update:model-value="(id) => emit('style', id)"
                 @list="(on) => { listOpen = on; emit('list', on); }" />
         </div>
         <!-- What Play plays (item 92, LoopSong.vue), beside it: a pair that stays on one line where the
@@ -65,7 +65,6 @@ import { computed, ref } from 'vue';
 import DiceFace from './DiceFace.vue';
 import StylePicker from './StylePicker.vue';
 import { STYLES, styleById } from '../lib/styles/styles';
-import type { Rolled } from '../lib/styles/rolled';
 
 import type { TakeState } from '../composables/useTakeRecorder';
 
@@ -79,7 +78,6 @@ const props = defineProps<{
     playOnly?: boolean;     // just Play, a second one: a mouse's and a finger's, as the keyboard has the first
     song?: boolean;         // Roll a song between them
     songStyle?: string;     // its style (item 64): a style's id, or 'any'
-    rolled?: Rolled | null; // what it last rolled (item 92), marked in the style's list
 }>();
 const emit = defineEmits<{ play: []; rec: []; song: []; style: [id: string]; list: [open: boolean] }>();
 const listOpen = ref(false); // the style's list

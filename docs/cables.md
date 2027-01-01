@@ -4,7 +4,7 @@ The Full view from 1200 px (the plan's item 83): the pads' piece, four boxes wit
 under them, and the backs, where the cables are. Read it before changing what sits where in the Full
 view, the boxes (`PartBoxes.vue`), the instruments' keys (`InstrumentKeys.vue`), the backs
 (`CableBacks.vue`, `src/lib/cables.ts`) or the cords (`cord.ts`, `useCords.ts`, `CordShape.vue`,
-`sand.ts`), and update it in the same PR. The sizes, and the layout under 1200 px, are in
+`cordLight.ts`), and update it in the same PR. The sizes, and the layout under 1200 px, are in
 docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the other files.
 
 ## The Full view in pieces
@@ -29,7 +29,7 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   - The top bar.
   - **The pads' piece**: Volume, Tempo and Swing, the display, and REC, Roll a song and Play in one
     row; under it the four instruments' keys down the left, and the pads of the one picked.
-  - A gap of 92 px (56 in a low window: below), where a green cord hangs from the pads' piece to the open
+  - A gap of 92 px (56 in a low window: below), where a cord in the theme's own colour (`--cord-front`, below) hangs from the pads' piece to the open
     box, in the backs' rubber (item 89). The **All cables** key is at its right end, where the cord never comes.
   - **Four boxes** (`PartBoxes.vue`), 82 px tall: **Compose** (Pattern Tools, Melody Maker), **Sound**
     (the instrument's), **Pedals** and **Song** (the machine rail: mixer, scope and spectrogram, Chop,
@@ -142,22 +142,22 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   | Pedals | A key for each pedal, in the sound's order, joined by short black cables; Pump's key on its own, under "Kick", as it isn't a step on the sound's way (item 105); the four instruments in; their way out |
   | Song | Into the mix: the pedals, and each instrument that goes past them; the speakers |
 
-- **Sand in the cables** (item 100, the maintainer's note 10 after PR 220: "Try one that has like sand or tons of
-  tiny black dots moving representing electrons"; picked of sand, bigger electrons, dashes, a glow, nothing and
-  the ball of light that ran along them until then). Hundreds of fine grains lie still in every cable that
-  carries notes. As a note of an instrument it carries plays (`by`; `after` is how long the sound takes to get
-  there; `playsAt()` in `DrumSequencer.vue`, so a muted or soloed-out one moves nothing), they're pushed on,
-  about 60 px, and slow down within half a second, so the beat is seen; hits close together keep them running, up to
-  a limit (`createFlow()`). Dark in a coloured cable, pale in a black one, where dark ones wouldn't show
-  (`sandIn()` in `cables.ts`). A cable that's out has none, nor has one that only says where something goes (the
-  Generate's). On the front, every beat pushes the green cord's. With `prefers-reduced-motion` they lie still,
-  and then the backs change at once too.
-  - `src/lib/sand.ts` draws them (a chunk of its own, 3 kB): `cordLine()` is where points along a cord are, and
-    each grain a fixed place in it and across it, moved on together, a little slower at the sides. Where one cord
-    lies over another, the grains of the one below are hidden.
+- **A cable gets lighter as notes pass** (item 109, the maintainer's note 4 after PR 229: "get rid of sand animation (and
+  the sand itself) in the patch cables. If there is any animation, make it very subtle like a slight change in the
+  color or hue of the cable"). Nothing moves along a cable. When a note of an instrument it carries plays (`by`;
+  `after` is how long the sound takes to get there; `playsAt()` in `DrumSequencer.vue`, so a muted or soloed-out one
+  does nothing), the whole cable is slightly lighter for a moment (white at 20 %, 11 % on a black one: `LIGHT` in
+  `cord.ts`) and its own colour again within a second. Notes close together keep it light rather than flicker (`createGlow()`).
+  A cable that's out never does, nor one that only says where something goes (the Generate's: `lightIn()` in
+  `cables.ts`). On the front, the cord is lighter on every beat. Not in Flat, nor with `prefers-reduced-motion`,
+  with which the backs change at once too.
+  - `src/lib/cordLight.ts` draws it, a stroke along the cord between its plugs, on a canvas of its own (a chunk, 2 kB).
+    Where one cord lies over another, the light of the one below is hidden.
+  - **Before it**: a ball of light ran along each cable (item 83), then hundreds of fine dark grains lay in it and were pushed
+    on by each note (item 100: sand, the maintainer's note 10 after PR 220, picked of six); `src/lib/sand.ts` is in git history.
 - **The shaking screen** (item 102, the maintainer's note 1A after PR 224: "it sometimes makes the entire screen
   vibrate … a lot when clicking on All cables"). Two things, each only with scroll bars that take room (Windows):
-  - The sand's canvas ends at the page's side, where the speakers' cable goes, and its width was rounded up: a pixel
+  - The canvas over the cords (the sand's then, the light's since) ends at the page's side, where the speakers' cable goes, and its width was rounded up: a pixel
     past it. So a bar came along the foot, which made the window shorter, so one came down the side, so the page was
     narrower, the canvas made again and both bars gone: in a window about 1145 px tall, nearly every frame. `fit()`
     never goes past the side now, not by part of a pixel.
@@ -171,6 +171,9 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   `_themes.scss`'s `--mc`); the LFO's amber (blue in Analog, as its card: `--cord-lfo`), Compose's tunes the
   accent (what makes something); a pedal's name in its own (`--pedal-drive`...). The name is coloured only
   while the cable's in, so the colour isn't the only sign: the plug is.
+  - **The front's one cord** (`--cord-front` in `_themes.scss`; item 109, the maintainer's note 5 after PR 229: "Change each to
+    be a better color match to the theme"; each picked of three): amber in Analog, violet in Synthwave, blue in Dark;
+    Flat keeps its orange. It was the LEDs' green, as rubber, in the first three.
 - **The turn**: `cables` is what was asked for, which the key says at once; `turned` is what the pieces
   show, set two frames after the back is there, so front and back turn together (`data-cables="all"` on the
   grid; 460 ms, the four plates 65 ms apart). `turning` (`data-turning`) is on from just before a turn
@@ -184,16 +187,16 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   side when loose or in hand, deeper colours. `cordPath()` (`src/lib/cord.ts`) is a cubic that hangs, each end
   leaning its own way; `shadowPath()` is its shadow, close beside the plugs and further off where the cord
   stands off the metal; `useCords.ts` gives each a damped spring (moved, it sways, then rests) and moves
-  plugs and sand in its own frames, none at rest; `CordShape.vue` draws one, the shadows of all of them
+  plugs and light in its own frames, none at rest; `CordShape.vue` draws one, the shadows of all of them
   first, under every cord.
-- **No CSS filters in them, and the sand in a layer of its own**, a canvas as large as the cables that have some: a blur
+- **No CSS filters in them, and their light in a layer of its own**, a canvas as large as the cables that can be lit: a blur
   is drawn again at every frame of anything in its `<svg>`. Playing at 1600 × 1200 (measured with software
   drawing, the worst case; the page before item 83 took 65–72 % of a core), All cables took 220 % with
   blurred shadows and glowing lights; with a few strokes for the shadow and the lights apart, 76 % at 60
   frames a second. Rubber costs the same as the cords before it (126–129 % beside 122–130 %, every process,
-  a rolled song playing), and so does the sand beside the ball of light (79 % beside 82 % on the backs, 85 % beside
-  77 % on the front, every process, the same rolled song at 1600 × 1000): only the canvas is drawn again as the
-  grains move, not the cords. Safari has no filters inside an `<svg>` either.
+  a rolled song playing), and so did the sand beside the ball of light (79 % beside 82 % on the backs, 85 % beside
+  77 % on the front, every process, the same rolled song at 1600 × 1000): only the canvas is drawn again, not
+  the cords, and the light since item 109 is one stroke a cable where the sand was hundreds of grains. Safari has no filters inside an `<svg>` either.
 - **For a screen reader or a keyboard**: each socket that does something is a button, named by what's true
   when it's in ("The LFO moves Pitch"), pressed when it is, as is each key ("Reverb is on"); Tab goes in the
   order the sound travels. The loose plugs, the labels and the tape are for the eye and the mouse: the
@@ -202,8 +205,8 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   on or off is a key (`key: true`), something that goes somewhere is a cable, with a hang of its own. Then a
   `Jack` with an `Act` in `cables.ts`, its case in `patch()`, its state in `cableState` and `PatchState`.
   `cables.test.ts` then checks that it's down when a cable ends in it.
-- Tests: `src/lib/cables.test.ts`, `cord.test.ts` and `sand.test.ts`; the "item 83: …" and "item 89: …" tests in
+- Tests: `src/lib/cables.test.ts`, `cord.test.ts` and `cordLight.test.ts`; the "item 83: …" and "item 89: …" tests in
   `e2e/app.spec.ts` (All cables by click, by hand and by keyboard, heard, and against the saved project; a plug
-  dropped where it doesn't fit; no cable moving but the one switched; the sand, read off its canvas; a low window; reduced
+  dropped where it doesn't fit; no cable moving but the one switched; the light, read off its canvas; the front's colour in each theme ("item 109: the front's cable…"); a low window; reduced
   motion; no name over its key), and "item 85: a laptop's window…" (the boxes' names, their second click,
   ↑ Pads); `scripts/webkit-check.mjs` turns them round in Safari's engine.

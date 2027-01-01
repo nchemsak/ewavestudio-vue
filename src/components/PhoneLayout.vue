@@ -306,7 +306,7 @@
 				<button type="button" class="pv-song" aria-label="Roll a song" :title="songTitle" @click="ctx.rollSong(); songRolls++">
 					<DiceFace :size="34" :rolls="songRolls" /><span class="pv-sw" aria-hidden="true">Roll a song<b v-if="songUnder" class="pv-style">{{ songUnder }}</b></span>
 				</button>
-				<StylePicker class="pv-style-btn" big :rolled="ctx.songRolled" @list="(on) => styleList = on" :model-value="ctx.songStyle" @update:model-value="ctx.chooseStyle" />
+				<StylePicker class="pv-style-btn" big @list="(on) => styleList = on" :model-value="ctx.songStyle" @update:model-value="ctx.chooseStyle" />
 			</div>
 			<!-- Tempo and swing (item 72, note 17): − / + run while held, faster the longer; the
 				 number drags up or down, and tapped opens the dial of common tempos (TempoDial.vue);

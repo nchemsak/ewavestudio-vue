@@ -647,6 +647,46 @@ sounds come from?", then "Both, side by side"):
 - **Where**: the drummer as **Machine | Drummer** in Drums' Sound header, with a card of its own; the sweep as **a third mark on each
   cell** and a key beside the crash's.
 
+Decided in the review after PR 229 (the maintainer's nineteen notes, 1 January 2027: "push back on any updates you disagree
+with"; Claude's review page "Ephemeral Wave: your notes after PR 229", private to the maintainer, eleven choices; the answers in
+CLAUDE.md, "Planned work"). Each note was checked on the built app. **Items 109 to 114, before 107, 108 and 58.** Note by note (the
+mockups, drawn in the app itself: `scripts/mockups-229/`):
+- **Note 1, the guitar helper is too large, and Solo**: **along the bottom** (a strip, rather than a small window you drag). Solo
+  showed every note of the key on twelve frets, about 47 dots. It becomes **Play along**: one place for the hand and five notes
+  that always fit, the ones that fit best now in green, a little house on the one that sounds like home (item 111).
+- **Note 2, the spectrogram after New**: a fault (item 109: docs/rail.md).
+- **Note 3, pattern presets on a phone**: they had moved into Edit as A to F came. Sound and Pattern share a row, each half as
+  wide; a tap on the name opens the list, the little arrows go (item 112).
+- **Notes 4 and 5, the cables**: no sand, slightly lighter on a note; **Amber, Violet, Blue** (of three a theme), Flat's orange stays
+  (item 109: docs/cables.md).
+- **Note 6, the phone's LFO and Noise page**: **B**, the LFO over Noise, each across the page (item 112).
+- **Note 7, the labels under the pads**: under both rows, and the rows as wide as the pads (item 109: docs/synth.md).
+- **Note 8, help, and a game**: both. Help behind the ? key: about 50 short answers found by everyday words, each with a **Show me**
+  that lights the real control, as the tour does. **The Quest**: eight levels in the Simple view (Heartbeat, Backbeat, Low end, Your own
+  sound, A tune, A to B, Space, A whole song) that build one real song by hand, the player's to keep; each earns a dice or a
+  feature, Roll a song last. **Pushed back, and agreed**: nothing is locked outside the Quest, as Roll a song is a new visitor's best
+  first minute. **Both secret levels**: Underwater level (the song starts muffled, each right thing opens the filter) and Boss battle
+  (the boss plays a riff on the bass, the drums answer) (item 114, after the others, so it teaches the app as it will be).
+- **Note 9, Roll a song caught up**: of its 66 kinds the drummer is in 6, a moving bass in 6, sweeps in 4, Pump in 4. To try, each heard
+  before and after: the drummer in Noir, Gaze, Chase; Pump in Progressive, Night drive, Sunset, Synth-pop, Hyperpop, Afro house;
+  sweeps in Progressive, Outrun, Jersey, Final boss, Jungle; a moving bass in Boss, Final boss, Hyperpop (item 113).
+- **Note 10, what the phone lacks**: only a way to build a song by hand, so **a smaller version of the Simple view's Song sheet**: patterns
+  in order, how often each plays, copy, rain and waves. Chop, the crash and the sweeps are left out there; they still play (item 112).
+- **Note 11, the kind in the style's list**: out of it, but on a phone, the only place that says it there (item 109: docs/patterns.md,
+  "What was rolled").
+- **Note 12, SONG'S and MASTER**: SONG, and one size (item 109: docs/effects.md).
+- **Notes 13, 14, 15 and 17, the song's name, Save and the File menu**: **menu A**, as Roll a song's list but larger, over a page gone
+  dark; fewer rows, the rarer ones in a second list ("Save to a file" becomes "Download this song"). The name is plain text with
+  room for about 50 letters, a click renames it, and a new song says "Unnamed song" in italics (its box was empty after New, a
+  fault Claude found). Save goes into the menu with its Ctrl S. **Pushed back, and agreed**: the dot gets a word, Saved or Not
+  saved, as green and yellow look alike to some, and a click on it saves (item 110).
+- **Note 16, Pattern Tools**: **A**, of two: the five rare keys small, Octave large; the keys that turn pads on show little pads, the ones
+  for loudness bars (item 111).
+- **Note 18, Tie**: a fault (item 109: docs/bass.md, "How loud a tied note is").
+- **Note 19, Drift's picture**: **A**, of two: in, held, out, from edge to edge whatever they are, its two rings still dragged (item 111).
+- **The order**: patterns two bars long last but one, and the one to leave for v3 if January gets short: help and the Quest matter more to
+  a first visitor.
+
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
 the Simple view; no words too small or too faint to read; the tour runs in all three views and can be

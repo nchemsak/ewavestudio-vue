@@ -205,7 +205,7 @@ src/components/
   PartBoxes.vue, InstrumentKeys.vue, CableBacks.vue, CordShape.vue  The Full view
                          from 1200 px: its four boxes and their cord, the instruments' keys beside the
                          pads, the backs of all four and their cables (docs/cables.md)
-  PedalPatterns.vue      The Pedals part's header: the patterns A–F, SONG'S | JUST B (docs/effects.md)
+  PedalPatterns.vue      The Pedals part's header: the patterns A–F, SONG | JUST B (docs/effects.md)
   modules/*.vue          The cards and pedals: Envelope, Filter, PitchEnv, Noise, FM, Unison,
                          LFOGroup, Delay, Drive, Reverb, Tape, Pump (the pedals a chunk, pedals.ts); PedalSwitch.vue (docs/synth.md,
                          docs/effects.md, docs/engine.md)
@@ -316,8 +316,8 @@ src/lib/                 Pure logic, unit-tested
                          (the Open lists' stars and search, which records are saves), albums.ts,
                          draft.ts (the safety copy of what isn't saved), inflate.ts: docs/projects.md
   schema/projectSchema.ts  The project file's check and the v1 → v2 migration
-  cables.ts, cord.ts, sand.ts  The backs' sockets, keys and cables, worked out from the front's switches; a
-                         cord's curve and spring; the sand that runs in it (docs/cables.md)
+  cables.ts, cord.ts, cordLight.ts  The backs' sockets, keys and cables, worked out from the front's switches; a
+                         cord's curve and spring; its light as a note passes (docs/cables.md)
   noise/, lfoVisual.ts, lfoPlot.ts, shapeViews.ts, drumPicture.ts, padColour.ts, bassView.ts, bassTiles.ts, driftView.ts,
   guitar.ts, guitarSong.ts  The guitar helper's shapes, capo and solo notes; each bar's chord (docs/guitar.md)
   tapTempo.ts, tempoKeys.ts, lfoMoves.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts,
@@ -507,61 +507,37 @@ pushback and what was picked are in docs/history.md, "How the plan came about".
 docs/plan.md ("Decided in the review after PR …"), which also has **what "done" means for v2**: until it's met only faults
 get in, and new ideas go to v3. The ten lessons come in v3 (a kids edition would rewrite them).
 
-**After PR 217, the maintainer's seven notes** (Claude's review page "Ephemeral Wave: your notes after PR 217",
-private to the maintainer, 27 December 2026; the maintainer: "Guitars: Guitar 1 and Guitar 2 and Guitar 3. Drums picture:
-Keep today's. Bass picture: Lowrider. Order: Song last. Pattern Tools: B. Drums on Pads: A. Mod page: A. Keep the name for
-now. Build item 95", "It's ok to add more before launch" and "Do the guitar helper. Make it as a "secret" option that has to
-be turned on in settings"; note by note: docs/plan.md, "Decided in the review after PR 217"; the mockups:
-`scripts/mockups-217/`). Item 95 was PR 218 (the shoegaze guitar, three of them, all kept by ear: Strum, Reverse and
-Shimmer in Drift, Sing, Howl and Clear in the Synth, Fuzz in Daydream: docs/guitar.md). Item 96 was PR 219 (the Full view, tidied: one order for the four parts, Compose,
-Sound, Pedals, Song, front and back, and one top line; room in the Song part; the words under KEY stay put; Pattern Tools'
-live screen shows what a key will do before it's pressed: docs/cables.md, docs/conventions.md, "Layout", docs/rail.md,
-docs/patterns.md, "Tap tempo and Move"). Item 97 was PR 220 (the Simple view, tidied: the Pads page's knobs one size in one
-place, a name on every wave, a key for each drum; loudness always the little stairs beside a name; how much goes into the
-pedals on the FX page; the Mod page in five tiles; Bass's picture a lowrider, the drummer in a T-shirt: docs/play-view.md,
-"The Play view", "The Simple view, tidied").
+**The rounds after PRs 217, 220 and 224** (the maintainer's notes, 27, 28 and 31 December 2026, each answered on a review page of
+Claude's) became items 95 to 106 (PRs 218 to 229), all done, and items 107 and 108 below; **the new stop date is the end of
+January 2027**, so the break starts in February. Each account, with the maintainer's picks in their own words, is in
+docs/history.md, "How the plan came about"; each note's answer in docs/plan.md.
 
-**After PR 220, the maintainer's twelve notes** (Claude's review page "Ephemeral Wave: your notes after PR 220",
-private to the maintainer, 28 December 2026; the maintainer: "Pad settings: C. Melody Maker: B. Play key: B. Album
-pictures: Swirl, Night drive, City by day, Beach, Fire, Planet, Cassette, Jellyfish, Moon, City at night, Blossom. Cables:
-Sand. Choose a kind: No. Start item 99", and "can we add a switch or option to change the view to Falling notes so we can
-see both?"; note by note: docs/plan.md, "Decided in the review after PR 220"; the mockups: `scripts/mockups-220/`). Item
-99 was PR 221 (the views: the Melody Maker's melody over a two-octave piano that lights, across or as falling notes; a
-pad's settings stand out, the rest dark; the app in the middle of a tall window; Play the Simple view's largest key; Build
-the song without its ▶; a new project at 90 BPM: docs/melody-maker.md, docs/synth.md, "Pad settings", docs/play-view.md).
-Item 100 was PR 222 (any album's picture can be changed, to one of fourteen; sand in the cables, pushed on by each hit:
-docs/projects.md, "Albums", docs/cables.md). Item 101 was PR 223 (songs by ear, from a listening page: Cinematic, Dubstep,
-UK garage, Kitchen, Machine room and Chase, four of them in two versions; Bells, Phase, Marbles, Wonky and Dungeon out of
-the list, their songs still opening; Uplifting named Trance; newer Drift sounds, a guitar in two kinds, weather far away or in
-and out; Echo out and Half speed, two more Chop fills: docs/patterns.md, "Styles", docs/effects.md, "Chop").
-
-Item 98, put after those, was PR 224 (the guitar helper, note 7 after PR 217: the chord now and the next in big letters over
-a guitar's neck, a dot for each finger, Solo's notes, a capo where it helps, Lefty; off until it's turned on in the settings,
-the maintainer's "secret option"; look B of three mockups, `scripts/mockups-guitar-98/`: docs/guitar.md, "The guitar helper").
-
-**After PR 224, the maintainer's fifteen notes** (Claude's review page "Ephemeral Wave: your notes after PR 224", private to the
-maintainer, 31 December 2026; **the new stop date is the end of January 2027**, so the break starts in February; the maintainer:
-"Fish: Boom. Mod page: A. Drum pads: A. Pedals: B. Flat theme: Ink. Album mode: Version 3. Guitars: None, only Sing. Cymbals:
-Backwards. Downtempo: Dusty break, Desk lamp. Drum circle: Dance floor, Slow ritual. Features: Moving bass, Pump, Sweeps, Real
-drummer, Two-bar patterns, Voices. Start item 102."; note by note: docs/plan.md, "Decided in the review after PR 224"; the
-mockups: `scripts/mockups-224/`). Item 102 was PR 225 (faults and pedals: the screen no longer shakes with All cables on; each key of
-the piano's two octaves is a place, so F4 is an octave over F3; both names under KEY for every kind; the patterns A to F in the
-Pedals part, and SONG'S | JUST B, which keeps B's own: docs/cables.md, "The Full view in pieces", docs/melody-maker.md,
-docs/patterns.md, docs/effects.md, "A pattern's own pedals and mix"). Item 103 was PR 226 (the look: Bass's picture a fish; the
-Simple view's Mod page without false knobs, and a screen for Noise; its four drums told apart while they're off; the Flat theme,
-beside Dark in the gear: docs/play-view.md, "The Play view", "The look of item 103", docs/conventions.md, "Themes and colours"). Item 104
-was PR 227 (new sounds: Sing the Synth's one guitar; the song's crash, Sizzle or Backwards, with Level and Tune; Downtempo, Afro house
-and Ritual in Roll a song: docs/guitar.md, docs/patterns.md, "Patterns A–F", "Styles"). Item 105 was PR 228 (a bass that moves: Churn, Growl, Wobble;
-Pump, the fifth pedal; the songs that use them; Chop without Skip, Spread and Scatter: docs/bass.md, docs/effects.md, "Pump"). Item 106
-was PR 229 (a real drummer, on recorded or made drums, who plays the song's beat and adds to it; a sweep into a marked part, Boom, Wind
-or both; the songs that use them: docs/drums.md, "The drummer", docs/patterns.md, "Patterns A–F").
+**After PR 229, the maintainer's nineteen notes** (Claude's review page "Ephemeral Wave: your notes after PR 229", private to the
+maintainer, 1 January 2027; the maintainer: "Quest: Quest. Secret levels: Both. File menu: A. Analog cable: Amber. Synthwave
+cable: Violet. Dark cable: Blue. Guitar helper: Along the bottom. Pattern Tools: A. Drift: A. Phone Mod page: B. Phone song
+sheet: Yes. Start item 109."; note by note, with what each pick means: docs/plan.md, "Decided in the review after PR 229"; the
+mockups, drawn in the app itself: `scripts/mockups-229/`). Item 109 was PR 230 (faults and cables: a tied bass note no louder than
+the pads played; New empties the spectrogram; no sand in the cables, slightly lighter on a note instead, and the front's in each
+theme's colour; the kind out of the style's list but on a phone; SONG | JUST B, and MASTER their size; both rows of pads named on
+a narrow screen: docs/bass.md, docs/rail.md, docs/cables.md, docs/patterns.md, docs/effects.md, docs/synth.md).
 
 Next, in this order (the last week of January is for faults only: what isn't in by then goes to v3):
 
-107. **Chopped voices** (note 14, as is the next): a listening page first, made in the app itself; there's nothing to hear yet, and it's
-     the hardest to make sound good.
-108. **Patterns two bars long**: the largest, as it touches the pads, the saves, the export and every view. Mockups first, and the
-     maintainer decides then whether it fits before the end of January or opens v3.
+110. **File menu and top bar** (notes 13, 14, 15, 17): menu A, as Roll a song's list but larger, the page dark behind it; the song's
+     name as plain text (about 50 letters, a click renames it, "Unnamed song" in italics); Save in the File menu, and a dot
+     with the word Saved or Not saved, which saves when clicked; "Download this song" and the rarer ones in a second list.
+111. **Pattern Tools, Drift's picture and the guitar helper** (notes 16, 19, 1): A (the rare keys small, Octave large, pictures on
+     the two kinds of key); A (in, held, out, always edge to edge); a strip along the bottom, and Play along for Solo.
+112. **The phone** (notes 3, 6, 10): Sound and Pattern sharing a row, no arrows; the LFO over Noise (B); a small Song sheet.
+113. **Roll a song, caught up** (note 9): the drummer, Pump, sweeps and moving basses in more kinds. A before-and-after
+     listening page first (the candidates are in docs/plan.md).
+114. **Help and the Quest** (note 8): help you can search, each answer with a Show me; eight levels in the Simple view that build a
+     real song by hand, earning each dice; the two secret levels, Underwater level and Boss battle, last. Nothing locked
+     outside the Quest.
+107. **Chopped voices** (note 14 after PR 224, as is the next): a listening page first, made in the app itself; there's nothing to
+     hear yet, and it's the hardest to make sound good.
+108. **Patterns two bars long**: the largest, as it touches the pads, the saves, the export and every view. Mockups first. The
+     one to leave for v3 if January gets short.
 58. **Notes for coming back**: how to run, deploy and check the FTP certificate, tried once from the
     beginning; Node 24 in the Checks and the deploy (Node 22's support ends in April 2027; the app's
     dependencies stay as they are, so it isn't item 26); security alerts on; a list in the page of what

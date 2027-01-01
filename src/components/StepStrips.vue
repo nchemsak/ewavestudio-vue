@@ -9,12 +9,13 @@
      still be set; Bass's steps a held note carries into aren't dimmed, `carried`).
      The phone (PhoneLayout, option P1) shows one row at a time (`only`), `compact`, a strip of 8
      under each row of pads (`from`, `to`). A narrow Full view (item 71) has a strip of 8 under
-     each row of pads too, the rows named over the first eight only (`unnamed` on the second). -->
+     each row of pads too, named under both (item 109, the maintainer's note 7 after PR 229: named under the
+     first alone, it looked like a mistake). -->
 <template>
-    <div class="rs" :class="{ compact, unnamed }">
+    <div class="rs" :class="{ compact }">
         <div v-for="row in shown" :key="row.id" class="rs-row" role="group" :aria-label="row.label"
             :title="row.hint && !compact ? `${row.label}: ${row.hint}${waits(row) ? '. The Noise card is off: a click here turns it on' : ''}` : undefined">
-            <span v-if="!compact && !unnamed" class="rs-cap">{{ row.label }}<em v-if="waits(row)" class="rs-off">· off</em></span>
+            <span v-if="!compact" class="rs-cap">{{ row.label }}<em v-if="waits(row)" class="rs-off">· off</em></span>
             <div class="rs-strip" :data-row="row.id" :style="{ '--cols': cols }"
                 @pointerdown="down($event, row)" @pointermove="move($event, row)" @pointerup="up" @pointercancel="up">
                 <button v-for="i in indices" :key="i" type="button" class="rs-key"
@@ -61,8 +62,6 @@ const props = defineProps<{
     // Only these steps (the phone: a strip of 8 under each row of pads)
     from?: number;
     to?: number;
-    // Without the rows' names (the second half of a narrow Full view: named over the first)
-    unnamed?: boolean;
 }>();
 const emit = defineEmits<{ (e: 'set', id: string, i: number, on: boolean): void }>();
 
@@ -154,9 +153,12 @@ function up() { paint = null; }
     padding-right: 0;
 }
 
-/* The second eight's rows, named over the first: closer together, as one block */
-.unnamed .rs-row + .rs-row {
-    margin-top: -1px;
+/* In two lines of 8 the pads have nothing at their right, so the rows haven't either, and each key is under
+   its pad (item 109: they ran 12 px short, step 8's half a key out) */
+@media (max-width: 639.98px) {
+    .rs-row {
+        padding-right: 0;
+    }
 }
 
 .rs-cap {

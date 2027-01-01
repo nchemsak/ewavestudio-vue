@@ -73,7 +73,7 @@ src/components/
                          a picture, a name, a LED and a meter each (item 83)
   CableBacks.vue         The four parts' backs and the cables between them, all at once (a
                          chunk of its own; docs/cables.md); CordShape.vue draws a cord in rubber
-                         (src/lib/sand.ts the sand in them, on a canvas of its own)
+                         (src/lib/cordLight.ts their light as notes pass, on a canvas of its own)
   modules/*.vue          Synth and effect panels: Envelope, Filter, PitchEnv, Noise, FM,
                          Unison, LFOGroup, Delay, Drive, Reverb, Tape, Pump (UI only; mostly v-model);
                          the five pedals a chunk of their own through pedals.ts (item 105);
@@ -120,7 +120,7 @@ src/components/
                          "Your song is as you left it, not saved yet" (item 84, "The safety copy"); and
                          Play with nothing to play: "Tap a pad, or roll a song" (item 85, docs/rail.md)
   ExportDialog.vue       The Export audio dialog (see "Export audio")
-  PedalPatterns.vue      The Pedals part's header (item 102): the patterns A–F, and SONG'S | JUST B; a chunk of its own
+  PedalPatterns.vue      The Pedals part's header (item 102): the patterns A–F, and SONG | JUST B; a chunk of its own
   PresetStepper.vue      A machine's presets as a stepper (◂ name ▸, the name opening the list)
                          and its dice, in the Sound section's and the Step Sequencer's headers
                          (item 50; PresetButtons.vue's boxes in the transport card until then;

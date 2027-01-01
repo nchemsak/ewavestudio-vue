@@ -136,7 +136,7 @@ export type BassNote = {
 	amp: number;        // the step's velocity × the machine's level
 	accent?: boolean;
 	time: number;       // when it starts
-	holdUntil?: number; // a tied or slid note holds until then before it decays (missing: time)
+	holdUntil?: number; // a tied or slid note holds until then, settled to HELD, before it dies away (missing: time)
 	glides?: { time: number; freq: number }[];
 	tone?: number;      // the filter's cutoff, times (Feel's, feel.ts; missing: 1)
 	grid?: MoveGrid;    // where it is in the song, for Move (missing: played by hand)
@@ -157,32 +157,43 @@ const BASS_LEVEL = 0.5;
 const SQUARE_BALANCE = 0.6;
 const ATTACK_S = 0.003;
 const CUT_S = 0.005;
+// What a held note settles to, of its peak (item 109, the maintainer's note 18 after PR 229: "when using the
+// TIE in bass, it makes the bass volume much louder"). It stayed at its peak until its last step while every
+// other note dies away: 5.5 to 11.5 dB louder than the same notes untied. At half it's as loud as every pad played
+const HELD = 0.5;
 
-/** Pure: the note's numbers (unit-tested) */
-export function bassNoteShape(v: BassVoice, note: Pick<BassNote, 'time' | 'holdUntil' | 'accent'>) {
+/** Pure: the note's numbers (unit-tested). `settles`: what a held note dies away to, of its peak */
+export function bassNoteShape(v: BassVoice, note: Pick<BassNote, 'time' | 'holdUntil' | 'accent'>, settles = HELD) {
 	const decay = Math.max(0.03, (Number.isFinite(v.decayMs) ? v.decayMs : 260) / 1000);
 	const acc = note.accent ? Math.max(0, Math.min(1, v.accent)) : 0;
-	const hold = Math.max(note.time + ATTACK_S, note.holdUntil ?? note.time);
+	const from = note.time + ATTACK_S, hold = Math.max(from, note.holdUntil ?? note.time);
+	const ampTc = decay / 3;
 	return {
 		peak: BASS_LEVEL * (1 + acc),                 // up to +6 dB
 		envOct: Math.max(0, v.envAmount) + 2 * acc,   // the filter opens further...
 		envTc: (decay * (1 - 0.5 * acc)) / 4,         // ...and closes sooner
-		ampTc: decay / 3,
+		ampTc,
+		from,                                         // its peak is then
 		hold,
+		held: settles + (1 - settles) * Math.exp(-(hold - from) / ampTc), // its level as the hold ends, of its peak (1: not held)
 		end: hold + decay * 1.6,
 	};
 }
 
-/** How loud a bar of a pattern is: the mean square of its notes' levels, each held, dying away and cut by
+/** How loud a bar of a pattern is: the mean square of its notes' levels, each settling while it's held, dying away and cut by
  * the next one (item 88: a drop's long note, as loud as the short ones around it; song.ts). Its filter isn't
- * counted: measured on 23 songs' exports, it's within about 3 dB of the ear's measure (LUFS), half of them within 1½ */
-export function bassBarPower(v: BassVoice, p: BassPattern, n: number, stepS: number): number {
+ * counted: measured on 23 songs' exports, it's within about 3 dB of the ear's measure (LUFS), half of them within 1½.
+ * `settles` 1: as if a held note stayed at its peak (Roll a song's, evenHeld()) */
+export function bassBarPower(v: BassVoice, p: BassPattern, n: number, stepS: number, settles = HELD): number {
 	const hits = bassPlan(p, n).filter((h) => !!h);
 	return hits.reduce((sum, h, k) => {
 		const lasts = ((hits[k + 1]?.step ?? hits[0].step + n) - h.step) * stepS;
-		const s = bassNoteShape(v, { time: 0, holdUntil: (h.steps - 1) * stepS, accent: h.accent });
+		const s = bassNoteShape(v, { time: 0, holdUntil: (h.steps - 1) * stepS, accent: h.accent }, settles);
+		// (the square of a level that falls from 1 to `settles`, summed over the hold)
+		const holds = Math.min(s.hold, lasts) - s.from, fell = (k: number) => (s.ampTc / k) * (1 - Math.exp((-k * holds) / s.ampTc));
+		const held = s.from + settles ** 2 * holds + 2 * settles * (1 - settles) * fell(1) + (1 - settles) ** 2 * fell(2);
 		const fades = Math.max(0, Math.min(s.end, lasts) - s.hold);
-		return sum + (h.vel * s.peak) ** 2 * (Math.min(s.hold, lasts) + (s.ampTc / 2) * (1 - Math.exp((-2 * fades) / s.ampTc)));
+		return sum + (h.vel * s.peak) ** 2 * (held + s.held ** 2 * (s.ampTc / 2) * (1 - Math.exp((-2 * fades) / s.ampTc)));
 	}, 0) / (n * stepS);
 }
 
@@ -236,10 +247,12 @@ export function playBassNote(v: BassVoice, note: BassNote, w: BassWiring): BassS
 	const peak = Math.max(0.0001, note.amp * shape.peak);
 	env.gain.value = 0; // (Move's saws start a little before the note)
 	env.gain.setValueAtTime(0, t);
-	env.gain.linearRampToValueAtTime(peak, t + ATTACK_S);
-	env.gain.setValueAtTime(peak, shape.hold);
+	env.gain.linearRampToValueAtTime(peak, shape.from);
+	if (shape.hold > shape.from) env.gain.setTargetAtTime(peak * HELD, shape.from, shape.ampTc);
+	const held = peak * shape.held;
+	env.gain.setValueAtTime(held, shape.hold);
 	env.gain.setTargetAtTime(0, shape.hold, shape.ampTc);
-	env.gain.setValueAtTime(peak * Math.exp(-(shape.end - 0.01 - shape.hold) / shape.ampTc), shape.end - 0.01);
+	env.gain.setValueAtTime(held * Math.exp(-(shape.end - 0.01 - shape.hold) / shape.ampTc), shape.end - 0.01);
 	env.gain.linearRampToValueAtTime(0, shape.end);
 
 	// The cut: a gain of its own, so cutting needs no knowledge of where the envelope is

@@ -2,7 +2,8 @@
 // A patch cord that hangs (the plan's item 83): two ends, each leaving its own way (out of a
 // plug's side, or straight out of a panel), gravity on what's between them, a shadow that falls further
 // off where the cord stands off the metal, and a spring, so a cord sways when it's moved and comes to
-// rest. useCords.ts draws them, CordShape.vue is their look, and sand.ts what runs in them.
+// rest. useCords.ts draws them, CordShape.vue is their look, and cordLight.ts the light
+// in them as notes pass.
 
 /** An end: where the cord starts, and the way it leaves (a unit step; 0, 0 out of a socket seen from the front) */
 export type End = { x: number; y: number; dx: number; dy: number };
@@ -58,5 +59,5 @@ export function createSway(stiffness = 95, damping = 5.2) {
     };
 }
 
-/** The colour of the sand in a coloured cord (sand.ts) */
-export const SAND = 'rgba(26, 15, 10, .8)';
+/** A cord's light as something passes (cordLight.ts): slightly lighter, no more; less on a black one, where it shows more */
+export const LIGHT = 'rgb(255 255 255 / .2)', LIGHT_ON_BLACK = 'rgb(255 255 255 / .11)';

@@ -3,8 +3,8 @@
      matte rubber one with moulded plugs (A of item 89's three looks; the shiny ones before it looked made
      by a machine, the maintainer's note). Drawn in two goes, as every shadow lies under every cord: once
      with `shadow`, once without. A `side` plug is one in a socket on a piece's edge, seen from the side; a
-     `front` one is in a socket on a panel; a `loose` one has its tip out. The sand in it is
-     on a layer of its own (sand.ts). No CSS filters: a blur here is drawn again at every frame a cord moves, and
+     `front` one is in a socket on a panel; a `loose` one has its tip out. Its light as
+     notes pass is on a layer of its own (cordLight.ts). No CSS filters: a blur here is drawn again at every frame a cord moves, and
      Safari has none inside an <svg>, so a shadow's soft edge is a few strokes, each wider. -->
 <template>
     <g v-if="shadow" class="cast" :style="{ '--w': width }">
