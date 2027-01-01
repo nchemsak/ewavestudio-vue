@@ -34,7 +34,7 @@ import { barChordKey, createDriftFilter, createParticleGate, driftNoteRuns, GRAI
 import { createWall, driftFades, isWall, RING_ALONE_S } from "../guitar";
 import { spinBarEnvelopes, spinRun, spinStarts } from "../driftSpin";
 import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo, type DriftMotion } from "../driftMotion";
-import { createPump, layPump, pumpEvents, pumpHits, type Pump } from "../pump";
+import { createPump, layPump, pumpEvents, pumpHits, pumps, type Pump } from "../pump";
 import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse, type PulseMode } from "../driftPulse";
 import { seededRandom } from "../../lib/random";
 import { AMBIENCE_FADE_S, ambienceGain, ambientSpans, breatheStep, createAmbientBus, startAmbient, stopAmbient, type BreathState } from "../ambience";
@@ -116,9 +116,9 @@ export type StepSequencerState = {
 		strikes?: boolean[]; lifts?: boolean[] };
 	// The Rhythm machine's Pedals (missing: all of it through the pedals)
 	rhythmPedals?: number;
-	// Pump (the plan's item 105, src/audio/pump.ts): how far everything but the drums dips on each kick, and
-	// the kick's row (Drums' slot 1), or one per bar with the chain, heard or not (missing: off)
-	pump?: Pump & { rows: DrumRow[] };
+	// Pump's kicks (the plan's item 105, src/audio/pump.ts; the pedal itself is in `fx`): Drums' slot 1's row, or
+	// one per bar with the chain, heard or not (missing: nothing pumps)
+	kicks?: DrumRow[];
 	// The machines whose FX is off (the rail's FX cap, the plan's item 12): dry, round every
 	// pedal, the lo-fi one too (missing: none)
 	dryMachines?: Partial<Record<'rhythm' | 'bass' | 'drums' | 'drift', boolean>>;
@@ -167,6 +167,7 @@ export type StepSequencerState = {
 			reverse?: boolean; // REV: the reverb backwards (reverb/reverse.ts; missing: off)
 			swell?: string;    // REV's length: 'next' (until the next hit) or a fixed one
 		};
+		pump?: Pump; // everything but the drums dips on the kick (item 105, pump.ts; missing: off)
 		// The tape pedal, last in the chain (tape.ts; missing: off)
 		tape?: {
 			enabled: boolean;
@@ -360,8 +361,9 @@ export function scheduleStepSequencer(
 	const reverbReturn = ctx.createGain();
 	// Pump, as live: a gate on what each machine but the drums plays, and on what comes back from the
 	// delay and the reverb, every bar's kicks (every stem's the same, so they add up)
-	const pumps = state.pump && state.pump.amount > 0 && !state.oneShot ? createPump(ctx, t0) : null;
-	const pumped = (from: AudioNode): AudioNode => { if (!pumps) return from; const g = pumps.gate(); from.connect(g); return g; };
+	const barPump = (b: number) => (state.barSounds?.length ? state.barSounds[b % state.barSounds.length].fx : state.fx).pump;
+	const pump = !state.oneShot && state.kicks?.length && (state.barSounds ?? [state]).some((x) => pumps(x.fx.pump)) ? createPump(ctx) : null;
+	const pumped = (from: AudioNode): AudioNode => { if (!pump) return from; const g = pump.gate(); from.connect(g); return g; };
 	pumped(reverbReturn).connect(reverbOut);
 	const noiseOut = partOut('noise');
 	// A machine whose FX is off (dryMachines): its part goes round every pedal, the lo-fi one too,
@@ -406,12 +408,14 @@ export function scheduleStepSequencer(
 		}
 	}
 	if (part === 'ambience') return playback;
-	if (pumps) {
-		const p = state.pump!, stepS = 60 / state.bpm / 4;
+	if (pump) {
+		const rows = state.kicks!, stepS = 60 / state.bpm / 4;
 		let last = -1;
 		const lay = (b: number) => {
-			const bar = b % bars, hits = pumpHits(p.rows[bar % p.rows.length], state.stepsCount, bar);
-			for (let i = 0; i < state.stepsCount; i++) last = layPump(pumps.move, barAt(b) + i * stepS, pumpEvents(p, i, state.stepsCount, stepS, clamp01(state.swing), hits), last);
+			const bar = b % bars, p = barPump(bar);
+			if (!pumps(p)) return;
+			const hits = pumpHits(rows[bar % rows.length], state.stepsCount, bar), move = pump.wake();
+			for (let i = 0; i < state.stepsCount; i++) last = layPump(move, barAt(b) + i * stepS, pumpEvents(p!, i, state.stepsCount, stepS, clamp01(state.swing), hits), last);
 		};
 		// (a seamless loop's tail is folded onto its start: the kicks go on through it)
 		const more = state.loop ? Math.ceil(state.tailSeconds / barS) : 0;

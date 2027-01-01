@@ -11,7 +11,8 @@
 // with any marked, Chop plays only in those (chopMoves() below).
 import { reactive } from 'vue';
 
-// Skip and Spread (item 79), gentler than Scatter: in the list between the gates and it
+// Skip and Spread (item 79) and Scatter are no longer offered (item 105: the maintainer didn't like them);
+// a project saved with one still plays it, and shows it in its list (cutsOffered())
 export const CHOP_CUTS = ['off', '1/16', '1/8', 'trance', 'skip', 'spread', 'scatter'] as const;
 // Climb (item 94) beside Roll: the two that build up, then the three that stop; Echo out and Half speed (item 101)
 // leave a gap, or room
@@ -26,6 +27,10 @@ export type Chop = { enabled: boolean; cut: ChopCut; fill: ChopFill; every: Chop
 
 /** Off; switched on, half of each 16th and a roll every 4 bars, at full depth */
 export const CHOP_DEFAULTS: Readonly<Chop> = Object.freeze({ enabled: false, cut: '1/16', fill: 'roll', every: 4, depth: 1 });
+
+/** The Cuts the list offers, and a project's own where it's one of the three that left it */
+const LEFT_OUT: readonly ChopCut[] = ['skip', 'spread', 'scatter'];
+export const cutsOffered = (now: ChopCut): readonly ChopCut[] => CHOP_CUTS.filter((c) => c === now || !LEFT_OUT.includes(c));
 
 /** What the Cut and Fill lists read, and their windows (with chopFillWindow) */
 export const CHOP_CUT_WORDS: Record<ChopCut, string> = { off: 'Off', '1/16': '1/16', '1/8': '1/8', trance: 'Trance', skip: 'Skip', spread: 'Spread', scatter: 'Scatter' };

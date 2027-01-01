@@ -285,7 +285,7 @@ html.theme-sunrise {
     .bs-screen { --bs-cut: #c2185b; }
     .lv-screen { --lfo-lcd-bg: var(--scr-bg); --lfo-lcd-ink: var(--scr-ink); }
     .mm-card { --mm-lcd-bg: var(--scr-bg); --mm-lcd-ink: var(--scr-ink); }
-    .ps { --lcd-bg: var(--scr-bg); --lcd-ink: var(--scr-ink); }
+    .ps, .bm { --lcd-bg: var(--scr-bg); --lcd-ink: var(--scr-ink); }
     .machine-rail { --mr-lcd-bg: var(--scr-bg); --mr-ink: var(--scr-ink); }
 
     /* A pad's ⋮ pop-up: its note and wave in a deep shade of the pad's colour */

@@ -27,9 +27,11 @@ import type { StepPattern, PatternStep } from '../patterns/patterns';
 import type { PadWave, Wave } from '../../audio/waves';
 import type { BassVoice, BassWave } from '../../audio/bass';
 import { BASS_RANGES } from '../../audio/bass';
+import type { BassMove, MoveSpeed } from '../../audio/bassMove';
 import type { BassStep } from '../machines/bassPresets';
 import type { DrumHit, DrumKitSlot } from '../machines/drumPresets';
 import { hitSynth, type MadeHit } from '../machines/madeHits';
+import { PUMP_DEFAULTS } from '../../audio/pump';
 import { DRUM_RANGES, type KitId } from '../../audio/drums';
 import type { DriftVoice } from '../../audio/drift';
 import type { MotionShape } from '../../audio/driftMotion';
@@ -322,6 +324,7 @@ export type BassRecipe = {
 	turn?: number;           // the chance of a turn (item 76): the fifth, octave or 7th into the next phrase, on its 4th bar
 	gain?: number;           // the flavour's trim: every velocity × it
 	twin?: boolean;          // item 90: it plays the Synth's own line, lower (Phase)
+	move?: { sounds: readonly Exclude<BassMove, 'off'>[]; speeds: readonly MoveSpeed[]; depth: Range }; // item 105: it moves (a saw then)
 };
 
 /** Phase's (item 90): the Synth's own line, for the Bass to play lower */
@@ -339,6 +342,7 @@ export function styleBassSound(rc: BassRecipe, r: Rng): BassVoice {
 		slideMs: between(r, rc.slide),
 	};
 	for (const k of ['sub', 'cutoff', 'resonance', 'envAmount', 'decayMs', 'accent', 'slideMs'] as const) v[k] = clamp(v[k], BASS_RANGES[k]);
+	if (rc.move) Object.assign(v, { wave: 'saw', move: pick(r, rc.move.sounds), moveSpeed: pick(r, rc.move.speeds), moveDepth: between(r, rc.move.depth, 0.05) });
 	return v;
 }
 
@@ -551,6 +555,7 @@ export type StyleRecipe = {
 	// How often its songs open with an intro, and which (item 76; else half of them, any); `sounds`: how
 	// the intro sounds (item 87; else as any song's: partSounds.ts), the bold one only where it can
 	intro?: { chance: number; kinds?: readonly IntroKind[]; sounds?: readonly PartSoundRoll['intro'][] };
+	pump?: Range;             // Pump's Amount (item 105; else it's off): on the kick, in place of Drift's own Duck
 	chop?: ChopRecipe;
 	soft?: boolean;           // nothing in its songs stops dead (item 90: no breaks)
 	handmade?: readonly HitRecipe[]; // item 90: its four drums, made of the Synth
@@ -559,6 +564,9 @@ export type StyleRecipe = {
 
 /** The scale a song in this recipe is in */
 export const styleScale = (rc: Pick<StyleRecipe, 'scale' | 'scales'>, r: Rng): KeyScale => (rc.scales?.length ? pick(r, [rc.scale, ...rc.scales]) : rc.scale);
+
+/** A song's Pump: the flavour's Amount, or off */
+export const stylePump = (rc: Pick<StyleRecipe, 'pump'>, r: Rng) => (rc.pump ? { enabled: true, amount: between(r, rc.pump, 0.05) } : { ...PUMP_DEFAULTS });
 
 // A whole recipe END
 
@@ -587,7 +595,7 @@ export function styleChop(rc: ChopRecipe | undefined, r: Rng): Chop | null {
 /**
  * Where Chop plays in a rolled song: the chain's marks (item 75's), and its Cut.
  * - A Cut with `in`: the cells of those parts (a build); a song without them: no Cut, as below.
- * - A Cut without `in` (Cut-up's scatter): every cell (none marked).
+ * - A Cut without `in`: every cell (none marked).
  * - Fills alone: at most `most` (2) of the song's turning points, each a cell that ends a change
  *   (At change fills its last bar): a build's end (the drop) first, then the bar into a breakdown,
  *   the intro's end, a phrase of 2 bars or more ending in a drum fill, the song's end; a tie at

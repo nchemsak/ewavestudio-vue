@@ -64,6 +64,9 @@ same PR. CLAUDE.md ("These notes, and docs/") lists the other files.
   (`viewTap`, PR 108, so the drive's DC offset doesn't show): `analyser` (2048 points) for the
   rail's scope and spectrogram and phone mode's tiny scope, and `fineAnalyser` (8192 points,
   about 6 Hz a bin) for the spectrum behind the Filter card (and the tuner until PR 125).
+- **Pump** (item 105; docs/effects.md, "Pump"): gains of their own, all moved by one source, after what each part would be
+  without it: the Synth's way out, its noise layer, Bass, Drift, and the delay's and the reverb's returns; the drums have
+  none. Live, `schedule()` lays each step's dip as it's built, and Stop lets go of it in 10 ms; the export lays every bar's.
 - **Changes at the bar line** (item 73, a pattern's own pedals and mix: docs/effects.md). The
   scheduler switches the lanes to the next pattern in `onBarStart`, about 100 ms before its bar
   sounds; the pedal and mix watchers run straight after. While they do, `barChange` holds the

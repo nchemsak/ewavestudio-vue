@@ -54,6 +54,8 @@ export const MIDI_KNOBS: Record<string, string> = {
 	'reverb.tone': 'Reverb tone',
 	'tape.age': 'Lo-fi age',
 	'tape.wobble': 'Lo-fi wobble',
+	'bass.moveDepth': 'Bass move depth',
+	'pump.amount': 'Pump amount',
 	// The Bass machine (the plan's item 4): its level in the rail, and its Sound panel
 	'bass.level': 'Bass level',
 	// The rail's Pedals (PR 116): how much of each machine goes through the pedals

@@ -1,9 +1,11 @@
 // src/lib/bassView.ts
 // What the Bass machine's screen draws (BassSound.vue): one note of the sound as it plays (the
 // wave through the filter, worked out here at a low rate, enough for a picture), the level's
-// envelope, and where the cutoff goes as the filter's envelope falls back. Pure, unit-tested.
+// envelope, and where the cutoff goes as the filter's envelope falls back; a sound that moves
+// (item 105), over a bar or two: its wave, brighter as it opens, and how open it is. Pure, unit-tested.
 
 import { bassNoteShape, bassQ, type BassVoice } from '../audio/bass';
+import { moveAt } from '../audio/bassMove';
 
 // The picture's length: the note's decay and a little after, at least 0.25 s
 export function viewSeconds(v: BassVoice) {
@@ -47,4 +49,26 @@ export function noteSamples(v: BassVoice, n: number, hz: number): number[] {
 	}
 	const peak = Math.max(1e-6, ...out.map(Math.abs));
 	return out.map((x) => x / peak);
+}
+
+/** How many steps a moving sound's picture is: a bar, or the two a swing of "2 bars" needs */
+export const moveViewSteps = (v: BassVoice) => (v.moveSpeed === '2/1' ? 32 : 16);
+
+/** A held note of a sound that moves, from the bar's start: `n` points of its wave (±1; a picture, not
+ * its sound: few enough turns to see) and 200 of how open it is, 0..1 */
+export function moveView(v: BassVoice, n: number): { wave: number[]; open: number[] } {
+	const steps = moveViewSteps(v), grid = { at: 0, stepS: 1 }, m = { speed: v.moveSpeed ?? '1/4', depth: v.moveDepth ?? 1 };
+	const openAt = (x: number) => moveAt(m, x * steps, steps, grid);
+	const wave = Array.from({ length: n }, (_, i) => {
+		const x = i / (n - 1), o = openAt(x), turn = 2 * Math.PI * 17 * x;
+		let y = 0;
+		for (let h = 1; h <= 14; h++) {
+			const loud = v.move === 'growl' ? Math.exp(-((h - 1.5 - 8 * o) ** 2) / 22) * (1 + 0.5 * o) : 1 / (1 + (h / (1 + 9 * o)) ** 4);
+			// Churn: a second saw a little faster, pulling apart from the first and back
+			const pair = v.move === 'churn' ? (Math.sin(h * turn) + Math.sin(h * (turn + 2 * Math.PI * 1.5 * x))) / 2 : Math.sin(h * turn);
+			y += (pair / h) * loud;
+		}
+		return Math.tanh(1.5 * y) * Math.min(1, x * 60);
+	});
+	return { wave, open: Array.from({ length: 200 }, (_, i) => openAt(i / 199)) };
 }

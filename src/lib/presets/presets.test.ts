@@ -120,11 +120,11 @@ const presetLeaves = (p: (typeof PRESETS)[number]) => {
 };
 
 // Every sound setting of a snapshot (what soundKey compares: the pedals the pattern showing
-// plays, item 73), by path
+// plays, item 73, but Pump, the song's: item 105), by path
 const soundLeaves = (snap: any) => {
 	const all = leaves({ synth: snap.synth, fx: showingPedals(snap) });
 	return Object.fromEntries(Object.entries(all).filter(([path]) =>
-		!/^synth\.tuning\.|^synth\.sample(Length)?\b|^synth\.noise\.(mask|type)$|^fx\.delay\.time$/.test(path)));
+		!/^fx\.pump\.|^synth\.tuning\.|^synth\.sample(Length)?\b|^synth\.noise\.(mask|type)$|^fx\.delay\.time$/.test(path)));
 };
 
 describe('the preset library', () => {
@@ -249,7 +249,9 @@ describe('resetting the sound', () => {
 		});
 		// The delay time is the division at this project's tempo (123 BPM)
 		// (the pedals the pattern showing plays: C's own, item 73; the song's are as they were)
-		expect(showingPedals(after)).toEqual({ ...factory.fx, delay: { ...factory.fx.delay, time: 60 / 123 * 0.75 } });
+		// (and Pump, the song's: a sound leaves it as it is)
+		expect(showingPedals(before).pump).toEqual({ enabled: true, amount: 0.35 });
+		expect(showingPedals(after)).toEqual({ ...factory.fx, pump: showingPedals(before).pump, delay: { ...factory.fx.delay, time: 60 / 123 * 0.75 } });
 		expect(after.fx).toEqual(before.fx);
 		expect(after.transport).toEqual(before.transport);
 		expect(after.instruments).toEqual(before.instruments);

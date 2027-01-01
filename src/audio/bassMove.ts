@@ -5,8 +5,6 @@
 //   under a filter that breathes and a notch that wanders the other way on each side (a "reese").
 // - Growl: the same saws and a rough FM tone, driven hard through two peaks shaped like a mouth,
 //   which opens and shuts.
-// - Talk: Growl's sound through three peaks that go from "oh" through "ah" to "ee" and back, quick
-//   to open and slow to shut.
 // - Wobble: the plain bass, its filter swinging open and shut, with a little drive.
 // Under each, a clean sine at the note's own pitch (Sub), so the lowest part never moves.
 //
@@ -15,7 +13,7 @@
 // the export moves as the app does. Speed: how long a swing takes, from two bars to a sixteenth;
 // Note: once over each note, however long it is; Mix: another speed each half bar.
 
-export const BASS_MOVES = ['off', 'churn', 'growl', 'talk', 'wobble'] as const;
+export const BASS_MOVES = ['off', 'churn', 'growl', 'wobble'] as const;
 export type BassMove = typeof BASS_MOVES[number];
 export const MOVE_SPEEDS = ['2/1', '1/1', '1/2', '1/4', '1/4T', '1/8', '1/8T', '1/16', 'mix', 'note'] as const;
 export type MoveSpeed = typeof MOVE_SPEEDS[number];
@@ -40,19 +38,14 @@ export function moveSwings(speed: MoveSpeed, steps: number): number {
 	return MIX_SWINGS[((half % MIX_SWINGS.length) + MIX_SWINGS.length) % MIX_SWINGS.length]! * (steps / 8 - half);
 }
 
-/** The movement 0..1 at a place in its swing: shut at its start, open halfway. `quick`: open a
- * quarter of the way in, then slowly shut */
-export function moveShape(swings: number, quick = false): number {
-	const x = swings - Math.floor(swings);
-	if (!quick) return 0.5 - 0.5 * Math.cos(2 * Math.PI * x);
-	return x < 0.25 ? 0.5 - 0.5 * Math.cos(Math.PI * (x / 0.25)) : 0.5 + 0.5 * Math.cos(Math.PI * ((x - 0.25) / 0.75));
-}
+/** The movement 0..1 at a place in its swing: shut at its start, open halfway */
+export const moveShape = (swings: number): number => 0.5 - 0.5 * Math.cos(2 * Math.PI * swings);
 
 /** The movement `s` seconds into a note that lasts `lasts` seconds */
-export function moveAt(v: Pick<MoveVoice, 'speed' | 'depth'>, s: number, lasts: number, grid: MoveGrid, quick = false): number {
+export function moveAt(v: Pick<MoveVoice, 'speed' | 'depth'>, s: number, lasts: number, grid: MoveGrid): number {
 	const swings = v.speed === 'note' ? Math.min(1, s / Math.max(0.05, lasts)) : moveSwings(v.speed, grid.at + s / grid.stepS);
 	const d = Math.max(0, Math.min(1, v.depth));
-	return 0.5 + (moveShape(swings, quick) - 0.5) * d;
+	return 0.5 + (moveShape(swings) - 0.5) * d;
 }
 
 // The movement END
@@ -68,12 +61,11 @@ function tanhCurve(drive: number) {
 	return c;
 }
 const dB = (q: number) => 20 * Math.log10(q); // a low- or high-pass's Q, as Web Audio takes it
-const between = (x: number, points: readonly number[]) => { // along a line of points, on a log scale
-	const p = Math.max(0, Math.min(1, x)) * (points.length - 1), k = Math.min(points.length - 2, Math.floor(p));
-	return points[k]! * (points[k + 1]! / points[k]!) ** (p - k);
-};
-// Talk's mouth: its three peaks (Hz) at "oh", "ah" and "ee"
-const MOUTH = [[330, 700, 420], [640, 1150, 2100], [2300, 2500, 2950]] as const;
+
+// How loud each is, its moving part and its clean low note: at one Level, about as loud as the plain saw
+// with the same knobs, and on small speakers, which play none of the low note, still under the rest of its
+// song (measured: docs/bass.md)
+const LEVELS = { churn: [0.64, 0.72], growl: [0.32, 0.45], wobble: [0.58, 0.61] } as const;
 
 export type MoveNote = {
 	freq: number; time: number; hold: number; end: number; // starts, held until, ends by itself
@@ -114,8 +106,7 @@ export function buildMove(ctx: BaseAudioContext, v: MoveVoice, n: MoveNote, out:
 		return c;
 	};
 	const lasts = n.hold + grid.stepS - t;
-	const moves = (s: number) => moveAt(v, s, lasts, grid, v.move === 'talk');
-	const open = line(moves);
+	const open = line((s) => moveAt(v, s, lasts, grid));
 	const filter = (type: BiquadFilterType, hz: number, q: number) => {
 		const f = ctx.createBiquadFilter();
 		f.type = type;
@@ -152,8 +143,8 @@ export function buildMove(ctx: BaseAudioContext, v: MoveVoice, n: MoveNote, out:
 		osc(n.wave, cents(4), pre);
 		osc(n.wave, cents(-6), second);
 		second.connect(pre);
-		series(pre, moved(filter('lowpass', Math.max(70, n.cutoff), n.q), open, 4600, 0, 1), ...shaper(1.6), filter('highpass', 70, dB(0.75)), gain(2.1), out);
-		lowOut(1);
+		series(pre, moved(filter('lowpass', Math.max(70, n.cutoff), n.q), open, 4600, 0, 1), ...shaper(1.6), filter('highpass', 70, dB(0.75)), gain(2.1 * LEVELS.wobble[0]), out);
+		lowOut(LEVELS.wobble[1]);
 		return sources;
 	}
 	const merge = ctx.createChannelMerger(2);
@@ -171,13 +162,12 @@ export function buildMove(ctx: BaseAudioContext, v: MoveVoice, n: MoveNote, out:
 			const notch = moved(filter('peaking', 420, 1.4), wander, k ? -900 : 900, 900);
 			notch.gain.value = -14;
 			series(mix, moved(filter('lowpass', 300 * bright, dB(1.1)), open, 2760, 0, 0.5), notch, ...shaper(2.6),
-				filter('highpass', 105, dB(0.54)), filter('highpass', 105, dB(1.3)), filter('lowpass', 3600, dB(0.7)), gain(2.15)).connect(merge, 0, k);
+				filter('highpass', 105, dB(0.54)), filter('highpass', 105, dB(1.3)), filter('lowpass', 3600, dB(0.7)), gain(2.15 * LEVELS.churn[0])).connect(merge, 0, k);
 		}
-		lowOut(0.74);
+		lowOut(0.74 * LEVELS.churn[1]);
 		return sources;
 	}
-	// Growl and Talk: the saws and a rough FM tone, driven, through a mouth
-	const mouth = v.move === 'talk' ? MOUTH.map((p) => line((s) => 1200 * Math.log2(between(moves(s), p) / p[0]))) : null;
+	// Growl: the saws and a rough FM tone, driven, through a mouth
 	for (const k of [0, 1]) {
 		const mix = gain(1), saws = gain(0.45), fm = gain(0.6);
 		osc(n.wave, cents(9 + k * 4), saws);
@@ -193,19 +183,14 @@ export function buildMove(ctx: BaseAudioContext, v: MoveVoice, n: MoveNote, out:
 		mod.connect(swell).connect(more).connect(carrier.frequency);
 		fm.connect(mix);
 		const driven = series(mix, ...shaper(3.2)), sum = gain(1);
-		if (mouth) {
-			MOUTH.forEach((p, i) => series(driven, moved(filter('bandpass', p[0], [4, 6, 8][i]!), mouth[i]!, 1), gain([1.7, 1.5, 0.7][i]!), sum));
-			series(driven, filter('lowpass', 220 * bright, 0), gain(0.4), sum);
-		} else {
-			const second = gain(1.1 * 0.25), swells = gain(1.1);
-			open.connect(swells).connect(second.gain);
-			series(driven, moved(filter('bandpass', 260, 2.6), open, 1740), gain(1.5), sum);
-			series(driven, moved(filter('bandpass', 820, 3.4), open, 1620), second, sum);
-			series(driven, moved(filter('lowpass', 160 * bright, dB(1.2)), open, 5040, 0, 0.3), gain(0.45), sum);
-		}
-		series(sum, ...shaper(1.9), filter('highpass', 100, dB(0.54)), filter('highpass', 100, dB(1.3)), filter('lowpass', 5200, dB(0.7)), gain(mouth ? 1.7 : 1.5)).connect(merge, 0, k);
+		const second = gain(1.1 * 0.25), swells = gain(1.1);
+		open.connect(swells).connect(second.gain);
+		series(driven, moved(filter('bandpass', 260, 2.6), open, 1740), gain(1.5), sum);
+		series(driven, moved(filter('bandpass', 820, 3.4), open, 1620), second, sum);
+		series(driven, moved(filter('lowpass', 160 * bright, dB(1.2)), open, 5040, 0, 0.3), gain(0.45), sum);
+		series(sum, ...shaper(1.9), filter('highpass', 100, dB(0.54)), filter('highpass', 100, dB(1.3)), filter('lowpass', 5200, dB(0.7)), gain(1.5 * LEVELS.growl[0])).connect(merge, 0, k);
 	}
-	lowOut(0.64);
+	lowOut(0.64 * LEVELS.growl[1]);
 	return sources;
 }
 

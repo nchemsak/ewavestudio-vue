@@ -234,7 +234,7 @@ docs/") lists the other files.
   points of low + (1 − low)·x²), full 20 ms before the next hit (`duckEvents()`; item 39's
   audition picked it, its C, over PR 138's, which was most of the way back within 180 ms), the
   pumping of sidechain compression planned from the hits rather than listened for: on time, the
-  same live and exported. **The reverb's return dips with it** (item 39, the audition's C: every
+  same live and exported. (**Pump**, item 105, does it to everything but the drums: docs/effects.md, "Pump".) **The reverb's return dips with it** (item 39, the audition's C: every
   machine's reverb, the plain one and REV's, through `reverbReturn` in both engines; Drift's own
   reverb send comes after its dip, and the tail refilled it): live while Drift is heard and holds
   a chord, as the export (`layPulse()` in `scheduleStepSequencer.ts`, run for every stem, so the

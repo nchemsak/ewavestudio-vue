@@ -222,6 +222,7 @@ export type SongContext = {
 	drumKinds: (DrumKind | null)[]; // each Drums slot's sound, to find the kick, the snare...
 	metres?: DrumRow[][];       // item 90: the beats a part's `metre` picks from
 	drifting?: boolean;         // the Drift machine holds a chord (its Pulse then follows the energies)
+	pumping?: boolean;          // Pump is on (item 105): a drop's Duck would dip Drift twice
 };
 
 /** What a part's variations play in: the key's own scale (a pentatonic one's five notes), the

@@ -1030,6 +1030,27 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   - **Ritual isn't one of the soft kinds** (`SOFT`, all the other Ambients): its drums are the tune, so its songs may have a break.
   - They have no rows added (`STYLE_ROWS`, `{}`: their accents, slides and ties are in the recipe); levels as measured on the
     page's songs (`LEVEL_DB`, `DRIFT_LEVEL`).
+- **A bass that moves, and Pump** (item 105, the maintainer's note 14 after PR 224: "a lot of the drum and bass is close, but it
+  sounds like a generic representation"), picked by ear, kind by kind, on a listening page made in the app
+  (`scripts/audition-bass-105/`). Only new rolls have them: a saved song keeps its sound.
+
+  | Kind | What it has now |
+  |---|---|
+  | Liquid | **Churn** under it, a swing in two bars, or one |
+  | Jungle | **Wobble**, twice a bar |
+  | Minimal | **Churn**, once a bar |
+  | Dubstep, both versions | **Growl**: on each beat, now and then in triplets; the loud version another speed each half bar (Mixed) |
+  | UK garage | **Churn**, once a bar, or in two |
+  | Deep, Slow rave | **Pump**, a lot (80 to 90 %) |
+  | Driving | **Pump**, a little (40 to 50 %) |
+
+  - **As today**, heard beside the others: Halftime's and Trap's bass; no Pump in Dream pop, nor in the loud Dubstep.
+  - In the recipes: `move` in a kind's `bass` (the sounds, the speeds, the depths: `styleBassSound()`), and `pump` (its Amount's
+    range: `stylePump()`). **Every roll sets Pump**, on or off, as it sets the tempo; so does a roll in Any style.
+  - **Where a song pumps, Drift's own Duck doesn't** (`songPulse()`'s `pumping`, and the recipe's), or Drift would dip twice.
+  - **How loud**: docs/bass.md, "Three sounds that move". The kinds' own trims (`LEVEL_DB`) didn't need to change.
+  - No roll uses Chop's Skip, Spread or Scatter any more (docs/effects.md, "Chop"): Garden has no chop, Jersey and
+    Hyperpop only fills, and Cut-up a fill at up to four of its turning points (`most: 4`).
 - **Newer sounds in older kinds** (item 101, note 1 after PR 220: "make sure they are being utilized in any ROLL A SONG
   sounds and songs that make sense"; note 11c, Garden "doesn't ALWAYS have the same Particle effect on Drift"). Each heard
   beside today's in the same song; **today's stays in the rest**:
@@ -1042,8 +1063,8 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   - **The weather** (`distance`, `breathe` and `moved` in `AMBIENT`, `rollWeather()`): Lofi's rain far away in six rainy songs in
     ten, as if behind a closed window; Sunset's waves in and out with the bar in as many. By the same picks, not heard on their
     own: Trip hop's rain far away and Dub's waves in and out, in some. Any other song has both knobs in the middle.
-  - **Chop's fills**: Climb into a drop in Trance, Driving and Hyperpop, Echo out in Dub and Dubstep, Half speed in Trip hop, Spread
-    in Hyperpop's build: each one of several the song may get, at two changes at most, as ever.
+  - **Chop's fills**: Climb into a drop in Trance, Driving and Hyperpop, Echo out in Dub and Dubstep, Half speed in Trip hop
+    (Spread in Hyperpop's build until item 105): each one of several the song may get, at two changes at most, as ever.
 - **Feel** (item 87; what it does: docs/engine.md, "Feel") is set by Roll a song in a style, by the
   flavour (`styleFeel()` in `recipes.ts`): 80 % in Lofi (Wonky too), 60 % in Jungle and Dub, 40 % in the
   other Drum and bass, Ambient, Daydream and Nightmare, 30 % in Trap and Underwater, 20 % in Synthwave,
@@ -1221,16 +1242,16 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     song's turning points at most** — a build's end (the drop) first, then the bar into a
     breakdown, the intro's end, a phrase of 2 bars or more ending in a drum fill, the song's end;
     never a cell the same pattern follows. Or a **Cut in the build alone** (Club's trance gate,
-    Hyperpop's scatter; `in`), its fill at the build's end; a song without a build gets the
+    Hyperpop's scatter until item 105; `in`), its fill at the build's end; a song without a build gets the
     fills. **Cut-up** is Chop's own flavour: the scatter all through, in every song, a spin every
-    8 bars in half of them.
+    8 bars in half of them, until item 105; a fill at up to four of its turning points since.
   - **D's fill on its last bar** ("D's fill: B"; see "The Song dice").
   - Counted as before (`style/<id>`: `club`, `horror`, `beach`, `underwater` new). Tests: below,
     and `song.test.ts` (the fill's bar, the intro's chance); a browser test rolls Club songs
     until Chop is on and off (a fill at one or two changing cells, or a Cut in the builds) and
     Boss battle songs until Final boss strikes Drift's bars.
 - Tests: `src/lib/styles/styles.test.ts` (the names, saved values, item 85's moved and gone ones, item 87's
-  kinds in their styles, item 94's two names of three versions, item 101's kinds, sounds, tuned drums and weather, item 104's three, what makes each of them,
+  kinds in their styles, item 94's two names of three versions, item 101's kinds, sounds, tuned drums and weather, item 104's three, what makes each of them, item 105's basses and Pump,
   (a browser test that needs a kind steers the die to it, `rollKind()`: sixty rolls in a row once missed Homemade; one rolls Kitchen, UK garage and Acid) Dub's move and its chords, their rows, Chop's `most` and scales, 400 seeded mash-ups, the flavour each die uses,
   forty seeded rolls of every flavour within the app's ranges, the grids, the trims; item 69's
   rows over forty rolls of each flavour: where the accents, slides, noise, ties, ghosts, chances,

@@ -143,6 +143,24 @@ describe("a pattern's own pedals and mix (item 73)", () => {
 		expect(st.patterns.own.value.map(Boolean)).toEqual([false, true, false, false, false, false]);
 	});
 
+	it('Pump (item 105): saved once it\'s been used, in the song\'s and in a pattern\'s own; a project from before has it off', () => {
+		const st = fresh();
+		expect((asSaved(st) as any).fx).not.toHaveProperty('pump'); // as projects were before it
+		st.fx.pump.enabled.value = true; st.fx.pump.amount.value = 0.85;
+		show(st, 2);
+		setOwn(st, 'pedals', true);
+		st.fx.pump.enabled.value = false;
+		const saved = asSaved(st) as any;
+		expect(saved.fx.pump).toEqual({ enabled: true, amount: 0.85 });
+		const back = fresh();
+		applySnapshot(back, saved);
+		expect(back.fx.pump.enabled.value).toBe(false); // C's own
+		show(back, 0);
+		expect([back.fx.pump.enabled.value, back.fx.pump.amount.value]).toEqual([true, 0.85]);
+		applySnapshot(back, asSaved(fresh()));
+		expect([back.fx.pump.enabled.value, back.fx.pump.amount.value]).toEqual([false, 0.6]);
+	});
+
 	it('a part of a project (a preset\'s pedals) changes what the pattern showing plays', () => {
 		const st = fresh();
 		show(st, 1);

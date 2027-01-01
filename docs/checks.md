@@ -227,6 +227,9 @@ Item 98's guitar helper is a chunk of its own (18 kB); its keys and settings bro
 are: 794.5 kB.
 Item 103's Flat theme is CSS (the app's stylesheet went from 373 to 436 kB, 69.6 to 76.4 kB gzipped, the rules
 `build-plugins/flatTheme.js` writes): the main chunk is 790.2 kB.
+Item 105 passed it (806.6 kB) and split off **the pedals** (`components/modules/pedals.ts`, the five of them, 21 kB and
+33 kB of CSS): always mounted, so fetched at start, beside the app, in one request. 24 pictures of them, eight sizes in three
+themes, are the same as before but for the scope's line (which moves). The main chunk is 787.6 kB.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

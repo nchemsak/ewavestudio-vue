@@ -1,6 +1,6 @@
 // src/lib/machines/ownSound.ts
 // A pattern's own pedals and mix (the plan's item 73): opt-in, each pattern A–F may keep the
-// pedals (on or off, and every setting of the delay, overdrive, reverb and lo-fi) and the mix
+// pedals (on or off, and every setting of the delay, overdrive, reverb, lo-fi and Pump) and the mix
 // (each machine's Level, Pedals and FX) of its own; a pattern without plays the song's. Never
 // the instruments' sounds (a sound per pattern was turned down: docs/plan.md, item 45), nor
 // Chop (the song's, with its own marks on the chain's cells: item 75), Mute or Solo.
@@ -11,10 +11,11 @@
 import { DEFAULT_DELAY_DIVISION, divisionForTime, isDelayDivision, syncedDelaySeconds } from '../delaySync';
 import { DEFAULT_SWELL, isSwell } from '../../audio/reverb/reverse';
 import { clampTapeMode, type TapeMode } from '../../audio/tape';
+import type { Pump } from '../../audio/pump';
 import { SLOT_COUNT } from '../patterns/slots';
 import { MACHINE_IDS, type MachineId } from './mix';
 
-/** The four pedals' settings, as the snapshot's `fx` group saves them */
+/** The pedals' settings, as the snapshot's `fx` group saves them */
 export type Pedals = {
 	delay: {
 		enabled: boolean; sync: boolean; division: string; time: number; feedback: number; mix: number;
@@ -23,6 +24,7 @@ export type Pedals = {
 	drive: { enabled: boolean; type: string; amount: number; tone: number; mix: number; crush: boolean };
 	reverb: { enabled: boolean; mix: number; decay: number; tone: number; reverse: boolean; swell: string };
 	tape: { enabled: boolean; age: number; wobble: number; mode: TapeMode; phone: boolean };
+	pump: Pump; // (item 105: everything but the drums dips on the kick; src/audio/pump.ts)
 };
 
 /** A machine's part of the mix: its Level, its Pedals (how much goes through the pedals) and
@@ -53,7 +55,7 @@ export const PEDAL_LIMITS = {
 } as const satisfies Record<string, Record<string, Limits>>;
 
 export function copyPedals(p: Pedals): Pedals {
-	return { delay: { ...p.delay }, drive: { ...p.drive }, reverb: { ...p.reverb }, tape: { ...p.tape } };
+	return { delay: { ...p.delay }, drive: { ...p.drive }, reverb: { ...p.reverb }, tape: { ...p.tape }, pump: { ...p.pump } };
 }
 
 export function copyMix(m: SoundMix): SoundMix {
@@ -106,6 +108,8 @@ export function pedalsFrom(saved: unknown, base: Pedals, tempo: number): Pedals 
 		p.tape.mode = clampTapeMode(t.mode);
 		p.tape.phone = t.phone === true;
 	}
+	const u = s.pump;
+	if (u && typeof u === 'object') p.pump = { enabled: u.enabled === true, amount: unit(u.amount, p.pump.amount) };
 	return p;
 }
 
@@ -179,5 +183,5 @@ export function pedalsThatDiffer(a: Pedals, b: Pedals): (keyof Pedals)[] {
 /** A key for a set of pedals, the same for the same settings (the engines build one pedalboard
  * per set the song plays) */
 export function pedalsKey(p: Pedals): string {
-	return JSON.stringify([p.delay, p.drive, p.reverb, p.tape]);
+	return JSON.stringify([p.delay, p.drive, p.reverb, p.tape, p.pump]);
 }

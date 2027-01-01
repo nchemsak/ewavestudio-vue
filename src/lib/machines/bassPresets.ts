@@ -6,6 +6,7 @@
 // Pure (no Vue), unit-tested.
 
 import { BASS_MAX_HZ, BASS_MIN_HZ, BASS_RANGES, type BassPattern, type BassVoice, type BassWave } from '../../audio/bass';
+import type { BassMove, MoveSpeed } from '../../audio/bassMove';
 import { everyUsed, type DrumEvery } from '../../audio/drums';
 import { restAsLoud } from '../patterns/partKinds';
 import { BASS_DEFAULTS } from './bass';
@@ -21,7 +22,8 @@ export const BASS_SOUNDS: readonly BassSoundPreset[] = [
 		sound: { wave: 'square', sub: 0.5, cutoff: 260, resonance: 0.4, envAmount: 2, decayMs: 180 } },
 	{ id: 'pluck', label: 'Pluck', description: 'Pluck: a short, bright saw, like a picked string.',
 		sound: { wave: 'saw', sub: 0.4, cutoff: 400, resonance: 0.3, envAmount: 2.5, decayMs: 120 } },
-	{ id: 'growl', label: 'Growl', description: 'Growl: a long saw whose filter opens wide on each note and growls back down.',
+	// (Growl until item 105, whose Growl is one of the bass's own sounds)
+	{ id: 'growl', label: 'Snarl', description: 'Snarl: a long saw whose filter opens wide on each note and snarls back down.',
 		sound: { wave: 'saw', sub: 0.6, cutoff: 180, resonance: 0.7, envAmount: 4.5, decayMs: 450, accent: 0.7 } },
 	{ id: 'hollow', label: 'Hollow', description: 'Hollow: a square with no sub, open and woody.',
 		sound: { wave: 'square', sub: 0, cutoff: 600, resonance: 0.5, envAmount: 1, decayMs: 350 } },
@@ -95,13 +97,19 @@ export function bassPatternKey(p: BassPattern): string {
 
 export function bassSoundKey(v: BassVoice): string {
 	return JSON.stringify([v.wave, ...(['sub', 'cutoff', 'resonance', 'envAmount', 'decayMs', 'accent', 'slideMs'] as const)
-		.map((k) => Math.round(v[k] * 1000))]);
+		.map((k) => Math.round(v[k] * 1000)),
+		// Move (item 105) only while it's on: a sound without one has the key it always had
+		...(v.move && v.move !== 'off' ? [v.move, v.moveSpeed, Math.round((v.moveDepth ?? 1) * 1000)] : [])]);
 }
 
 // The dice START
 
 const pick = <T,>(r: () => number, list: readonly T[]) => list[Math.floor(r() * list.length)];
 const between = (r: () => number, lo: number, hi: number, step: number) => Math.round((lo + r() * (hi - lo)) / step) * step;
+
+const MOVES: readonly (readonly [BassMove, readonly MoveSpeed[]])[] = [
+	['churn', ['2/1', '1/1', '1/2']], ['growl', ['1/4', '1/2', '1/8', 'mix']], ['wobble', ['1/2', '1/4', '1/4T', '1/8']],
+];
 
 /** A random bass sound, within the knobs' ranges and on their steps; never silent (a cutoff
  * high enough, a decay long enough to be heard) */
@@ -120,6 +128,12 @@ export function randomBassSound(r: () => number = Math.random): BassVoice {
 	for (const k of ['sub', 'cutoff', 'resonance', 'envAmount', 'decayMs', 'accent', 'slideMs'] as const) {
 		const [lo, hi] = BASS_RANGES[k];
 		sound[k] = Math.min(hi, Math.max(lo, sound[k]));
+	}
+	// One in four moves (item 105): a saw, held long enough to hear it, the filter closer to shut
+	if (r() < 0.25) {
+		const [move, speeds] = pick(r, MOVES);
+		Object.assign(sound, { wave: 'saw', move, moveSpeed: pick(r, speeds), moveDepth: between(r, 0.6, 1, 0.05),
+			sub: Math.max(0.5, sound.sub), cutoff: Math.min(300, sound.cutoff), resonance: Math.min(0.5, sound.resonance), decayMs: Math.max(450, sound.decayMs) });
 	}
 	return sound;
 }

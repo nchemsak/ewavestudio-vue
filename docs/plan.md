@@ -625,6 +625,18 @@ mockups: `scripts/mockups-224/`; how the page's sounds were made: `scripts/audit
   (Claude had put that one in v3: it touches the pads, the saves, the export and every view, and it would give an ordinary
   four-chord song its room). Each is heard first on a listening page made in the app itself (items 105 to 108).
 
+Decided on item 105's listening page (the maintainer, 1 January 2027; `scripts/audition-bass-105/`):
+- **A bass that moves**: Churn, Growl and Wobble; **Talk** (a bass that says a vowel) turned down. Liquid, Minimal and UK garage get
+  Churn, Jungle Wobble, Dubstep Growl; **Halftime and Trap stay as they are**.
+- **Pump**: **Steady**; Late and Snappy turned down. A lot in Deep and Slow rave, a little in Driving, none in Dream pop.
+- **Where**: a tile for each on Bass's page (rather than a switch beside Saw | Square), and a fifth pedal (rather than a switch on
+  the rail's mixer).
+- **The loudness**: "a lot of the new ones in the examples provided were too loud compared to the rest of the music": set lower,
+  and measured against each song (docs/bass.md, "Three sounds that move").
+- **Chop's Skip, Spread and Scatter** ("I know some definitely do not like SKIP SPREAD and SCATTER") are out of the Cut list and
+  out of Roll a song; a song saved with one keeps it. **Chop's 1/16, 1/8 and Trance stay beside Pump**: they don't overlap
+  (docs/effects.md, "Pump", "Pump and Chop").
+
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
 the Simple view; no words too small or too faint to read; the tour runs in all three views and can be

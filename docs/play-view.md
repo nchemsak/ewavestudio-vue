@@ -141,7 +141,7 @@ files.
     upright): the eight waves, the guitar's as keys like them (three until item 104, Sing alone since) (`GuitarStrip`'s `tiles`, a small guitar
     in three colours; its "Guitar" caption went) and Random; the Sample strip under them. They were 44 px
     tall without words.
-  - **Bass's box** (`BassWaves.vue`): its Saw and Square keys and Sub, the ones on its Sound page; there
+  - **Bass's box** (`BassWaves.vue`): its Saw and Square keys, Churn, Growl and Wobble under them (item 105), and Sub, the ones on its Sound page; there
     was nothing. **Drums' box** (`DrumKeys.vue`): **four keys to pick a drum by** (look A; B kept the rows'
     names as the way to pick and gave the space to the picked drum's picture), each in its drum's colour with
     its hit's picture, the picked one lit, its hit heard while nothing plays. The knobs under them are that
@@ -458,7 +458,8 @@ files.
   pedals… moving the lo-fi pedal underneath the others and horizontally long (similar to how it
   currently is in the Full desktop view)… evenly distributed and symmetrical"): **delay,
   overdrive and reverb across, in the Full view's shape (118 × 183), the lo-fi deck under them**
-  (TapeEffect's `deck` layout, as the Full view's Pedals have it), as wide as the three. The
+  (TapeEffect's `deck` layout, as the Full view's Pedals have it), as wide as the three (**four since item 105**: Pump after the
+  reverb, 0.7 of their width, one knob and its picture; `--pv-pedal` is the page's width over 3.7). The
   group is in the middle of the page, as large as it fits with at least 32 px round it, the
   pedals at most 240 px wide (the same upright). The page is a size container (`cqw`, `cqh`):
   `--pv-pedal` is the pedals' width from the page's size, the deck's height is `--pv-deck-h`

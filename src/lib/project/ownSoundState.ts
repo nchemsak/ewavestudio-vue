@@ -21,7 +21,7 @@ export type OwnPart = 'pedals' | 'mix';
 
 /** The pedals as the settings have them, in the snapshot's order */
 export function readPedals(st: ProjectState): Pedals {
-	const { delay: d, drive: v, reverb: r, tape: t } = st.fx;
+	const { delay: d, drive: v, reverb: r, tape: t, pump: u } = st.fx;
 	return {
 		delay: {
 			enabled: d.enabled.value, sync: d.sync.value, division: d.division.value, time: d.time.value,
@@ -31,12 +31,13 @@ export function readPedals(st: ProjectState): Pedals {
 		drive: { enabled: v.enabled.value, type: v.type.value, amount: v.amount.value, tone: v.tone.value, mix: v.mix.value, crush: v.crush.value },
 		reverb: { enabled: r.enabled.value, mix: r.mix.value, decay: r.decay.value, tone: r.tone.value, reverse: r.reverse.value, swell: r.swell.value },
 		tape: { enabled: t.enabled.value, age: t.age.value, wobble: t.wobble.value, mode: t.mode.value, phone: t.phone.value },
+		pump: { enabled: u.enabled.value, amount: u.amount.value },
 	};
 }
 
 /** Pedals into the settings; a synced delay's time the division's at the tempo now */
 export function writePedals(st: ProjectState, p: Pedals) {
-	const { delay: d, drive: v, reverb: r, tape: t } = st.fx;
+	const { delay: d, drive: v, reverb: r, tape: t, pump: u } = st.fx;
 	d.enabled.value = p.delay.enabled;
 	d.sync.value = p.delay.sync;
 	d.division.value = p.delay.division;
@@ -64,6 +65,8 @@ export function writePedals(st: ProjectState, p: Pedals) {
 	t.wobble.value = p.tape.wobble;
 	t.mode.value = p.tape.mode;
 	t.phone.value = p.tape.phone;
+	u.enabled.value = p.pump.enabled;
+	u.amount.value = p.pump.amount;
 }
 
 const synthLane = (st: ProjectState) => st.instruments.value.find((i) => i.type === 'synth');

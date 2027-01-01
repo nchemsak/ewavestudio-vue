@@ -90,6 +90,7 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 			drive: { enabled: ref(true), type: ref('fuzz'), amount: ref(0.9), tone: ref(1), mix: ref(0.9), crush: ref(true) },
 			reverb: { enabled: ref(true), mix: ref(0.9), decay: ref(5), tone: ref(0.1), reverse: ref(true), swell: ref('1/2') },
 			tape: { enabled: ref(true), age: ref(0.9), wobble: ref(0.9), mode: ref<'tape' | 'vinyl'>('vinyl'), phone: ref(true) },
+			pump: { enabled: ref(true), amount: ref(0.9) },
 		},
 		instruments,
 		bass: {
@@ -165,6 +166,7 @@ export function changeEverything(st: ProjectState) {
 	fx.drive.enabled.value = true; fx.drive.type.value = 'fuzz'; fx.drive.amount.value = 0.8; fx.drive.tone.value = 3000; fx.drive.mix.value = 0.7; fx.drive.crush.value = true;
 	fx.reverb.enabled.value = true; fx.reverb.mix.value = 0.5; fx.reverb.decay.value = 3; fx.reverb.tone.value = 0.2; fx.reverb.reverse.value = true; fx.reverb.swell.value = '1/4';
 	fx.tape.enabled.value = true; fx.tape.age.value = 0.7; fx.tape.wobble.value = 0.6; fx.tape.mode.value = 'vinyl'; fx.tape.phone.value = true;
+	fx.pump.enabled.value = true; fx.pump.amount.value = 0.35;
 	Object.assign(st.melody, {
 		keyRoot: 'D', keyScale: 'dorian', rangePreset: 'wide', arpPattern: 'updown', arpRate: '1/8', arpOctaves: 2, arpTones: 'seventh',
 		arpSkip: true, mode: 'arp', keyAt: { rhythm: 62, bass: 38 },
@@ -187,6 +189,7 @@ export function changeEverything(st: ProjectState) {
 	const bs = st.bass.sound;
 	bs.wave.value = 'square'; bs.sub.value = 0.2; bs.cutoff.value = 900; bs.resonance.value = 0.9; bs.envAmount.value = 1.5;
 	bs.decayMs.value = 700; bs.accent.value = 0.3; bs.slideMs.value = 150;
+	bs.move.value = 'growl'; bs.moveSpeed.value = 'mix'; bs.moveDepth.value = 0.65; // (item 105)
 	const bl = st.bass.lane;
 	bl.muted = true; bl.level = 0.35; bl.pedals = 0.45;
 	st.mixer.rhythmPedals.value = 0.7;
@@ -289,7 +292,7 @@ export function changeEverything(st: ProjectState) {
 	// settings, as above, are C's, the song's kept aside, a little different)
 	const pedals = readPedals(st), mix = readMix(st);
 	putOwnSound(st, 4, {
-		pedals: { ...pedals, tape: { ...pedals.tape, enabled: !pedals.tape.enabled, phone: !pedals.tape.phone }, reverb: { ...pedals.reverb, decay: 6.5, mix: 0.61 } },
+		pedals: { ...pedals, tape: { ...pedals.tape, enabled: !pedals.tape.enabled, phone: !pedals.tape.phone }, pump: { enabled: !pedals.pump.enabled, amount: 0.8 }, reverb: { ...pedals.reverb, decay: 6.5, mix: 0.61 } },
 		mix: { ...mix, drums: { level: 0.25, pedals: 0.9, fx: !mix.drums.fx }, drift: { ...mix.drift, level: 0.95 } },
 	});
 	putOwnSound(st, 1, { mix: { ...mix, rhythm: { level: 0.15, pedals: 0.35, fx: true }, bass: { ...mix.bass, pedals: 0.05 } } });

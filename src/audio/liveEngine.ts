@@ -35,7 +35,7 @@ import { createWall, driftFades, isGuitarWave, isWall, RING_ALONE_S, type Wall }
 import { spinBarEnvelopes, spinRun, spinStarts } from './driftSpin';
 import { driftMotion, driftVoice, type Drift } from '../lib/machines/drift';
 import { motionAt, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo } from './driftMotion';
-import { createPump, layPump, pumpEvents, pumpHits } from './pump';
+import { createPump, layPump, pumpEvents, pumpHits, pumps } from './pump';
 import { applyPulse, duckHits, pulseStepEvents, releasePulse } from './driftPulse';
 import { lfoWaveAt } from './lfo';
 import { createTicker } from './ticker';
@@ -143,6 +143,8 @@ export type LiveEngineSettings = {
 	reverb: { enabled: R<boolean>; mix: R<number>; decay: R<number>; tone: R<number>; reverse: R<boolean>; swell: R<string> };
 	// The tape pedal, last in the chain (tape.ts): age and wobble 0..1
 	tape: { enabled: R<boolean>; age: R<number>; wobble: R<number>; mode: R<TapeMode>; phone: R<boolean> };
+	// Pump (pump.ts): everything but the drums dips on each kick, by amount 0..1 (missing: off)
+	pump?: { enabled: R<boolean>; amount: R<number> };
 	// Called just before a bar's first step is built (about 100 ms before it sounds), so a
 	// change waiting for the bar (DrumSequencer's BAR QUEUE) is applied in time for it
 	onBarStart?: (time: number) => void; // just before a bar's step 1 is built; `time` is when it sounds
@@ -612,7 +614,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	type MachineBus = { bus: GainNode; out: AudioNode; send: GainNode; direct: GainNode; around: GainNode; meter: AnalyserNode; data: Float32Array<ArrayBuffer> };
 	// Pump (the plan's item 105, pump.ts): a gate on what each machine but the drums plays, and on what
 	// comes back from the delay and the reverb, moved together, step by step (pumpStep(), below)
-	const pump = createPump(audioCtx, audioCtx.currentTime);
+	const pump = createPump(audioCtx);
 	const pumped = (from: AudioNode): AudioNode => { const g = pump.gate(); from.connect(g); return g; };
 	function machineBus(pedals: () => number, isDry: () => boolean, pumps = true): MachineBus {
 		const bus = audioCtx.createGain();
@@ -1621,14 +1623,17 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// Pump: the dip of a kick on this step (Drums' slot 1, heard or not)
 	let pumpLast = 0;
 	function pumpStep(step: number, len: number, time: number, stepS: number) {
-		if (!s.mix?.pump) return;
-		pumpLast = layPump(pump.move, time, pumpEvents({ amount: s.mix.pump, shape: s.mix.pumpShape }, step, len, stepS, swing.value,
+		const p = s.pump && { enabled: s.pump.enabled.value, amount: s.pump.amount.value };
+		if (!p || !pumps(p)) return;
+		pumpLast = layPump(pump.wake(), time, pumpEvents(p, step, len, stepS, swing.value,
 			pumpHits(s.drums?.rows[0], len, Math.max(0, barCount - 1))), pumpLast);
 	}
 	function resetPump(t: number) {
-		if (typeof pump.move.cancelAndHoldAtTime === 'function') pump.move.cancelAndHoldAtTime(t);
-		else { pump.move.cancelScheduledValues(t); pump.move.setValueAtTime(pump.move.value, t); }
-		pump.move.linearRampToValueAtTime(0, t + 0.01);
+		const move = pump.move;
+		if (!move) return;
+		if (typeof move.cancelAndHoldAtTime === 'function') move.cancelAndHoldAtTime(t);
+		else { move.cancelScheduledValues(t); move.setValueAtTime(move.value, t); }
+		move.linearRampToValueAtTime(0, t + 0.01);
 		pumpLast = t + 0.01;
 	}
 	/** A gain a gate or dip may have down back to full from `t`, in 10 ms (no click) */

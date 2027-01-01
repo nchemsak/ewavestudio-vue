@@ -943,7 +943,7 @@ function plainSlot(a0: PatternSlot, parts: readonly (SongPart | null)[], s: numb
 	const { a, ctx } = inKey(a0, parts[s] ?? null, ctx0);
 	const rhythm = rhythmOf(a), bass = bassOf(a), drift = driftOf(a);
 	const p = parts[s];
-	const pulse = drift ? [driftTrackFrom(songPulse(drift, { parts }, s, !!ctx.drifting))] : [];
+	const pulse = drift ? [driftTrackFrom(songPulse(drift, { parts }, s, !!ctx.drifting, ctx.pumping))] : [];
 	const copy = (t: PatternTrack) => JSON.parse(JSON.stringify(t)) as PatternTrack;
 	if (s === main || !p) return { tracks: [...a.tracks.filter((t) => t.machine !== 'drift').map(copy), ...pulse] };
 	// An intro (item 70): the main pattern with only the instruments it keeps (Drift's chord is its
@@ -966,11 +966,11 @@ function plainSlot(a0: PatternSlot, parts: readonly (SongPart | null)[], s: numb
 // Drift's Pulse per slot (the plan's item 40), while Drift holds a chord: a breakdown's Off, so
 // the chords swell freely; a build's a 1/16 gate, the tension; and where the form has a drop (Two
 // chords, Build & drop: A coming round after the breakdown) the full slots, A among them, Duck,
-// pumping. A Pulse A has already stays on its full slots (the drop is A's). Its Depth is A's
-// (the knob's, set or not; 70 % if it's at 0). Otherwise, and in the forms without a drop, each
-// slot keeps A's.
+// pumping, unless Pump (item 105) dips it with the rest already. A Pulse A has already stays on its
+// full slots (the drop is A's). Its Depth is A's (the knob's, set or not; 70 % if it's at 0).
+// Otherwise, and in the forms without a drop, each slot keeps A's.
 export const SONG_PULSE_DEPTH = 0.7;
-export function songPulse(a: DriftPulse, plan: { parts: readonly (SongPart | null)[] }, s: number, drifting: boolean): DriftPulse {
+export function songPulse(a: DriftPulse, plan: { parts: readonly (SongPart | null)[] }, s: number, drifting: boolean, pumping = false): DriftPulse {
 	const own: DriftPulse = { pulseMode: a.pulseMode, pulseDepth: a.pulseDepth };
 	const p = plan.parts[s];
 	if (!drifting || !p || p.energy === 'intro') return own;
@@ -980,7 +980,7 @@ export function songPulse(a: DriftPulse, plan: { parts: readonly (SongPart | nul
 	if (p.energy === 'build') return { pulseMode: '1/16', pulseDepth: depth };
 	const drop = plan.parts.some((x) => x?.energy === 'breakdown' || x?.energy === 'build')
 		&& !plan.parts.some((x) => x?.energy === 'breakdown' && x.drumsOut === 'rest'); // (a Slow swell's peak isn't a drop)
-	return drop && !on ? { pulseMode: 'duck', pulseDepth: depth } : own;
+	return drop && !on && !pumping ? { pulseMode: 'duck', pulseDepth: depth } : own;
 }
 
 // The parts END
