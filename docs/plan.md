@@ -653,7 +653,8 @@ CLAUDE.md, "Planned work"). Each note was checked on the built app. **Items 109 
 mockups, drawn in the app itself: `scripts/mockups-229/`):
 - **Note 1, the guitar helper is too large, and Solo**: **along the bottom** (a strip, rather than a small window you drag). Solo
   showed every note of the key on twelve frets, about 47 dots. It becomes **Play along**: one place for the hand and five notes
-  that always fit, the ones that fit best now in green, a little house on the one that sounds like home (item 111).
+  that always fit, the ones that fit best now in green, a little house on the one that sounds like home (item 111: docs/guitar.md, "The guitar helper"). Claude's, in building it: four
+  frets, not the mockup's five, so each finger has one.
 - **Note 2, the spectrogram after New**: a fault (item 109: docs/rail.md).
 - **Note 3, pattern presets on a phone**: they had moved into Edit as A to F came. Sound and Pattern share a row, each half as
   wide; a tap on the name opens the list, the little arrows go (item 112).
@@ -682,9 +683,9 @@ mockups, drawn in the app itself: `scripts/mockups-229/`):
   saved, as green and yellow look alike to some, and a click on it saves (item 110: docs/projects.md, "The top bar and the
   File menu"). Claude's, in building it: a song nobody has saved says Not saved, a first visit's beat too (it read Saved).
 - **Note 16, Pattern Tools**: **A**, of two: the five rare keys small, Octave large; the keys that turn pads on show little pads, the ones
-  for loudness bars (item 111).
+  for loudness bars (item 111: docs/patterns.md, "Tap tempo and Move").
 - **Note 18, Tie**: a fault (item 109: docs/bass.md, "How loud a tied note is").
-- **Note 19, Drift's picture**: **A**, of two: in, held, out, from edge to edge whatever they are, its two rings still dragged (item 111).
+- **Note 19, Drift's picture**: **A**, of two: in, held, out, from edge to edge whatever they are, its two rings still dragged (item 111: docs/drift.md).
 - **The order**: patterns two bars long last but one, and the one to leave for v3 if January gets short: help and the Quest matter more to
   a first visitor.
 

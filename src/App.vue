@@ -86,10 +86,15 @@ watchEffect(() => document.documentElement.classList.toggle('phone-back-on', pho
 	}
 }
 
+/* Over the guitar helper's strip (item 111, GuitarHelper.vue) the whole page can still be scrolled into sight */
+html.gh-docked .container.app-frame {
+	padding-bottom: calc(16px + var(--dock));
+}
+
 /* With the Phone view button over the page's corner, room under the frame, so the last cards
    scroll clear of it (item 74, note 1b) */
 html.phone-back-on .container.app-frame {
-	padding-bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 72px);
+	padding-bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 72px + var(--dock, 0px));
 }
 
 .phone-back {
@@ -98,7 +103,7 @@ html.phone-back-on .container.app-frame {
 	position: fixed;
 	z-index: 2500;
 	right: max(12px, env(safe-area-inset-right, 0px));
-	bottom: max(12px, env(safe-area-inset-bottom, 0px));
+	bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + var(--dock, 0px));
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;

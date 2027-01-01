@@ -4,9 +4,9 @@
      it; one knob size). Three cards; the pedals beside them are everyone's (DrumSequencer's
      Pedals), and Drift uses only the reverb (the rail's Pedals is its send).
      - Swarm: one big screen, the swarm's (each held note of the bar the plates edit, its
-       voices as lines: src/lib/driftView.ts) and its fades on it, a dashed line on a ruler of 9
-       bars spaced as the Synth's Envelope card spaces time (fadeX), dragged by its two grips:
-       the peak for Attack, the end for Release; the swarm fades in and out under it. A click
+       voices as lines: src/lib/driftView.ts) and its fades on it: in from the left edge, held,
+       out to the right one (item 111, A of two mockups; a ruler of 9 bars until then), dragged
+       by the line's two corners, Attack's and Release's; the swarm fades in and out under it. A click
        away from the grips plays the chord, as the screen did before. Six mini knobs beside it
        (Voices, Drift, Attack, Release, Wave, Particle: item 59 put Wave and Particle last),
        Wave ↔ particle's grains under the knobs, and Drops' runs under the screen only while
@@ -21,14 +21,15 @@
     <div class="drift-sound">
         <!-- ── Swarm ── -->
         <div class="pt-card df-card df-swarm" style="grid-area: swarm">
-            <ShapePad class="df-big" :w="SW" :h="SH" :title="guitar ? `Guitar: ${guitar.label}` : 'Swarm'" titleRight :readout="swarmRead"
+            <ShapePad class="df-big" :w="SW" :h="SH"
                 :handles="handles" :active="grip" :reach="GRIP_REACH" @start="onGrip" @move="onDrag" @end="grip = ''" @miss="emit('preview')">
                 <template #under>
                     <span v-if="!chord" class="df-empty">Touch a plate to hold a note</span>
+                    <span class="df-when"><b>{{ inText }}</b><span>Held</span><b>{{ outText }}</b></span>
+                    <span class="df-what"><b>{{ guitar ? `Guitar: ${guitar.label}` : 'Swarm' }}</b><span v-for="(part, i) in swarmRead" :key="i">{{ part }}</span></span>
                 </template>
-                <line v-for="(x, b) in barLines" :key="b" :x1="x" y1="0" :x2="x" :y2="SH" class="sp-axis" />
                 <defs>
-                    <linearGradient :id="fadeId" gradientUnits="userSpaceOnUse" x1="0" :x2="corners.end" y1="0" y2="0">
+                    <linearGradient :id="fadeId" gradientUnits="userSpaceOnUse" x1="0" :x2="SW" y1="0" y2="0">
                         <stop offset="0" stop-color="#fff" stop-opacity="0.08" />
                         <stop :offset="stops.inEnd" stop-color="#fff" stop-opacity="1" />
                         <stop :offset="stops.outStart" stop-color="#fff" stop-opacity="1" />
@@ -37,9 +38,11 @@
                     <mask :id="maskId"><rect x="0" y="0" :width="SW" :height="SH" :fill="`url(#${fadeId})`" /></mask>
                 </defs>
                 <g :mask="`url(#${maskId})`">
-                    <path v-for="(l, i) in lines" :key="i" :d="l.d" class="df-line" :style="{ stroke: `hsl(${l.hue} 85% 70%)`, strokeDasharray: dash }" />
+                    <path v-for="(l, i) in lines" :key="i" :d="l.d" :transform="`translate(0 ${WORDS})`" class="df-line" :style="{ stroke: `hsl(${l.hue} 85% 70%)`, strokeDasharray: dash }" />
                 </g>
-                <path :d="fadePath" class="sp-line df-envline" />
+                <path :d="fadePath" class="df-envfill" />
+                <line v-for="h in handles" :key="h.id" :x1="h.x" :y1="TOP" :x2="h.x" :y2="SH" class="sp-axis" />
+                <path :d="fadePath" class="sp-line" />
             </ShapePad>
             <!-- The knobs written out one by one: MIDI learn's ids must each be on one knob in the source -->
             <div class="sp-minis df-minis">
@@ -242,7 +245,7 @@ import type { DriftMotionView } from '../composables/useDriftMotion';
 import type { Drift } from '../lib/machines/drift';
 import { driftGuitar } from '../lib/machines/driftPresets';
 import {
-    chordKeys, chordLabels, fadeBarLines, fadeCorners, fadeDragged, fadeLine, fadeRulerStops, particleDash, pulseView, swarmLines,
+    chordKeys, chordLabels, envelopePath, fadeDragged, fadeStops, particleDash, pulseView, swarmLines,
 } from '../lib/driftView';
 import { GRAIN_TIPS, PULSE_TIPS, SHAPE_TIPS, SPIN_TIPS, VOICING_TIPS } from './driftTips';
 
@@ -271,31 +274,31 @@ const guitar = computed(() => driftGuitar(props.drift));
 const barsText = (b: number) => (b === 1 ? '1 bar' : b < 1 ? `${b * 4}/4 bar` : `${b} bars`);
 const waveText = (w: number) => (w < 0.34 ? 'Soft' : w < 0.67 ? 'Warm' : 'Bright');
 
-// ── Swarm: the screen's box, its fades on the ruler, the grips ──
+// ── Swarm: the screen's box, its fades from edge to edge, the grips at their corners ──
 const SW = 400, SH = 150;
-const TOP = 8, BOTTOM = SH - 4;
+const TOP = 26, BOTTOM = SH - 2, WORDS = 15;
 const GRIP_REACH = 26; // px: nearer a grip a press drags it; elsewhere a click plays the chord
 const grip = ref('');
-const corners = computed(() => fadeCorners(props.drift, SW));
-const stops = computed(() => fadeRulerStops(props.drift, SW));
-const barLines = fadeBarLines(SW);
-const fadePath = computed(() => fadeLine(props.drift, SW, TOP, BOTTOM));
-const handles = computed(() => [{ id: 'attack', x: corners.value.peak, y: TOP }, { id: 'release', x: corners.value.end, y: BOTTOM }]);
+const stops = computed(() => fadeStops(props.drift));
+const fadePath = computed(() => envelopePath(props.drift, SW, SH, TOP, BOTTOM));
+const handles = computed(() => [{ id: 'attack', x: stops.value.inEnd * SW, y: TOP }, { id: 'release', x: stops.value.outStart * SW, y: TOP }]);
 function onGrip(p: PadPoint) {
     grip.value = nearestHandle(handles.value, p);
 }
 function onDrag(p: PadPoint) {
-    if (grip.value === 'attack') props.drift.attack = fadeDragged('attack', p.x, SW, props.drift.attack);
-    else if (grip.value === 'release') props.drift.release = fadeDragged('release', p.x, SW, props.drift.attack);
+    if (grip.value === 'attack') props.drift.attack = fadeDragged('attack', p.x, SW);
+    else if (grip.value === 'release') props.drift.release = fadeDragged('release', p.x, SW);
 }
-// The voices drawn over the sound's own length: Attack, a bar, Release
-const lines = computed(() => swarmLines(props.drift, props.notes, Math.max(24, corners.value.end), SH));
+// (clear of the words at its top and its foot, on a short screen too)
+const lines = computed(() => swarmLines(props.drift, props.notes, SW, SH - 2 * WORDS));
 const dash = computed(() => particleDash(props.drift));
+// What the screen says: the fades over its two ends, and what sounds at its foot
+const fadeText = (bars: number) => (guitar.value && bars <= 0.25 ? 'at once' : barsText(bars));
+const inText = computed(() => `In ${fadeText(props.drift.attack)}`), outText = computed(() => `Out ${fadeText(props.drift.release)}`);
 const swarmRead = computed(() => {
-    const d = props.drift;
+    const d = props.drift, wave = waveText(d.wave).toLowerCase();
     const grains = d.particle > 0 ? `${GRAIN_NAMES[d.grain].toLowerCase()} ${pct(d.particle)}` : guitar.value ? 'strummed' : 'a wave';
-    if (guitar.value) return `${grains} · arm ${pct(d.drift)} · ${waveText(d.wave).toLowerCase()}\nin ${d.attack > 0.25 ? barsText(d.attack) : 'at once'} · out ${d.release > 0.25 ? barsText(d.release) : 'at once'}`;
-    return `${d.voices} voices · drift ${pct(d.drift)} · ${waveText(d.wave).toLowerCase()} · ${grains}\nin ${barsText(d.attack)} · out ${barsText(d.release)}`;
+    return guitar.value ? [grains, `arm ${pct(d.drift)}`, wave] : [`${d.voices} voices`, `drift ${pct(d.drift)}`, wave, grains];
 });
 
 // ── Chord: the keyboard upright (a box 100 wide, KU_H tall: the keys the first KU_KEY, the
@@ -386,10 +389,46 @@ const pulseRead = computed(() => {
     vector-effect: non-scaling-stroke;
 }
 
-.df-envline {
-    stroke-dasharray: 3 4;
-    opacity: .7;
+.df-envfill {
+    fill: var(--sp-line);
+    opacity: .07;
 }
+
+/* The words on the screen: the fades over its ends, what sounds at its foot; a press goes through them */
+.df-when,
+.df-what {
+    position: absolute;
+    z-index: 1;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    pointer-events: none;
+    font: 700 10px/12px var(--pt-font);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--sp-ink);
+    text-shadow: 0 0 3px var(--sp-bg), 0 0 3px var(--sp-bg), 0 0 6px var(--sp-bg);
+}
+
+.df-when {
+    top: 8px;
+    justify-content: space-between;
+}
+
+.df-when span { opacity: .6; }
+.df-when b { flex: 1 1 0; font-weight: inherit; }
+.df-when b:last-child { text-align: right; }
+
+.df-what {
+    bottom: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 10px;
+}
+
+.df-what b { font-weight: inherit; }
+.df-what span { opacity: .75; font-weight: 600; }
 
 .df-empty {
     position: absolute;

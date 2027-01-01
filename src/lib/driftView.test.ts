@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
-	chordKeys, chordLabels, envelopePath, FADE_BARS, fadeBarLines, fadeBarsAt, fadeCorners, fadeDragged, fadeRulerStops, fadeStops, fadeX, keyName,
+	chordKeys, chordLabels, envelopePath, fadeDragged, fadeShare, fadeStops, keyName,
 	KEYS_HI, KEYS_LO, midiOf, particleDash, pitchY, pulseView, railBarDots, railNamesFit, swarmLines,
 } from './driftView';
 import { DRIFT_DEFAULTS } from './machines/drift';
 
 describe('the swarm\'s screen', () => {
-	it('shows Attack, a bar held and Release across', () => {
-		expect(fadeStops({ attack: 1, release: 2 })).toEqual({ inEnd: 0.25, outStart: 0.5 });
-		expect(envelopePath({ attack: 1, release: 1 })).toMatch(/^M0 /);
+	// (item 111: a ruler of 9 bars until then, half empty after a short sound)
+	it('fills the screen, edge to edge, whatever Attack and Release are, something held between them', () => {
+		for (const attack of [0.25, 1, 4]) for (const release of [0.25, 1, 4]) {
+			const { inEnd, outStart } = fadeStops({ attack, release });
+			expect(outStart - inEnd).toBeGreaterThan(0.07);
+			expect(envelopePath({ attack, release }, 400, 150)).toMatch(/^M0 148 .* L400 148$/);
+		}
+		// Longer, wider; neither moves the other
+		expect(fadeShare(1)).toBeCloseTo(0.23, 9);
+		expect(fadeShare(4)).toBeCloseTo(0.46, 9);
+		expect(fadeStops({ attack: 1, release: 4 }).inEnd).toBe(fadeStops({ attack: 1, release: 0.25 }).inEnd);
 	});
 
 	it('draws a line per voice of each note, higher notes higher', () => {
@@ -55,42 +63,16 @@ describe('the rail\'s Drift row (item 37)', () => {
 });
 
 describe('Drift\'s Sound section (item 52)', () => {
-	it('the fades\' ruler: 9 bars spaced as the Synth\'s Envelope card spaces time, and back', () => {
-		expect(FADE_BARS).toBe(9);
-		expect(fadeX(0, 300)).toBe(0);
-		expect(fadeX(9, 300)).toBe(300);
-		expect(fadeX(20, 300)).toBe(300);
-		// In 1 bar and out 1 bar: over half the screen (a third on an even ruler)
-		expect(fadeX(3, 300) / 300).toBeCloseTo(Math.sqrt(1 / 3), 6);
-		for (const b of [0.25, 1, 2.5, 6, 9]) expect(fadeBarsAt(fadeX(b, 400), 400)).toBeCloseTo(b, 9);
-		expect(fadeBarsAt(-20, 400)).toBe(0);
-		expect(fadeBarsAt(900, 400)).toBe(9);
-		// The bar lines: 0 to 9, each narrower than the one before
-		const lines = fadeBarLines(400);
-		expect(lines).toHaveLength(10);
-		expect(lines[0]).toBe(0);
-		expect(lines[9]).toBe(400);
-		for (let b = 2; b < 10; b++) expect(lines[b] - lines[b - 1]).toBeLessThan(lines[b - 1] - lines[b - 2]);
-	});
-
-	it('the fades\' corners, and the swarm\'s fade under them', () => {
-		const c = fadeCorners({ attack: 1, release: 2 }, 300);
-		expect(c).toEqual({ peak: fadeX(1, 300), hold: fadeX(2, 300), end: fadeX(4, 300) });
-		const s = fadeRulerStops({ attack: 1, release: 2 });
-		expect(s.inEnd).toBeCloseTo(c.peak / c.end, 9);
-		expect(s.outStart).toBeCloseTo(c.hold / c.end, 9);
-	});
-
-	it('a grip dragged sets Attack or Release in quarter bars, 1/4 to 4', () => {
-		const w = 400;
-		expect(fadeDragged('attack', fadeX(2, w), w, 1)).toBe(2);
-		expect(fadeDragged('attack', fadeX(1.1, w), w, 1)).toBe(1);
-		expect(fadeDragged('attack', 0, w, 1)).toBe(0.25);
-		expect(fadeDragged('attack', w, w, 1)).toBe(4);
-		// Release from the bar held's end: Attack 1, so the end at 4 bars is Release 2
-		expect(fadeDragged('release', fadeX(4, w), w, 1)).toBe(2);
-		expect(fadeDragged('release', fadeX(1.5, w), w, 1)).toBe(0.25);
-		expect(fadeDragged('release', w * 2, w, 1)).toBe(4);
+	it('a grip dragged sets Attack or Release in quarter bars, 1/4 to 4, and stays where it was put', () => {
+		const w = 400, at = (v: { attack: number; release: number }) => { const s = fadeStops(v); return [s.inEnd * w, s.outStart * w]; };
+		for (let bars = 0.25; bars <= 4; bars += 0.25) {
+			const [attack, release] = at({ attack: bars, release: bars });
+			expect(fadeDragged('attack', attack, w)).toBe(bars);
+			expect(fadeDragged('release', release, w)).toBe(bars);
+		}
+		// Past either end, or the middle
+		expect([fadeDragged('attack', -30, w), fadeDragged('attack', w, w)]).toEqual([0.25, 4]);
+		expect([fadeDragged('release', w + 30, w), fadeDragged('release', 0, w)]).toEqual([0.25, 4]);
 	});
 
 	it('the chord\'s keyboard: C1 to B6, the held notes lit in their colours, named', () => {

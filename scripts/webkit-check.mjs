@@ -218,8 +218,9 @@ async function falling(wrong, name, open, back) {
 	await shoot(`${name} falling notes`);
 	await click(back);
 }
-/** The guitar helper (item 98), turned on as the song plays: its letters big, its neck as wide as the sheet, each
-    finger drawn on it, the beats counted down */
+/** The guitar helper (item 98), turned on as the song plays: its letters big, its neck along the sheet, each finger drawn
+    on it; in the small views the beats counted down, in the Full view a strip at the window's foot (item 111). Then Play
+    along, its dots on the neck */
 async function guitar(wrong, name, on) {
 	for (const k of on) await click(k);
 	const lit = new Set();
@@ -227,21 +228,28 @@ async function guitar(wrong, name, on) {
 	// (Four seconds from the first lamp out: all 16 stay lit while a chord has over four bars left, as some rolled songs start with)
 	for (let t = 0; t < 400 && t < from + 40; t++) {
 		await sleep(100);
+		if (last?.strip) break; // (no lamps there)
 		last = await js(`const s = document.querySelector('.gh-sheet'); if (!s) return null;
 			const box = (e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom].map(Math.round); };
-			return { sheet: box(s), neck: box(s.querySelector('.gn-svg')), board: box(s.querySelector('.gn-board')), letters: parseFloat(getComputedStyle(s.querySelector('.gh-now .gh-name')).fontSize),
+			return { strip: !!s.closest('.gh-dock'), foot: innerHeight, sheet: box(s), neck: box(s.querySelector('.gn-svg')), board: box(s.querySelector('.gn-board')), letters: parseFloat(getComputedStyle(s.querySelector('.gh-now .gh-name')).fontSize),
 				lit: s.querySelectorAll('.gh-lamps i.lit').length, name: s.querySelector('.gh-now').textContent.trim(),
 				fingers: [...s.querySelectorAll('.gn-finger')].filter((f) => f.style.opacity === '1').map(box) };`);
 		if (last) lit.add(`${last.name} ${last.lit}`);
 		if (lit.size === 1) from = t;
 	}
 	if (!last) { wrong.push("the guitar helper didn't open"); return; }
-	const { sheet, neck, board, letters, fingers } = last, wide = (b) => b[2] - b[0];
+	const { strip, foot, sheet, neck, board, letters, fingers } = last, wide = (b) => b[2] - b[0];
 	if (letters < 60) wrong.push(`the guitar helper's chord is ${letters} px tall`);
-	if (wide(neck) < wide(sheet) * .9 || neck[3] - neck[1] < 150) wrong.push(`its neck is ${wide(neck)} px of ${wide(sheet)}, ${neck[3] - neck[1]} px tall`);
+	if (wide(neck) < wide(sheet) * (strip ? .75 : .9) || neck[3] - neck[1] < 130) wrong.push(`its neck is ${wide(neck)} px of ${wide(sheet)}, ${neck[3] - neck[1]} px tall`);
 	if (!fingers.length || fingers.some((f) => f[0] < board[0] || f[2] > board[2] + 1 || f[1] < board[1] - 1 || f[3] > board[3] + 1)) wrong.push(`its fingers are off the neck: ${JSON.stringify(fingers)} on ${board}`);
-	if (lit.size < 4) wrong.push(`its lamps didn't count down (${[...lit].join(', ')})`);
+	if (strip && (Math.abs(sheet[3] - foot) > 1 || sheet[3] - sheet[1] > foot * .34)) wrong.push(`the guitar helper's strip is at ${sheet}, the window ${foot} px tall`);
+	if (!strip && lit.size < 4) wrong.push(`its lamps didn't count down (${[...lit].join(', ')})`);
 	await shoot(`${name} guitar helper`);
+	await click('.gh-head .gh-sw .gh-key:last-child');
+	await sleep(300);
+	const dots = await js(`const n = document.querySelector('.gn-svg').getBoundingClientRect(); return [...document.querySelectorAll('.gn-note')].map((d) => d.getBoundingClientRect()).filter((d) => d.width > 5 && d.left >= n.left && d.right <= n.right && d.top >= n.top && d.bottom <= n.bottom).length;`);
+	if (dots < 10) wrong.push(`Play along has ${dots} dots on the neck`);
+	await shoot(`${name} play along`);
 	await click('.gh-x');
 }
 /** The first visit's quick tour (item 57), by Next to its end: what's wrong with it goes into `wrong` */
