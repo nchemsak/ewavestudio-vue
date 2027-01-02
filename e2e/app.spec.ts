@@ -3459,7 +3459,8 @@ test('every control can be clicked, none drawn over by another, at every width, 
 			await showKey(page, machine).click();
 			for (const tab of tabs) {
 				if (tab) await page.getByRole('tab', { name: tab, exact: true }).click();
-				expect(await covered(), `${width} px, ${machine}${tab ? `, ${tab} tab` : ''}`).toEqual([]);
+				// (polled: Play slides into a small window's foot, item 112, and what's really covered stays so)
+				await expect.poll(covered, `${width} px, ${machine}${tab ? `, ${tab} tab` : ''}`).toEqual([]);
 			}
 		}
 		await showKey(page, 'Synth').click();
@@ -9753,6 +9754,7 @@ test('Melody Maker: Generate is the card\'s last line, and the screen says to pr
 	expect(wide.k.y).toBeGreaterThan(wide.s.y + wide.s.height);
 	await page.setViewportSize({ width: 390, height: 1200 });
 	await openPart(page, 'Compose');
+	await expect(card.locator('.mm-kb .kb-white')).toHaveCount(7); // (the card fits itself to its width a frame later: one octave, then these lines)
 	const narrow = await at();
 	expect(narrow.g.y).toBeGreaterThan(narrow.r.y + narrow.r.height);
 	expect(narrow.r.y).toBeGreaterThan(narrow.k.y + narrow.k.height);
