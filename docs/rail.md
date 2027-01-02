@@ -290,7 +290,7 @@ lists the other files.
   under the chain (`long`, MachineRail's `transport` slot, both gone): the rail is a part that can be
   closed since, and Play has to be there whichever part is open. (Where the page has moved down past
   it to show a part, in a window lower than the page, a second Play shows over the boxes: "The Full view
-  in pieces"; in a small window beside the instruments at the foot, item 112.) Play's green LED (top
+  in pieces"; in a small window Play itself is at the foot, beside the instruments, item 120.) Play's green LED (top
   left) blinks on each beat's step (`currentStep % 4 === 0`, as the pads light: up to 100 ms
   early); REC's red LED blinks while armed (steady with `prefers-reduced-motion`) and stays lit
   while recording, and REC reads **REC**, **ARMED** or the take's time (`0:42`). While

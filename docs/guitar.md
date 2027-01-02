@@ -119,7 +119,8 @@ has to be turned on in settings". Nothing else in the app mentions it, the help 
   someone playing sits back from the screen with both hands busy.
 - **Turning it on**: the gear's **Extras** in the Full view, a guitar in the ☰ menu's last row in the Simple view and
   phone mode (which opens it at once). From then a small **guitar key** is in the top bar, before "?" (before Undo in the
-  two small views). `useGuitar.ts` keeps it, with Lefty and the capo's switch, in this browser (`guitar`): they're the
+  two small views). **In the Full view under 720 px, and on a phone, there's no key**: the switch in the gear shows the window and hides it (item 120; the maintainer: "make that a show/hide from the settings menu in
+  this view without the extra step"). `useGuitar.ts` keeps it, with Lefty and the capo's switch, in this browser (`guitar`): they're the
   person's, not the project's, so a project is saved and shared as before.
 - **The screen** (`GuitarHelper.vue`, a chunk of its own, fetched when it's first opened): the chord now, the next one, and
   the neck. In Loop it follows the pattern showing: its one chord, or Drift's own bars. The screen doesn't go to

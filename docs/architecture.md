@@ -122,7 +122,8 @@ src/components/
                          "Your song is as you left it, not saved yet" (item 84, "The safety copy"); and
                          Play with nothing to play: "Tap a pad, or roll a song" (item 85, docs/rail.md)
   ExportDialog.vue       The Export audio dialog (see "Export audio")
-  PedalPatterns.vue      The Pedals part's header (item 102): the patterns A–F, and SONG | JUST B; a chunk of its own
+  PedalPatterns.vue      The Pedals part's header (item 102): the patterns A–F, and SONG | JUST B; a chunk of its own; the
+                         Simple view's "Pedals for: Whole song | Just B" too (`simple`)
   PresetStepper.vue      A machine's presets as a stepper (◂ name ▸, the name opening the list)
                          and its dice, in the Sound section's and the Step Sequencer's headers
                          (item 50; PresetButtons.vue's boxes in the transport card until then;
@@ -172,12 +173,12 @@ src/components/
                          keys beside SONG, the window both share and what's in each (chunks of their own), items
                          104 and 106 (docs/patterns.md, "The song's crash", "The song's sweep")
   PlayedBy.vue, DrummerCard.vue, DrummerKitSwitch.vue, drummerNow.ts  The drummer (item 106): Machine | Drummer, its
-                         card (a chunk of its own) or its row on a small screen, its two kits, and what the card is
+                         card (with DrumSound.vue) or its row on a small screen, its two kits, and what the card is
                          told (docs/drums.md, "The drummer"); the slots' pictures are composables/useDrumPictures.ts
   ambienceIcons.ts       The ambient sounds' pictures, for their row and the phone's Song sheet
-  AmbienceRow.vue        The ambient sounds' row over the pattern keys (item 82; a chunk of its own); AmbienceStrip.vue,
-                         the Simple view's strip of them (a chunk of its own); Stairs.vue, the
-                         Simple view's levels, that strip's and the rack's
+  AmbienceRow.vue        The ambient sounds' row over the pattern keys (item 82; a chunk of its own); AmbienceBox.vue,
+                         the Simple view's box of them (item 120; a chunk of its own); Stairs.vue, the
+                         Simple view's levels, that box's and the rack's
   TransportKeys.vue      Play, REC and Roll a song, rubber keys in the transport's row (see "Play
                          and REC, Record a take"); Roll a song's key holds its style's ▾
   LoopSong.vue           Loop | Song beside Play, in all three views: what Play plays (item 92; see

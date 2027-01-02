@@ -154,8 +154,8 @@ files.
     own: its Pads page has a strip and Drums' Level knob.)
   - **How much goes into the pedals is on the FX page** (`PedalSends.vue`), a knob in each instrument's
     colour beside its card, upright in a row under the cards: the rail's Pedals. It was on Bass's, Drums' and
-    Drift's Sound pages, called Pedals on two and Reverb on the third, and the Synth's was nowhere. To make
-    room, the FX page's short layout is used up to 760 px tall, and upright up to 1160 px.
+    Drift's Sound pages, called Pedals on two and Reverb on the third, and the Synth's was nowhere. Each says **Synth FX**, Bass FX, Drums FX,
+    Drift FX since item 120 ("Into the pedals" over every one until then; the maintainer's note 1 after PR 239: "rename that better").
   - **The Mod page in five tiles** (their dials went in item 103, below; look A; B kept the patch bay and drew the picked one large):
     **Pitch, Filter, Pulse, Level, FM** side by side, each with a dial of the setting it moves; a tap moves
     that one, ringed in amber, the swing an arc round its dial and a dot riding it (`LfoTiles.vue`,
@@ -455,40 +455,24 @@ files.
 - **Mod, Drift's**: the X/Y pad beside Motion and Pulse (over them upright), all three filling the
   page since item 97, a picture on each key. **Pulse without 1/32** (DriftModPage's `play` prop): a project that has it still
   plays it, with no key lit; the Full view has it.
-- **FX** (since item 71; the maintainer, after its picks: "a lot of space above and below the
-  pedals… moving the lo-fi pedal underneath the others and horizontally long (similar to how it
-  currently is in the Full desktop view)… evenly distributed and symmetrical"): **delay,
-  overdrive and reverb across, in the Full view's shape (118 × 183), the lo-fi deck under them**
-  (TapeEffect's `deck` layout, as the Full view's Pedals have it), as wide as the three (**four since item 105**: Pump after the
-  reverb, 0.7 of their width, one knob and its picture; `--pv-pedal` is the page's width over 3.7). The
-  group is in the middle of the page, as large as it fits with at least 32 px round it, the
-  pedals at most 240 px wide (the same upright). The page is a size container (`cqw`, `cqh`):
-  `--pv-pedal` is the pedals' width from the page's size, the deck's height is `--pv-deck-h`
-  (140 px). Knobs 60 px, the treadle 72 px tall, ON / OFF over it (item 71) with room kept for it
-  (the knobs' names never touch it). The deck for a finger: its treadle 96 × 52 over its name,
-  the window with the reels (or the record) larger, AGE, WOBBLE, TAPE | VINYL and PHONE spread
-  along the rest, its light in its corner. **At its foot** (`.fx-foot`, as wide as the deck), since
-  item 82: **the ambient sounds' strip** (`AmbienceStrip.vue`, 88 px: a picture key a sound, eight since item 118, for the pattern showing,
-  then Near–Far and Breathe, item 94, and their level as Stairs, behind "⋯" on a page under 574 px; docs/effects.md, "Ambient sounds") and under it
-  the **Just B** key (item 73, way B of two mockups): the pattern showing's own pedals and levels,
-  lit in its colour while it has them (docs/effects.md, "A pattern's own pedals and mix"; until item
-  82 in a band of its own at the page's foot). To make room the deck is 116 px, not 140, with 14 px
-  between and at least 12 round the group (24 and 32 before): the pedals are 177 to 240 px wide.
-  **How much of each instrument goes into the pedals** is down the page's left edge since item 97 (112 px, 76
-  under 1100 px wide), upright across its top.
-  **A short or narrow page** (under 760 px tall or 640 wide, and upright under 1160 px tall since item 97: the
-  row of knobs over the pedals takes 60 to 100 px, and at 834 × 1112 the pedals ran into the lo-fi): the strip and the key are side by side,
-  56 px, a 104 px deck, 10 px between and 6 round, so the pedals keep the height their knobs need;
-  52 px knobs and a 50 px treadle under 660 px tall or 640 wide, 44 and 42 under 640 px tall (at 960
-  × 600). That treadle's size never took effect before item 82 (another rule outranked it). The deck
-  is at least 600 px wide when it can be (the group then as wide as it, the pedals at its ends and in
-  its middle), and a deck under 660 px, then under 540 px, closes up (a smaller treadle and window,
-  then 52 px knobs; container queries on the deck). Until item 71: four stomp boxes in a row, at most
-  220 × 340 (two by two upright), the lo-fi's window over its treadle. **REV is left out** (ReverbEffect's `noReverse` prop, TONE then in
-  the middle of its row): its swells are the Full view's; a project with REV on still plays it
-  (TONE's neighbour then reads SWELL). **PHONE stays** on the lo-fi pedal (round 3 hid it; the
-  maintainer: "bring phone switch back"). PING PONG and CRUSH are a bigger lever (56 × 44 to
-  press), TAPE | VINYL and PHONE bigger words and slots.
+- **FX since item 120** (the maintainer's note 1 after PR 239: "the FX page looks a little weird on simple view. The distance between knobs, the
+  size of the knobx, the thickness of the veritical stripe with the pedals name is really thin, The floating "Just E" button in the bottom middle. The
+  tiny pump pedal with a tiny display"; look B of three mockups, `scripts/mockups-239/`): **six boxes alike, three across and two down**, delay, overdrive,
+  reverb, then pump, lo-fi and the ambient sounds, at every size and upright too (two across and three down left each too low for its knobs).
+  - **Each box**: its name and its light on a band across the top, its knobs in one row, all one size and evenly apart, and a treadle that says ON / OFF.
+    **Pump's picture is most of its box**, its one knob beside it, larger. Lo-fi has its window over its knobs, TAPE | VINYL standing and the telephone.
+    The ambient sounds' (`AmbienceBox.vue`, a chunk of its own): eight picture keys, four by two, then Near–Far, Breathe and their level as Stairs; its light says the pattern has
+    one (docs/effects.md, "Ambient sounds").
+  - **"Pedals for: Whole song | Just B"** at the page's top right, in place of the Just B key under the boxes (`PedalPatterns.vue` with `simple`: docs/effects.md,
+    "A pattern's own pedals and mix").
+  - The sizes are all in the FX block of `_playView.scss`, from the page's own (`cqw`, `cqh`): `--fx-w` and `--fx-h` a box's, `--pv-knob` its knobs' (77 px at 1440 × 900,
+    42 at 600 × 960), `--fx-band`, `--fx-tread`. The pedals are the Full view's components, laid out by that block alone (TapeEffect's and PumpEffect's `layout="box"`).
+    Phone mode's FX page is as it was. **How much of each instrument goes into the pedals** is down the page's left edge since item 97, upright across its top.
+  - **REV is left out** (ReverbEffect's `noReverse` prop): its swells are the Full view's; a project with REV on still plays it (TONE's neighbour
+    then reads SWELL). **PHONE stays** on lo-fi (round 3 hid it; the maintainer: "bring phone switch back").
+  - From item 71 until then: three pedals across in the Full view's shape (118 × 183), Pump after them from item 105, 0.7 of their width; the lo-fi deck under them, as wide;
+    under that the ambient sounds on a strip (item 82) and the Just B key (item 73). Before item 71, four stomp boxes in a row.
+  - Tests: "item 71: the Simple view key…; item 120: its FX page…" measures every part of every box at nine sizes: in its box, over nothing else.
 - **Key since item 99**: the Full view's own card (`is-stacked`), as tall as the page: the melody, across or
   falling, over the piano (36 % of the height, at most 320 px; 30 % upright; two octaves from 560 px of card, one
   under it), then Scale, Range and Generate, on one line where the card is wide. An arpeggio's settings come in on

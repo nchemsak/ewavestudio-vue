@@ -413,8 +413,8 @@ sharpens the start of whatever the slot plays, a kit sound or a kept one.
   - With the machine, or with the kit not here, the pattern's beat plays.
   - **In Roll a song**: in about one song in three of the kinds with the recorded drummer (docs/patterns.md, "Styles").
   - **Saved** as `patterns.solos`, only once a pattern has one; a project from before has none. Counted `tool/drum_solo`.
-- **Where** (look A of two): **Played by, Machine | Drummer** in Drums' Sound header (`PlayedBy.vue`); its card (`DrummerCard.vue`, a
-  chunk of its own) is under the four slots' cards, which are lower while it's there, so the part is no taller: the bar as it's played, the pattern's hits filled and its own outlined,
+- **Where** (look A of two): **Played by, Machine | Drummer** in Drums' Sound header (`PlayedBy.vue`); its card (`DrummerCard.vue`, in
+  the same chunk as Drums' Sound since item 120: as one of its own it came a moment after, and the Simple view's four rows jumped up for it, the maintainer's note 2 after PR 239) is under the four slots' cards, which are lower while it's there, so the part is no taller: the bar as it's played, the pattern's hits filled and its own outlined,
   the kit, the four knobs, and by its name "Your beat, plus fills" ("Plays your pads, and adds to them" until item 116). Up to 700 px wide the knobs are under the screen. In the Simple view and the phone it's a row on the Sound
   page (`small`). The drums' pictures are one of its takes of each (`useDrumPictures()`, for the slots' cards and the Simple view's keys).
 - **How loud**: each style is as loud as the drums it was heard instead of (K-weighted; its `gain`), within a decibel for most of the

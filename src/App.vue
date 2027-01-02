@@ -13,11 +13,6 @@
 		</div>
 	</main>
 	<PwaNotice />
-	<!-- On a phone showing the Full view: always a way back to the phone view -->
-	<button v-if="phoneOnPhone && phoneFull" type="button" class="phone-back" @click="setPhoneFull(false)">
-		<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2.5" /><circle cx="18" cy="12" r="1" /></svg>
-		Phone view
-	</button>
 	<!-- A phone held upright: the phone layout is made for landscape (usePhoneMode.ts). Its Play plays
 		 the app hidden behind it -->
 	<PhoneHint v-if="phoneHint" :playing="!!synth?.isPlaying" :can-play="synth?.nothingToPlay === false" @play="synth.play()"
@@ -42,15 +37,13 @@ useTheme();
 // Installing the app and using it offline: registers the service worker (builds only)
 usePwa();
 // Phone mode and the Play view: the layout covers the page, so the page itself doesn't scroll
-const { active: phoneActive, hint: phoneHint, onPhone: phoneOnPhone, full: phoneFull, setFull: setPhoneFull } = usePhoneMode();
+const { active: phoneActive, hint: phoneHint, setFull: setPhoneFull } = usePhoneMode();
 // The Play view (usePlayView.ts) covers the page too
 const { active: playActive } = usePlayView();
 watchEffect(() => document.documentElement.classList.toggle('phone-mode', phoneActive.value || playActive.value || phoneHint.value));
 // (its messages sit over its bottom bar: _notices.scss)
 watchEffect(() => document.documentElement.classList.toggle('play-view-on', playActive.value));
 const synth = ref(null); // (DrumSequencer, for the upright phone's Play)
-// The Phone view button showing: the page ends lower (item 74) and the messages sit over it (_notices.scss)
-watchEffect(() => document.documentElement.classList.toggle('phone-back-on', phoneOnPhone.value && phoneFull.value));
 </script>
 
 <style scoped>
@@ -84,39 +77,5 @@ watchEffect(() => document.documentElement.classList.toggle('phone-back-on', pho
 		align-content: safe center;
 		min-height: 100vh;
 	}
-}
-
-/* With the Phone view button over the page's corner, room under the frame, so the last cards
-   scroll clear of it (item 74, note 1b) */
-html.phone-back-on .container.app-frame {
-	padding-bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 72px);
-}
-
-.phone-back {
-	/* Above everything (the desktop's pad numbers sit at z-index 1000), and in the accent, so it
-	   stands out from the page under it */
-	position: fixed;
-	z-index: 2500;
-	right: max(12px, env(safe-area-inset-right, 0px));
-	bottom: max(12px, env(safe-area-inset-bottom, 0px), calc(var(--foot-h) + 12px)); /* (over a small window's foot) */
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-	padding: 11px 18px 11px 14px;
-	border: 2px solid rgba(255, 255, 255, .85);
-	border-radius: 999px;
-	color: #fff;
-	font: 700 14px/1 var(--pt-font);
-	letter-spacing: .04em;
-	background: linear-gradient(135deg, hsl(var(--pt-accent) 78% 56%), hsl(var(--pt-accent-2) 82% 44%));
-	box-shadow: 0 8px 22px rgba(0, 0, 0, .55), 0 0 18px hsl(var(--pt-accent) 90% 60% / .55);
-}
-
-.phone-back svg {
-	width: 20px;
-	height: 20px;
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 2;
 }
 </style>

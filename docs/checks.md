@@ -211,7 +211,7 @@ view shows, so they're there before Drift is opened; 32 photos of them, four siz
 same to the pixel as before) and **the MIDI file's writer** (`midi.ts`, into the export engine's chunk;
 the note numbers the app starts with are `midiNotes.ts`): 788.5 kB.
 Its part 2, the ambient sounds, made it 796 kB, their generators (`ambienceSounds.ts`, 4 kB: fetched
-the first time a pattern has one) and the Simple view's strip (`AmbienceStrip.vue`) apart from it.
+the first time a pattern has one) and the Simple view's strip (`AmbienceStrip.vue`, `AmbienceBox.vue` since item 120) apart from it.
 Item 83 passed it (813 kB) and split off **Drift's Sound cards** (`DriftSound.vue`, 16 kB and 7 kB of
 CSS: fetched as the Full view shows), **phone mode's pads for Drift** (`DriftPhonePads.vue`, 6 kB and
 7.5 kB of CSS: fetched as phone mode or the Simple view shows) and **what the LFO moves**

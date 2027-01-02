@@ -43,7 +43,8 @@ For something new, in short:
   and sheets. Until item 86 each had its own way, or none: in the Simple view and on a phone the focus
   stayed on the page behind and Escape did nothing, and in Export audio Tab went out of the dialog.
   - Opened, the focus goes to the sheet itself, so nothing is ringed and a phone doesn't bring up its
-    keyboard; in a list, to the row that's chosen, with ↑ and ↓ through the rows.
+    keyboard; in a list, to the row that's chosen, with ↑ and ↓ through the rows. A list that would open out of sight goes to the other side of its key (`intoSight()`, item 120:
+    docs/conventions.md, "Layout").
   - Tab stays inside, round its ends. Escape closes the one on top, wherever the focus is (a finger
     leaves it on the page).
   - Closed, the focus goes back to the key that opened it, unless something else has it by then. That

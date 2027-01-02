@@ -141,7 +141,7 @@ const floor = (el?: Element) => (el?.closest('.ds-foot') ? innerHeight : pageFlo
 const inSight = (b: Box, el?: Element) => b.top >= -2 && b.left >= -2 && b.top + b.height <= floor(el) + 2 && b.left + b.width <= innerWidth + 2;
 const cornerOf = (el: Element) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8;
 
-const PLAYS = { ...TOUR_STEPS[0].at, full: '.ds-transport .tk-play, .ds-foot .tk-play' }; // (a small window has a second at its foot)
+const PLAYS = TOUR_STEPS[0].at;
 
 const pads = computed(() => step.value.id === 'pad');
 const wide = computed(() => Math.min(page.width - 2 * edge.value, phone.value ? (pads.value || step.value.more ? 248 : 300) : pads.value && props.view === 'simple' ? 312 : 400));

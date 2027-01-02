@@ -1,0 +1,175 @@
+diff --git a/src/components/DrumSequencer.vue b/src/components/DrumSequencer.vue
+index 3595140..2f5c85a 100644
+--- a/src/components/DrumSequencer.vue
++++ b/src/components/DrumSequencer.vue
+@@ -423,7 +423,7 @@
+ 				<div class="transport-row">
+ 					<div class="transport-knobs">
+ 						<!-- Volume -->
+-						<div class="position-relative text-center knob-wrap">
++						<div data-k="volume" class="position-relative text-center knob-wrap">
+ 							<!-- The LFO's Level target shows on it (a dot and an arc; LfoModKnob reads the view) -->
+ 							<LfoModKnob :lfoView="lfoView" valueKey="level" rangeKey="levelRange" midi-id="transport.volume" v-model="volume" label="Volume" :value-text="`${Math.round(volume * 100)}%`" :min="0" :max="1" :step="0.01" size="medium"
+ 								:useThemeArc="true" @knobStart="activeKnob = 'volume'" @knobEnd="activeKnob = null" />
+@@ -433,7 +433,7 @@
+ 						</div>
+ 
+ 						<!-- Tempo -->
+-						<div class="position-relative text-center tempo-wrap">
++						<div data-k="tempo" class="position-relative text-center tempo-wrap">
+ 							<Knob midi-id="transport.tempo" v-model="tempo" label="Tempo" :min="20" :max="300" :step="1" size="medium"
+ 								:detents="TEMPO_DETENTS"
+ 								:useThemeArc="true" @knobStart="activeKnob = 'tempo'" @knobEnd="activeKnob = null" />
+@@ -454,7 +454,7 @@
+ 						</div>
+ 
+ 						<!-- Swing -->
+-						<div class="position-relative text-center knob-wrap">
++						<div data-k="swing" class="position-relative text-center knob-wrap">
+ 							<Knob midi-id="transport.swing" v-model="swing" label="Swing" :value-text="swingText" :min="0" :max="0.5" :step="0.01" size="medium"
+ 								:detents="SWING_DETENTS"
+ 								:useThemeArc="true" @knobStart="activeKnob = 'swing'" @knobEnd="activeKnob = null" />
+@@ -465,7 +465,7 @@
+ 						</div>
+ 
+ 						<!-- Feel (item 87, src/audio/feel.ts): from Tight (0, today's sound) to Loose -->
+-						<div class="position-relative text-center knob-wrap">
++						<div data-k="feel" class="position-relative text-center knob-wrap">
+ 							<Knob midi-id="transport.feel" v-model="feel" label="Feel" :value-text="feelText(feel)" :min="0" :max="1" :step="0.01" size="medium"
+ 								:useThemeArc="true" @knobStart="activeKnob = 'feel'" @knobEnd="activeKnob = null" />
+ 							<div class="stepper-value" aria-live="polite" :title="FEEL_TIP">{{ feelText(feel) }}</div>
+diff --git a/src/kn.css b/src/kn.css
+new file mode 100644
+index 0000000..0205cc5
+--- /dev/null
++++ b/src/kn.css
+@@ -0,0 +1,119 @@
++/* The four knobs, three looks: ?kn=a, b, c. Everything by name and with html.kn in front, so it wins */
++html.kn body .transport-knobs { --screen: #0c1118; --ink: #9fe8ff; --d: 54px; --hair: rgb(255 255 255 / .09); }
++html.kn.theme-analog body .transport-knobs { --screen: #160f05; --ink: #ffcf8a; }
++html.kn body .transport-knobs .knob-wrapper { display: contents; }
++html.kn body .transport-knobs .tempo-stepper { display: contents; }
++html.kn body .transport-knobs > [data-k] { min-width: 0 !important; height: auto !important; }
++html.kn body .transport-knobs .knob-dial { position: relative; width: var(--d); height: var(--d); margin: 0; }
++html.kn body .transport-knobs .knob-label { position: static; width: auto; margin: 0; padding: 0; font: 700 11px/14px var(--pt-font); letter-spacing: .1em; text-transform: uppercase; color: var(--pt-text); opacity: .72; white-space: nowrap; }
++html.kn body .transport-knobs .stepper-value { position: static !important; min-width: 0 !important; margin: 0; padding-inline: 0 !important; border: 0; background: none; box-shadow: none; font: 700 18px/22px var(--pt-font); font-variant-numeric: tabular-nums; color: var(--pt-text); white-space: nowrap; }
++html.kn body .transport-knobs .stepper-value.on-stop { color: var(--hw-led); text-shadow: none; }
++html.kn body .transport-knobs .stepper-btn { position: static; width: 26px; height: 24px; margin: 0; padding: 0; font: 700 15px/1 var(--pt-font); }
++html.kn body .transport-knobs .tap-btn { position: static; height: 24px; margin: 0; padding: 0 7px; font: 700 11px/1 var(--pt-font); letter-spacing: .06em; }
++
++/* A: one screen over the four, as the display beside it: what it is, and how much; the knobs under it in line, nothing else */
++html.kn-a body .transport-knobs { display: grid; grid-template: auto auto auto / 74px 140px 74px 74px; gap: 0; align-items: center; justify-items: center; width: auto; }
++html.kn-a body .transport-knobs::before { content: ''; grid-area: 1 / 1 / 3 / -1; align-self: stretch; justify-self: stretch; border-radius: 8px; background: var(--screen); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07), inset 0 2px 8px rgb(0 0 0 / .75); }
++html.kn-a body .transport-knobs > [data-k] { display: contents; }
++html.kn-a body .transport-knobs [data-k] .knob-label { grid-row: 1; z-index: 1; padding-top: 6px; font-weight: 500; font-size: 11px; line-height: 13px; color: var(--ink); opacity: .66; }
++html.kn-a body .transport-knobs [data-k] .stepper-value { grid-row: 2; z-index: 1; padding-bottom: 6px; font-size: 17px; line-height: 21px; color: var(--ink); }
++html.kn-a body .transport-knobs [data-k] .stepper-value.on-stop { color: var(--ink); }
++html.kn-a body .transport-knobs [data-k] .knob-dial { grid-row: 3; margin-top: 8px; }
++html.kn-a body .transport-knobs [data-k="volume"] :is(.knob-label, .stepper-value, .knob-dial) { grid-column: 1; }
++html.kn-a body .transport-knobs [data-k="tempo"] :is(.knob-label, .stepper-value, .knob-dial, .tap-btn, .stepper-btn) { grid-column: 2; }
++html.kn-a body .transport-knobs [data-k="swing"] :is(.knob-label, .stepper-value, .knob-dial) { grid-column: 3; }
++html.kn-a body .transport-knobs [data-k="feel"] :is(.knob-label, .stepper-value, .knob-dial) { grid-column: 4; }
++html.kn-a body .transport-knobs :is(.tap-btn, .stepper-btn) { --kw: 30px; --away: calc(var(--d) / 2 + 9px + var(--kw) / 2); grid-row: 3; justify-self: center; width: var(--kw); margin: 8px 0 0; padding: 0; }
++html.kn-a body .transport-knobs .tap-btn { --kw: 34px; height: 30px; translate: calc(-1 * var(--away)) 0; }
++html.kn-a body .transport-knobs .stepper-btn { height: 24px; }
++html.kn-a body .transport-knobs .stepper-btn:last-child { translate: var(--away) -14px; }
++html.kn-a body .transport-knobs .stepper-btn:first-child { translate: var(--away) 14px; }
++html.kn-a body .transport-display { align-self: stretch; align-content: center; }
++
++/* B: two by two, what it is and how much beside each knob, at every width */
++html.kn-b body .transport-knobs { --d: 48px; display: grid; grid-template-columns: 122px 222px; gap: 6px; width: auto; }
++html.kn-b body .transport-knobs > [data-k] { display: grid; grid-template: 1fr auto auto 1fr / var(--d) max-content 1fr; column-gap: 10px; align-items: center; justify-items: start; min-width: 0; height: auto; padding: 1px 8px 1px 2px; border-radius: 10px; }
++html.kn-b body .transport-knobs .knob-dial { grid-area: 1 / 1 / -1 / 2; }
++html.kn-b body .transport-knobs .knob-label { grid-area: 2 / 2; }
++html.kn-b body .transport-knobs .stepper-value { grid-area: 3 / 2; text-align: left; }
++html.kn-b body .transport-knobs [data-k="tempo"] { grid-template-columns: var(--d) 42px 26px 26px 1fr; column-gap: 0; }
++html.kn-b body .transport-knobs [data-k="tempo"] .knob-dial { margin-right: 10px; }
++html.kn-b body .transport-knobs [data-k="tempo"] :is(.knob-label, .stepper-value) { margin-left: 10px; }
++html.kn-b body .transport-knobs [data-k="tempo"] { grid-template-columns: var(--d) 62px 28px 28px 40px; column-gap: 2px; }
++html.kn-b body .transport-knobs [data-k="tempo"] .knob-dial { margin-right: 0; }
++html.kn-b body .transport-knobs .stepper-btn:first-child { grid-area: 1 / 3 / -1 / 4; }
++html.kn-b body .transport-knobs .stepper-btn:last-child { grid-area: 1 / 4 / -1 / 5; }
++html.kn-b body .transport-knobs .stepper-btn { height: 28px; }
++html.kn-b body .transport-knobs .tap-btn { grid-area: 1 / 5 / -1 / 6; height: 28px; }
++
++/* C: the tempo first and large, its keys under its number; then Swing and Feel, which go with it, and Volume */
++html.kn-c body .transport-knobs { --d: 50px; display: grid; grid-template-columns: max-content 1px 58px 58px 58px; align-items: center; gap: 8px; width: auto; }
++html.kn-c body .transport-knobs::before { content: ''; grid-area: 1 / 2; align-self: stretch; background: var(--hair); }
++html.kn-c body .transport-knobs > .knob-wrap { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; min-width: 0; height: auto; gap: 3px; }
++html.kn-c body .transport-knobs [data-k="volume"] { grid-area: 1 / 5; }
++html.kn-c body .transport-knobs [data-k="swing"] { grid-area: 1 / 3; }
++html.kn-c body .transport-knobs [data-k="feel"] { grid-area: 1 / 4; }
++html.kn-c body .transport-knobs .knob-wrap .knob-dial { grid-area: 1 / 1; }
++html.kn-c body .transport-knobs .knob-wrap .stepper-value { grid-area: 2 / 1; font-size: 14px; line-height: 16px; }
++html.kn-c body .transport-knobs .knob-wrap .knob-label { grid-area: 3 / 1; font-size: 11px; line-height: 12px; letter-spacing: .06em; }
++html.kn-c body .transport-knobs [data-k="tempo"] { grid-area: 1 / 1; display: grid; grid-template: auto auto auto / 84px 27px 27px 38px; column-gap: 4px; align-items: center; min-width: 0; height: auto; }
++html.kn-c body .transport-knobs [data-k="tempo"] .knob-dial { grid-area: 1 / 1 / -1 / 2; width: 84px; height: 84px; }
++html.kn-c body .transport-knobs [data-k="tempo"] .knob-label { grid-area: 1 / 2 / 2 / -1; justify-self: start; }
++html.kn-c body .transport-knobs [data-k="tempo"] .stepper-value { grid-area: 2 / 2 / 3 / -1; justify-self: start; padding-left: 4px; font-size: 28px; line-height: 34px; }
++html.kn-c body .transport-knobs [data-k="tempo"] .stepper-value::after { content: ' BPM'; font-size: 11px; font-weight: 600; letter-spacing: .06em; opacity: .65; color: var(--pt-text); }
++html.kn-c body .transport-knobs .stepper-btn { width: 27px; height: 26px; }
++html.kn-c body .transport-knobs .stepper-btn:first-child { grid-area: 3 / 2; }
++html.kn-c body .transport-knobs .stepper-btn:last-child { grid-area: 3 / 3; }
++html.kn-c body .transport-knobs .tap-btn { grid-area: 3 / 4; height: 26px; padding: 0; }
++
++/* A tablet: as tall as the rail leaves it */
++@media (min-width: 720px) and (max-width: 1199.98px) {
++	html.kn body .transport-knobs .stepper-btn { height: 30px; width: 32px; }
++	html.kn-a body .transport-knobs { --d: 72px; grid-template-columns: 1fr 1.9fr 1fr 1fr; align-content: center; }
++	html.kn-a body .transport-knobs [data-k] .knob-label { font-size: 12px; padding-top: 8px; }
++	html.kn-a body .transport-knobs [data-k] .stepper-value { font-size: 20px; line-height: 25px; padding-bottom: 8px; }
++	html.kn-a body .transport-knobs [data-k] .knob-dial { margin-top: 14px; }
++	html.kn-a body .transport-knobs :is(.tap-btn, .stepper-btn) { margin: 14px 0 0; height: 32px; }
++	html.kn-a body .transport-knobs .stepper-btn:last-child { translate: var(--away) -18px; }
++	html.kn-a body .transport-knobs .stepper-btn:first-child { translate: var(--away) 18px; }
++	html.kn-b body .transport-knobs { --d: 76px; grid-template-columns: 1fr 1.35fr; align-content: space-evenly; }
++	html.kn-b body .transport-knobs .knob-label { font-size: 12px; line-height: 17px; }
++	html.kn-b body .transport-knobs .stepper-value { font-size: 22px; line-height: 28px; }
++	html.kn-b body .transport-knobs [data-k="tempo"] { grid-template-columns: var(--d) 62px 32px 36px; row-gap: 4px; }
++	html.kn-b body .transport-knobs .stepper-btn:first-child { grid-area: 3 / 3; }
++	html.kn-b body .transport-knobs .stepper-btn:last-child { grid-area: 3 / 4; }
++	html.kn-b body .transport-knobs .tap-btn { grid-area: 2 / 3 / 3 / 5; justify-self: stretch; height: 24px; margin-right: 4px; }
++	html.kn-c body .transport-knobs { --d: 58px; grid-template-columns: max-content 1px repeat(3, minmax(0, 1fr)); align-items: center; gap: 6px; }
++	html.kn-c body .transport-knobs [data-k="tempo"] { grid-template-columns: 104px 32px 32px; grid-template-rows: auto auto auto auto; row-gap: 3px; }
++	html.kn-c body .transport-knobs [data-k="tempo"] .knob-dial { width: 104px; height: 104px; }
++	html.kn-c body .transport-knobs [data-k="tempo"] .stepper-value { font-size: 32px; line-height: 38px; }
++	html.kn-c body .transport-knobs [data-k="tempo"] .stepper-value::after { content: ''; }
++	html.kn-c body .transport-knobs .stepper-btn { width: 32px; height: 30px; }
++	html.kn-c body .transport-knobs .tap-btn { grid-area: 4 / 2 / 5 / 4; justify-self: stretch; }
++	html.kn-c body .transport-knobs .knob-wrap .stepper-value { font-size: 15px; line-height: 19px; }
++}
++
++/* A phone: the card's width */
++@media (max-width: 719.98px) {
++	html.kn body .transport-knobs { width: 100%; }
++	html.kn body .transport-knobs .stepper-btn { width: 30px; height: 30px; }
++	html.kn-a body .transport-knobs { --d: 54px; grid-template-columns: 1fr 2fr 1fr 1fr; }
++	html.kn-a body .transport-knobs [data-k] .knob-dial { margin-top: 10px; margin-bottom: 2px; }
++	html.kn-a body .transport-knobs :is(.tap-btn, .stepper-btn) { margin: 10px 0 2px; height: 28px; }
++	html.kn-a body .transport-knobs .tap-btn { --away: calc(var(--d) / 2 + 5px + var(--kw) / 2); height: 34px; }
++	html.kn-a body .transport-knobs .stepper-btn:last-child { translate: var(--away) -15px; }
++	html.kn-a body .transport-knobs .stepper-btn:first-child { translate: var(--away) 15px; }
++	html.kn-b body .transport-knobs { --d: 54px; grid-template-columns: 1fr 1.42fr; gap: 8px 4px; }
++	html.kn-b body .transport-knobs > [data-k] { padding: 0; }
++	html.kn-b body .transport-knobs [data-k="tempo"] { grid-template-columns: var(--d) 58px 31px 36px; row-gap: 3px; }
++	html.kn-b body .transport-knobs .stepper-btn:first-child { grid-area: 3 / 3; }
++	html.kn-b body .transport-knobs .stepper-btn:last-child { grid-area: 3 / 4; }
++	html.kn-b body .transport-knobs .tap-btn { grid-area: 2 / 3 / 3 / 5; justify-self: stretch; height: 26px; margin-right: 5px; }
++	html.kn-c body .transport-knobs { --d: 50px; grid-template-columns: max-content 1px 1fr 1fr 1fr; gap: 5px; }
++	html.kn-c body .transport-knobs [data-k="tempo"] { grid-template-columns: 78px 31px 31px; grid-template-rows: auto auto auto auto; row-gap: 2px; }
++	html.kn-c body .transport-knobs [data-k="tempo"] .knob-dial { width: 78px; height: 78px; }
++	html.kn-c body .transport-knobs [data-k="tempo"] .stepper-value { font-size: 25px; line-height: 28px; }
++	html.kn-c body .transport-knobs [data-k="tempo"] .stepper-value::after { content: ''; }
++	html.kn-c body .transport-knobs .tap-btn { grid-area: 4 / 2 / 5 / 4; justify-self: stretch; height: 27px; }
++	html.kn-c body .transport-knobs .knob-wrap .knob-label { font-size: 10.5px; letter-spacing: 0; }
++}
+diff --git a/src/main.ts b/src/main.ts
+index 31b98c4..4b15a0a 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -1,3 +1,5 @@
++import './kn.css'
++{ const q = new URLSearchParams(location.search).get('kn'); if (q) document.documentElement.classList.add('kn', `kn-${q}`) }
+ import { createApp } from 'vue';
+ import { createPinia } from 'pinia';
+ import App from './App.vue';

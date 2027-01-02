@@ -26,8 +26,8 @@ const PADS = '.padTEST, .pl-pad, .dp-cell, .pl-dcell, .dr-plate, .pdr-plate';
 export const TOUR_STEPS: TourStep[] = [
 	{
 		id: 'play', title: 'Press Play',
-		at: { full: '.ds-transport .tk-play', simple: '.pv-play', phone: '.pl-go' },
-		sides: { full: ['below'], simple: ['above'], phone: ['below'] }, rest: 4500,
+		at: { full: '.ds-transport .tk-play, .ds-foot .tk-play', simple: '.pv-play', phone: '.pl-go' }, // (a small window's is at its foot)
+		sides: { full: ['below', 'above'], simple: ['above'], phone: ['below'] }, rest: 4500,
 	},
 	{
 		id: 'pad', title: 'Tap a pad',
@@ -58,7 +58,7 @@ export const TOUR_STEPS: TourStep[] = [
 	},
 	{
 		id: 'pedal', title: 'Step on a pedal', more: { page: 'fx', part: 'fx' },
-		at: { full: '.module.fx .footswitch', simple: '.pl-fx .footswitch', phone: '.pl-fx .footswitch' },
+		at: { full: '.module.fx .footswitch', simple: '.pv-fx .footswitch', phone: '.pl-fx .footswitch' },
 		did: '.footswitch',
 		sides: { full: ['right', 'left', 'above'], simple: ['right', 'left', 'below'], phone: ['right', 'left'] }, rest: 4500,
 	},

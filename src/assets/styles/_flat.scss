@@ -102,6 +102,9 @@ html.theme-flat {
 
     .df-xy-glow { display: none; }
 
+    /* ══ The Simple view's FX boxes ══ */
+    .pv-fx.pv-fx { --fx-r: 0px; --fx-shadow: none; }
+
     /* ══ What opens over the page ══ over a black shade, no violet in it */
     .qt { --night: 4 6 7; }
     .ab-scrim, .pc-dim, .sm-dim, .pv .pl-menu { background: rgb(4 6 7 / 0.62); }

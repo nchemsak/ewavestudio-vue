@@ -117,7 +117,7 @@
     </div>
     <!-- PHONE MENU END -->
 
-    <div v-else class="pc-toolbar" role="region" aria-label="Song controls">
+    <div v-else class="pc-toolbar" :class="{ small: props.small }" role="region" aria-label="Song controls">
         <div class="pc-left">
             <!-- The logo (DrumSequencer passes it), at the top bar's left end -->
             <slot name="brand" />
@@ -133,6 +133,16 @@
                 </button>
 
                 <div v-if="showFile" ref="fileMenu" class="pc-menu pc-file-menu" role="menu" aria-label="File" tabindex="-1">
+                    <!-- In a small window, whose top bar is the name's (item 120, the maintainer's pick) -->
+                    <template v-if="props.small">
+                        <div class="pc-pair" role="none">
+                            <button class="pc-menu-row" role="menuitem" :disabled="!props.canUndo" @click="closeAllMenus(); emit('undo')">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>Undo</button>
+                            <button class="pc-menu-row" role="menuitem" :disabled="!props.canRedo" @click="closeAllMenus(); emit('redo')">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></svg>Redo</button>
+                        </div>
+                        <div class="pc-menu-divider"></div>
+                    </template>
                     <button class="pc-menu-row" role="menuitem" title="Shift-click to start from a copy of this one"
                         @click="newProject($event)">
                         New song
@@ -295,7 +305,7 @@
             <!-- FILE MENU END -->
 
             <!-- data-keeps-brush: Undo and Redo don't put the Repeats brush down (DrumSequencer) -->
-            <div class="pc-history" data-keeps-brush>
+            <div v-if="!props.small" class="pc-history" data-keeps-brush>
                 <button class="pc-btn pc-icon-btn hw-cap" :disabled="!props.canUndo" @click="emit('undo')"
                     aria-label="Undo" :title="undoTitle">
                     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
@@ -336,6 +346,10 @@
         </div>
 
         <div class="pc-right">
+            <!-- On a phone showing the Full view, the way back to the phone's (item 120; a pill over the page's corner
+                 until then, which covered the pads) -->
+            <button v-if="phone.onPhone.value && phone.full.value" type="button" class="pc-btn pc-icon-btn hw-cap pc-phone" aria-label="Phone view" title="Back to the phone view"
+                @click="phone.setFull(false)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="2.5" y="6.5" width="19" height="11" rx="2.5" /><path d="M18 11v2" /></svg></button>
             <!-- The gear (SettingsMenu.vue: Theme and MIDI), from DrumSequencer -->
             <slot name="tools-right" />
         </div>
@@ -442,7 +456,8 @@ const lastSavedName = ref<string>('');
 const startHash = ref<string>('');
 
 // `menu`: phone mode's ☰ menu instead of the top bar (the plan's item 22), open while `menuOpen`
-const props = defineProps<{ exporting?: boolean; canUndo?: boolean; canRedo?: boolean; menu?: boolean; menuOpen?: boolean; play?: boolean }>();
+const props = defineProps<{ exporting?: boolean; canUndo?: boolean; canRedo?: boolean; menu?: boolean; menuOpen?: boolean; play?: boolean;
+    small?: boolean }>(); // a small window's top bar (item 120)
 const emit = defineEmits<{
     (e: 'guitar'): void; // the guitar helper, just turned on (item 98)
     (e: 'export-audio'): void; (e: 'undo'): void; (e: 'redo'): void;
@@ -1880,6 +1895,28 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     opacity: .7;
 }
 
+/* Undo and Redo, a small window's, side by side */
+.pc-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.pc-pair .pc-menu-row {
+    justify-content: flex-start;
+    gap: 10px;
+    height: 44px;
+}
+
+.pc-pair svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 @media (pointer: coarse) {
     .pc-keys {
         display: none;
@@ -2133,6 +2170,20 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     .pc-meta {
         display: none;
     }
+}
+
+/* A small window's top bar (item 120): File, the song's name, a phone's key back to its own view, the gear, all a
+   finger's size */
+.small .pc-btn,
+.small :deep(.sm-btn) {
+    height: 38px;
+    font-size: 13px;
+}
+
+.small .pc-btn.pc-icon-btn,
+.small :deep(.sm-btn) {
+    width: 40px;
+    padding: 0;
 }
 
 /* Phone-width windows: tighter, so the name keeps room beside the gear (PR 92) */

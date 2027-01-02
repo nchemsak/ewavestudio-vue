@@ -9,10 +9,11 @@
      die, ringed in the accent (it makes something), that rolls every machine's sound and pattern, then
      a song from them (DrumSequencer's rollWholeSong). Joined to it (item 64), the ▾ of the style
      (StylePicker.vue): one rubber key in two parts, the style's name under the key's words.
-     `play-only` is Play by itself, smaller: DrumSequencer's `playAway`. -->
+     `play-only` is Play by itself, smaller: a small window's, at its foot (`no-play`: not here as well), or a
+     `second` one, for a mouse, while this one is out of sight (DrumSequencer's `playAway`). -->
 <template>
     <div class="tk" :class="{ playing, rec: recLit, sun: recOn, armed: rec === 'armed', beat, bar, worded: wideLabel, alone: playOnly }"
-        :aria-hidden="playOnly || undefined">
+        :aria-hidden="second || undefined">
         <button v-if="!playOnly" type="button" class="tk-key tk-rec" aria-label="Record a take" :aria-pressed="rec !== 'off'" :title="recTitle"
             :disabled="recDisabled" @click="emit('rec')">
             <i class="tk-led tk-led-red"></i>
@@ -32,7 +33,7 @@
              keys take two -->
         <div class="tk-plays">
         <slot name="plays" />
-        <button type="button" class="tk-key tk-play" data-keeps-pad-settings data-keeps-brush :tabindex="playOnly ? -1 : undefined"
+        <button v-if="!noPlay" type="button" class="tk-key tk-play" data-keeps-pad-settings data-keeps-brush :tabindex="second ? -1 : undefined"
             :aria-label="playing ? 'Stop' : 'Play'" :aria-pressed="playing" @click="emit('play')">
             <i class="tk-led"></i>
             <span v-if="recOn" class="tk-glow" aria-hidden="true"></span>
@@ -75,7 +76,9 @@ const props = defineProps<{
     recText: string;        // REC, ARMED or the take's time
     recDisabled?: boolean;  // no AudioWorklet: no takes
     wideLabel?: boolean;    // PLAY / STOP printed beside the icon
-    playOnly?: boolean;     // just Play, a second one: a mouse's and a finger's, as the keyboard has the first
+    playOnly?: boolean;     // just Play
+    second?: boolean;       // a second Play: a mouse's and a finger's, as the keyboard has the first
+    noPlay?: boolean;       // all but Play
     song?: boolean;         // Roll a song between them
     songStyle?: string;     // its style (item 64): a style's id, or 'any'
 }>();
@@ -401,17 +404,28 @@ const bar = computed(() => props.playing && props.step === 0);
     .tk:not(.alone) .tk-play { grid-area: 2 / 2 / 3 / 5; }
 }
 
-/* A small window's (item 112): Loop | Song, Play and REC on one line, Roll a song under them */
+/* A small window's: Loop | Song, Roll a song and REC on one line, Play being at the window's foot (item 120;
+   beside them until then, and Roll a song on a line of its own) */
 @media (max-width: 719.98px) {
-    .tk:not(.alone) .tk-plays { order: -1; }
-    .tk:not(.alone) .tk-songs { order: 1; flex: 1 1 100%; }
-    .tk:not(.alone) .tk-plays { flex: 1 1 0; }
+    .tk:not(.alone) { flex-wrap: nowrap; gap: 9px; }
+    .tk:not(.alone) .tk-plays { order: -1; flex: none; }
+    .tk:not(.alone) .tk-rec { order: 1; flex: none; }
+    .tk:not(.alone) .tk-songs { min-width: 0; }
+}
+
+@media (max-width: 399.98px) {
+    .tk:not(.alone) { gap: 8px; }
+    .tk:not(.alone) .tk-song { gap: 6px; padding: 0 2px 0 6px; }
+}
+
+/* (the style's name is its list's own, by the ▾) */
+@media (max-width: 384.98px) {
+    .tk-song-style { display: none; }
 }
 
 @media (max-width: 359.98px) {
-    .tk:not(.alone) { gap: 9px; }
-    .tk:not(.alone) .tk-play { min-width: 60px; padding: 0; }
-    .tk:not(.alone) .tk-play .tk-word { display: none; }
+    .tk:not(.alone) { gap: 6px; }
+    .tk:not(.alone) .tk-rec { width: 42px; }
 }
 
 @keyframes tk-blink {

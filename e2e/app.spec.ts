@@ -5369,8 +5369,8 @@ test('item 50: the presets in their sections\' headers, on one line; the display
 		expect(t.display!.left, at).toBeGreaterThanOrEqual(t.card!.left);
 		expect(t.display!.right, at).toBeLessThanOrEqual(t.card!.right);
 		expect(t.display!.bottom, at).toBeLessThanOrEqual(t.card!.bottom);
-		// REC, Roll a song and Play in the same row (in the rail from 1200 px, items 32 to 83)
-		expect(t.keys, at).toEqual(['Record a take', 'Roll a song', 'Play']);
+		// REC, Roll a song and Play in the same row (in the rail from 1200 px, items 32 to 83; in a small window Play is at its foot, item 120)
+		expect(t.keys, at).toEqual(['Record a take', 'Roll a song', ...(width < 720 ? [] : ['Play'])]);
 		expect(t.railKeys, at).toBeNull();
 		if (width >= 1200) {
 			// After Swing; the row no taller than the knobs need
@@ -11560,53 +11560,47 @@ test.describe('Phone mode', () => {
 		await page.reload();
 		await expect(page.locator('.ds-grid')).toBeVisible();
 		await expect(page.locator('.phone-layout')).toHaveCount(0);
-		// The way back: File → Phone view, and a button always in view
-		await page.getByRole('button', { name: 'File ▾' }).click();
-		await expect(page.getByRole('menuitem', { name: 'Phone view' })).toBeVisible();
-		await page.keyboard.press('Escape');
-		const back = page.getByRole('button', { name: 'Phone view', exact: true });
-		await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-		await expect(back).toBeInViewport();
-		// Nothing on the page draws over it (the pad numbers sit at z-index 1000)
-		for (const y of [0, 400, 800]) {
-			await page.evaluate((top) => window.scrollTo(0, top), y);
-			expect(await back.evaluate((el) => {
-				const r = el.getBoundingClientRect();
-				return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
-			})).toBe(true);
+		// The way back: File → Phone view, and a key in the top bar, by the gear (item 120, the maintainer's note 5 after
+		// PR 239: a pill over the page's corner until then); Undo and Redo in File, as the top bar has no room for them
+		const bar = page.locator('.pc-toolbar'), file = page.getByRole('button', { name: 'File ▾' });
+		const back = bar.getByRole('button', { name: 'Phone view', exact: true });
+		for (const [width, height] of [[844, 390], [390, 844], [320, 568]]) {
+			await page.setViewportSize({ width, height });
+			await expect(bar.getByRole('button', { name: /^(Undo|Redo)/ })).toHaveCount(0);
+			const at = await bar.evaluate((el) => { const box = (q: string) => el.querySelector(q)!.getBoundingClientRect(); const [b, f, n, k, g] = [el.getBoundingClientRect(), box('.pc-file > button'), box('.pc-center'), box('.pc-phone'), box('.sm-btn')]; return [b.left, f.right, n.left, n.right, k.left, k.right, g.left, g.right, b.right]; });
+			expect(at, `${width} px: File, the name, the key, the gear`).toEqual([...at].sort((a, b) => a - b));
+			expect(at[3] - at[2], `${width} px: the name's room`).toBeGreaterThan(60);
 		}
+		await page.setViewportSize({ width: 390, height: 844 });
+		const pad = page.locator('.padTEST').first(), was = await pad.getAttribute('aria-pressed');
+		await pad.click();
+		await expect(pad).not.toHaveAttribute('aria-pressed', was!);
+		await file.click();
+		await expect(page.getByRole('menuitem', { name: 'Phone view' })).toBeVisible();
+		await expect(page.getByRole('menuitem', { name: 'Redo' })).toBeDisabled();
+		await page.getByRole('menuitem', { name: 'Undo' }).click();
+		await expect(pad).toHaveAttribute('aria-pressed', was!);
+		await file.click();
+		await page.getByRole('menuitem', { name: 'Redo' }).click();
+		await expect(pad).not.toHaveAttribute('aria-pressed', was!);
+		// The guitar helper shown and hidden by its switch in the settings, with no key of its own
+		const guitar = page.getByRole('switch', { name: 'Guitar helper' });
+		await openSettings(page);
+		await expect(guitar).toHaveAttribute('aria-checked', 'false');
+		await guitar.click();
+		await expect(page.locator('.gh-win')).toBeVisible();
+		await expect(guitar).toHaveCount(0); // (the panel is out of its way)
+		await expect(bar.getByRole('button', { name: 'Guitar helper' })).toHaveCount(0);
+		await openSettings(page);
+		await expect(guitar).toHaveAttribute('aria-checked', 'true');
+		await guitar.click();
+		await expect(page.locator('.gh-win')).toBeHidden();
+		await page.keyboard.press('Escape');
 		await back.click();
+		await expect(page.locator('.phone-back')).toHaveCount(0);
+		await page.setViewportSize({ width: 844, height: 390 });
 		await expect(page.locator('.phone-layout')).toBeVisible();
 		await expect(back).toHaveCount(0);
-	});
-
-	// Item 74, notes 1 and 1b: on a phone showing the Full view, the update notice and the
-	// Phone view button both sat in the bottom-right corner, and the button covered the page's end
-	test('item 74: in the Full view the update notice is clear of the Phone view button, and the page ends above it', async ({ page }) => {
-		// A deploy waiting (usePwa.ts): a service worker in control, and a new one installed
-		await page.addInitScript(() => {
-			const fake = {
-				controller: {}, addEventListener() { },
-				register: async () => ({ waiting: { postMessage() { } }, addEventListener() { }, update: async () => { } }),
-			};
-			Object.defineProperty(Navigator.prototype, 'serviceWorker', { configurable: true, get: () => fake });
-		});
-		await page.getByRole('button', { name: 'Menu', exact: true }).click();
-		await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Full view' }).click();
-		await page.reload();
-		const back = page.getByRole('button', { name: 'Phone view', exact: true });
-		const notice = page.getByRole('region', { name: 'New version' });
-		await expect(back).toBeVisible();
-		await expect(notice).toBeVisible();
-		const b = (await back.boundingBox())!, n = (await notice.boundingBox())!;
-		const apart = n.y + n.height <= b.y || b.y + b.height <= n.y || n.x + n.width <= b.x || b.x + b.width <= n.x;
-		expect(apart).toBe(true);
-		expect(n.x).toBeGreaterThanOrEqual(0);
-		expect(n.x + n.width).toBeLessThanOrEqual(844);
-		// At the bottom of the page, the frame's last card ends above the button
-		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-		const grid = (await page.locator('.ds-grid').boundingBox())!;
-		expect(grid.y + grid.height).toBeLessThanOrEqual((await back.boundingBox())!.y);
 	});
 
 	// Item 56: the ☰ menu's About & help; the panel fills the screen; no Keys page and no Roll a
@@ -12544,22 +12538,9 @@ test.describe('The Play view', () => {
 		await expect(page.getByRole('radiogroup', { name: 'Waveforms' }).getByRole('radio', { name: 'SQUARE', exact: true })).toHaveAttribute('aria-checked', 'true');
 	});
 
-	test('part 2: the pedals capped, PHONE on lo-fi, REV left to the Full view; Drift\'s Pulse without 1/32', async ({ page }) => {
+	test('part 2: PHONE on lo-fi, REV left to the Full view; Drift\'s Pulse without 1/32', async ({ page }) => {
 		await page.getByRole('tab', { name: 'FX', exact: true }).click();
 		const fx = page.locator('.pv-fx');
-		// Three pedals in a row, none wider than 240, in the Full view's shape; the lo-fi deck under
-		// them (item 71; four in a row until then, none bigger than 220 × 340)
-		const pedals = fx.locator('.delay-pedal, .drive-pedal, .reverb-pedal');
-		await expect(pedals).toHaveCount(3);
-		const boxes = await pedals.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
-		for (const b of boxes) {
-			expect(b.width).toBeLessThanOrEqual(241);
-			expect(b.height / b.width).toBeCloseTo(183 / 118, 1);
-			expect(Math.abs(b.y - boxes[0].y)).toBeLessThan(1);
-			expect(Math.abs(b.height - boxes[0].height)).toBeLessThan(1);
-		}
-		const deck = (await fx.locator('.tape-pedal.is-deck').boundingBox())!;
-		expect(deck.y).toBeGreaterThan(boxes[0].y + boxes[0].height);
 		// REV is the Full view's; PHONE is here, and works; the small switches a finger's size
 		await expect(fx.getByRole('switch', { name: 'Reverse reverb' })).toHaveCount(0);
 		const phone = fx.getByRole('switch', { name: 'Phone line' });
@@ -12946,10 +12927,10 @@ const tourCounted = (p: Page): Promise<string[]> => p.evaluate(() => (window as 
 // What each step's ring goes round, in each view, and what else is lit with it
 const ANY_PAD = '.padTEST, .pl-pad';
 const TOUR: Record<TourView, [title: string, control: string, area?: string][]> = {
-	full: [['Press Play', '.ds-transport .tk-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.ik-key[data-machine="drums"], .mr-row[data-machine="drums"]'], ['Roll a song', '.ds-transport .tk-songs'], ['Keep it', '.pc-file > .pc-btn', '.pc-toolbar'], ['Four more?', '.about-key, .sm-btn', '.pc-toolbar'],
+	full: [['Press Play', '.ds-transport .tk-play, .ds-foot .tk-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.ik-key[data-machine="drums"], .mr-row[data-machine="drums"]'], ['Roll a song', '.ds-transport .tk-songs'], ['Keep it', '.pc-file > .pc-btn', '.pc-toolbar'], ['Four more?', '.about-key, .sm-btn', '.pc-toolbar'],
 		['Change the sound', '.ds-sound-head .head-presets'], ['Step on a pedal', '.module.fx .footswitch'], ['Write a tune', '.ds-compose .mm-gen-bar'], ['Try pattern B', '.mr-slots .mr-slot']],
 	simple: [['Press Play', '.pv-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.pv-mcard[data-machine="drums"]'], ['Roll a song', '.pv-songs'], ['Keep it', '.pl-menukey'], ['Four more?', '.pl-menukey'],
-		['Change the sound', '.pl-p-sound'], ['Step on a pedal', '.pl-fx .footswitch'], ['Write a tune', '.pl-melody .mm-gen-bar'], ['Try pattern B', '.pv-slots .pv-slot']],
+		['Change the sound', '.pl-p-sound'], ['Step on a pedal', '.pv-fx .footswitch'], ['Write a tune', '.pl-melody .mm-gen-bar'], ['Try pattern B', '.pv-slots .pv-slot']],
 	phone: [['Press Play', '.pl-go'], ['Tap a pad', ANY_PAD], ['Try the drums', '.pl-mkey[data-machine="drums"]'], ['Roll a song', '.pl-songs'], ['Keep it', '.pl-menukey'], ['Four more?', '.pl-menukey'],
 		['Change the sound', '.pl-preset[data-kind="sound"]'], ['Step on a pedal', '.pl-fx .footswitch'], ['Write a tune', '.pl-melody .mm-gen-bar'], ['Try pattern B', '.pl-slots .pl-slot']],
 };
@@ -13245,7 +13226,7 @@ test('item 57: the quick tour with the keyboard: Skip and Next come first, each 
 // ITEM 88 START
 // Its messages, all wanted at once: a song left unsaved, a new version, the reminder to back up, a link
 // copied. One at a time, in one place, on the page, over nothing at its edge (the maintainer's note 4, from a
-// phone: Back up lay over the Phone view key)
+// phone: Back up lay over the Phone view key, at the page's foot until item 120)
 for (const [name, view, [width, height], kept] of [
 	['a computer', 'full', [1440, 900], {}],
 	['a phone showing the Full view', 'phone', [390, 844], { 'phone-layout': 'full' }],
@@ -13286,7 +13267,7 @@ for (const [name, view, [width, height], kept] of [
 				const k = key.getBoundingClientRect();
 				if (!key.contains(document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2))) return `something over its ${key.textContent}`;
 			}
-			for (const e of document.querySelectorAll('.phone-back, .pv-transport')) {
+			for (const e of document.querySelectorAll('.ds-foot, .pv-transport')) {
 				const k = e.getBoundingClientRect();
 				if (k.width && k.left < b.right && b.left < k.right && k.top < b.bottom && b.top < k.bottom) return `over ${e.className}`;
 			}
@@ -17448,9 +17429,9 @@ test('item 71: a pad\'s ⋮ shows on hover or focus; narrow, the rows under each
 });
 
 // 6C: the Full view's one Simple view key in place of Simple | Full; the Simple view has no way
-// out but its ☰ menu's Full view. Its FX page (the maintainer, after the picks): delay, overdrive
-// and reverb across, the lo-fi deck as wide as the three under them, the group in the middle
-test('item 71: the Simple view key and the way back; the Simple view\'s FX page, the lo-fi deck under the three pedals, in the middle', async ({ page }) => {
+// out but its ☰ menu's Full view. Its FX page since item 120 (look B of three mockups; the maintainer's note 1 after
+// PR 239): six boxes alike, three across and two down, the ambient sounds the sixth, the switch over them
+test('item 71: the Simple view key and the way back; item 120: its FX page, six boxes alike, each with its name across its top, its knobs in one row and its treadle', async ({ page }) => {
 	await expect(page.getByRole('radiogroup', { name: 'View', exact: true })).toHaveCount(0);
 	await page.setViewportSize({ width: 1180, height: 820 });
 	await toSimpleView(page);
@@ -17458,44 +17439,46 @@ test('item 71: the Simple view key and the way back; the Simple view\'s FX page,
 	await expect(page.getByRole('button', { name: 'Full', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('radio', { name: 'Full', exact: true })).toHaveCount(0);
 	await page.getByRole('tab', { name: 'FX' }).click();
-	const m = await page.evaluate(() => {
-		const box = (e: Element) => e.getBoundingClientRect();
-		const fx = document.querySelector('.pv-page.pv-fx')!;
-		const kids = [...fx.children].map(box);
-		const deck = fx.querySelector('.tape-pedal')!;
-		return {
-			page: box(fx), kids: kids.map((k) => ({ left: k.left, right: k.right, top: k.top, bottom: k.bottom, width: k.width, height: k.height })),
-			deck: deck.classList.contains('is-deck'),
-			scrolls: document.documentElement.scrollHeight > innerHeight + 1,
-		};
-	});
-	expect(m.deck).toBe(true);
-	expect(m.scrolls).toBe(false);
-	const [delay, drive, reverb, pump, lofi, foot] = m.kids;
-	// Three across, the same size and the Full view's shape, and Pump after them, narrower (item 105)
-	expect(Math.abs(pump.top - delay.top) + Math.abs(pump.height - delay.height)).toBeLessThan(1);
-	expect(pump.width / delay.width).toBeCloseTo(0.7, 1);
-	for (const k of [drive, reverb]) {
-		expect(Math.abs(k.top - delay.top)).toBeLessThan(1);
-		expect(Math.abs(k.width - delay.width)).toBeLessThan(1);
+	await expect(page.locator('.pv-fx .ambs')).toBeVisible();
+	for (const [width, height] of [[1440, 900], [1180, 820], [1024, 768], [1024, 690], [960, 600], [810, 1080], [744, 1133], [768, 1024], [600, 960]]) {
+		await page.setViewportSize({ width, height });
+		const at = `${width} × ${height}`;
+		const m = await page.evaluate(() => {
+			const box = (e: Element) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
+			const fx = document.querySelector('.pv-page.pv-fx')!, name = (e: Element) => (e.getAttribute('aria-label') ?? e.className) as string;
+			const boxes = ['.delay-pedal', '.drive-pedal', '.reverb-pedal', '.pump-pedal', '.tape-pedal', '.ambs'].map((q) => fx.querySelector(q)!);
+			const parts = boxes.map((b) => [...b.querySelectorAll('.effect-label, .ambs-name, .knob-cell, .pedal-switch, .mode-switch, .tel, .deck-window, .footswitch, .ambs-key, .ambs-turn, .pv-stairs')].map((e) => ({ name: name(e), ...box(e) })));
+			return { page: box(fx), whose: box(fx.querySelector('.pp-whose')!), boxes: boxes.map(box), parts, scrolls: document.documentElement.scrollHeight > innerHeight + 1 || fx.scrollHeight > fx.clientHeight + 1,
+				knobs: [...fx.querySelectorAll('.delay-pedal .knob-wrapper, .drive-pedal .knob-wrapper, .reverb-pedal .knob-wrapper')].map((k) => Math.round(box(k).w * 10) / 10) };
+		});
+		expect(m.scrolls, at).toBe(false);
+		// Alike, in two rows of three, filling the page under the switch
+		const [a] = m.boxes;
+		m.boxes.forEach((b, i) => {
+			expect(Math.abs(b.w - a.w) + Math.abs(b.h - a.h), `${at}: box ${i}`).toBeLessThan(1.5);
+			expect(Math.abs(b.t - m.boxes[i < 3 ? 0 : 3].t) + Math.abs(b.l - m.boxes[i % 3].l), `${at}: box ${i}`).toBeLessThan(1.5);
+		});
+		expect(m.boxes[1].l).toBeGreaterThan(a.r);
+		expect(m.boxes[3].t).toBeGreaterThan(a.b);
+		expect(m.whose.b, at).toBeLessThanOrEqual(a.t);
+		expect(m.page.r - m.boxes[5].r, at).toBeLessThan(12);
+		expect(m.page.b - m.boxes[5].b, at).toBeLessThan(12);
+		// Everything inside its box, over nothing else there; the knobs all one size, in one row
+		m.parts.forEach((ones, i) => ones.forEach((p, k) => {
+			const b = m.boxes[i];
+			expect(p.l >= b.l - 0.5 && p.r <= b.r + 0.5 && p.t >= b.t - 0.5 && p.b <= b.b + 0.5, `${at}: ${p.name} in its box`).toBe(true);
+			for (const q of ones.slice(k + 1)) expect(Math.min(p.r, q.r) - Math.max(p.l, q.l) < 1 || Math.min(p.b, q.b) - Math.max(p.t, q.t) < 1.5, `${at}: ${p.name} clear of ${q.name}`).toBe(true);
+			if (/pedal$|^(Ping-pong delay|Bit crusher|Phone line)$/.test(p.name)) { expect(p.h, `${at}: ${p.name}`).toBeGreaterThanOrEqual(34.5); expect(p.w, `${at}: ${p.name}`).toBeGreaterThanOrEqual(33.5); }
+		}));
+		expect(new Set(m.knobs).size, at).toBe(1);
+		expect(m.knobs[0], at).toBeGreaterThanOrEqual(width < 640 ? 38 : 42);
 	}
-	expect(delay.height / delay.width).toBeCloseTo(183 / 118, 1);
-	expect(delay.width).toBeGreaterThan(190);
-	// The deck under them, as wide as the four
-	expect(lofi.top).toBeGreaterThan(delay.bottom);
-	expect(Math.abs(lofi.left - delay.left)).toBeLessThan(1);
-	expect(Math.abs(lofi.right - pump.right)).toBeLessThan(1);
-	expect(lofi.width).toBeGreaterThan(lofi.height * 4);
-	// Under it, as wide, the ambient sounds and the Just A key (items 82 and 73)
-	expect(foot.top).toBeGreaterThan(lofi.bottom);
-	expect(Math.abs(foot.width - lofi.width)).toBeLessThan(1);
-	// The group in the middle of the page
-	const top = delay.top - m.page.top, bottom = m.page.bottom - foot.bottom;
-	const left = delay.left - m.page.left, right = m.page.right - pump.right;
-	expect(Math.abs(top - bottom)).toBeLessThanOrEqual(2);
-	expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
-	expect(Math.min(top, left)).toBeGreaterThanOrEqual(11);
-	// The deck's controls work
+	// Pump's picture is a real one: over a third of its box across, over a quarter of it tall
+	await page.setViewportSize({ width: 1440, height: 900 });
+	const [win, pump] = [(await page.locator('.pv-fx .pump-pedal .deck-window').boundingBox())!, (await page.locator('.pv-fx .pump-pedal').boundingBox())!];
+	expect(win.width / pump.width).toBeGreaterThan(0.4);
+	expect(win.height / pump.height).toBeGreaterThan(0.4);
+	// Its controls work
 	await page.getByRole('button', { name: 'Lo-fi pedal' }).click();
 	await expect(page.getByRole('button', { name: 'Lo-fi pedal' })).toHaveAttribute('aria-pressed', 'true');
 	// Back through the ☰ menu
@@ -19371,30 +19354,29 @@ test('item 73: JUST B on the Pedals card (counted): B\'s own pedals and mix, a d
 
 // Item 102 (the maintainer's note 5 after PR 224; look B of two mockups): the patterns in the Pedals part,
 // and SONG | JUST B, so a pattern's own can be told from the song's by ear, back and forth
-test('item 102: the patterns A to F in the Pedals header, at the next bar while playing; SONG | JUST B back and forth keeps B\'s own, named under each pedal that isn\'t the song\'s', async ({ page }) => {
+test('item 102: the patterns A to F in the Pedals header, at the next bar while playing; SONG | JUST B back and forth keeps B\'s own, and nothing is written on the pedals', async ({ page }) => {
 	const part = page.locator('#effects-panel');
 	const key = (n: string) => part.getByRole('group', { name: 'Patterns, from the pedals' }).getByRole('button', { name: `Pattern ${n}`, exact: true });
 	const side = (n: string) => part.getByRole('radiogroup', { name: 'These pedals play in' }).getByRole('radio', { name: n, exact: true });
 	const reverb = part.locator('.reverb-pedal .footswitch'), decay = part.getByRole('slider', { name: 'DECAY' });
-	const tags = () => part.locator('.pedalboard > *').evaluateAll((els) => els.map((e) => (getComputedStyle(e, '::after').content.includes('not the song') ? 1 : 0)));
+	// (until item 120 "not the song's" stood under each that wasn't)
+	const tags = () => part.locator('.pedalboard > *').evaluateAll((els) => els.filter((e) => !['none', 'normal'].includes(getComputedStyle(e, '::after').content)).length);
 	await turnOnPads(page, [0]);
 	await openPart(page, 'Pedals');
 	await key('B').click();
 	await expect(key('B')).toHaveAttribute('aria-pressed', 'true');
 	await expect(side('Just B')).toHaveAttribute('aria-checked', 'false');
 	await side('Just B').click();
-	expect(await tags()).toEqual([0, 0, 0, 0, 0]); // as the song's until something's turned
 	await reverb.click();
 	await decay.focus();
 	await page.keyboard.press('End');
 	const own = await decay.getAttribute('aria-valuenow');
-	expect(await tags()).toEqual([0, 0, 1, 0, 0]);
+	expect(await tags()).toBe(0);
 	await expect(side('Just B')).toHaveAttribute('title', /Not as the song’s: Reverb$/);
 	// Back and forth: the song's, then B's own as it was; and the pattern beside it
 	for (let i = 0; i < 2; i++) {
 		await side('Song').click();
 		await expect(reverb).toHaveAttribute('aria-pressed', 'false');
-		expect(await tags()).toEqual([0, 0, 0, 0, 0]);
 		await expect(part.locator('.pp-mark.kept')).toHaveCount(1);
 		await side('Just B').click();
 		await expect(reverb).toHaveAttribute('aria-pressed', 'true');
@@ -19467,18 +19449,21 @@ test('item 73: a Synth sound picked for the song stays named while a pattern wit
 	await expect(shown(box)).toHaveText('—');
 });
 
-test('item 73: the Simple view\'s Just A key under the lo-fi deck, in A\'s colour', async ({ page }) => {
+test('item 73: the Simple view\'s FX page says whose its pedals are, Whole song or Just A (a switch at its top right since item 120)', async ({ page }) => {
 	await page.setViewportSize({ width: 1180, height: 820 });
 	await toSimpleView(page);
 	await page.getByRole('tab', { name: 'FX' }).click();
-	const key = page.getByRole('switch', { name: 'Just A', exact: true });
-	await expect(key).toHaveAttribute('aria-checked', 'false');
-	// Under the lo-fi deck, inside the page, overlapping nothing
-	const k = (await key.boundingBox())!, deck = (await page.locator('.pl-fx .tape-pedal').boundingBox())!;
-	const frame = (await page.locator('.pl-fxframe').boundingBox())!;
-	expect(k.y).toBeGreaterThanOrEqual(deck.y + deck.height - 1);
-	expect(k.y + k.height).toBeLessThanOrEqual(frame.y + frame.height);
+	const whose = page.getByRole('radiogroup', { name: 'These pedals play in' });
+	const song = whose.getByRole('radio', { name: 'Whole song', exact: true }), key = whose.getByRole('radio', { name: 'Just A', exact: true });
+	await expect(whose).toContainText('Pedals for');
+	await expect(song).toHaveAttribute('aria-checked', 'true');
 	await key.click();
+	await expect(key).toHaveAttribute('aria-checked', 'true');
+	// The arrows too
+	await page.keyboard.press('ArrowLeft');
+	await expect(song).toHaveAttribute('aria-checked', 'true');
+	await expect(song).toBeFocused();
+	await page.keyboard.press('ArrowRight');
 	await expect(key).toHaveAttribute('aria-checked', 'true');
 	await page.waitForTimeout(SETTLED);
 	const d = await exportFromMenu(page);
@@ -19818,7 +19803,7 @@ test('item 82: exported, the sound plays in its pattern\'s bars, round the pedal
 	expect((await stems('To loop')).names.some((n) => /_ambience\.wav$/i.test(n))).toBe(false);
 });
 
-test('item 82: the Simple view\'s FX page has them on a strip under the lo-fi deck, with Stairs; a phone hasn\'t', async ({ page }) => {
+test('item 82: the Simple view\'s FX page has them in a box of their own (item 120), with Stairs and a light; a phone hasn\'t', async ({ page }) => {
 	await page.setViewportSize({ width: 1180, height: 820 });
 	await toSimpleView(page);
 	await page.getByRole('tab', { name: 'FX' }).click();
@@ -19826,8 +19811,10 @@ test('item 82: the Simple view\'s FX page has them on a strip under the lo-fi de
 	const key = (n: string, p: string) => strip.getByRole('button', { name: `${n} in pattern ${p}`, exact: true });
 	const level = strip.getByRole('slider', { name: 'Ambience level' });
 	await expect(level).toHaveAttribute('aria-valuetext', '30%');
+	await expect(strip.locator('.ambs-name i.on')).toHaveCount(0);
 	await key('Waves', 'A').click();
 	await expect(key('Waves', 'A')).toHaveAttribute('aria-pressed', 'true');
+	await expect(strip.locator('.ambs-name i.on')).toHaveCount(1);
 	const stairs = (await strip.locator('.pv-stairs').boundingBox())!;
 	await page.mouse.click(stairs.x + stairs.width * 0.55, stairs.y + stairs.height / 2);
 	await expect(level).toHaveAttribute('aria-valuetext', '60%');
@@ -19846,7 +19833,7 @@ test('item 82: the Simple view\'s FX page has them on a strip under the lo-fi de
 	await expect(knob('Ambience breathe')).toHaveAttribute('aria-valuetext', 'Swell 100%');
 	await page.waitForTimeout(SETTLED);
 	expect((await exportFromMenu(page)).ambience).toMatchObject({ distance: 1, breathe: -1 });
-	// At each tablet's size: every key a finger's, on the page, over nothing else
+	// At each tablet's size: every key a finger's, in the box, over nothing else
 	for (const [width, height] of [[1180, 820], [1024, 768], [1024, 690], [960, 600], [810, 1080], [744, 1133], [600, 960]]) {
 		await page.setViewportSize({ width, height });
 		await page.waitForTimeout(150);
@@ -19856,39 +19843,46 @@ test('item 82: the Simple view\'s FX page has them on a strip under the lo-fi de
 			const letter = w.getBoundingClientRect().width / w.textContent!.length;
 			(w as HTMLElement).style.letterSpacing = `${Math.max(0, Math.round(letter) - letter)}px`;
 		}));
-		const measure = () => page.evaluate(() => {
+		const m = await strip.evaluate((el) => {
 			const box = (e: Element) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
-			const pg = document.querySelector('.pv-page.pv-fx')!;
-			return {
-				page: box(pg), deck: box(pg.querySelector('.tape-pedal.is-deck .panel-bottom')!), pedals: [...pg.children].slice(0, 3).map(box),
-				reverb: box(pg.querySelector('.reverb-pedal')!), keys: [...pg.querySelectorAll('.ambs-key, .ambs-turn, .ambs .pv-stairs, .own-key')].filter((e) => e.getClientRects().length).map(box), strip: box(pg.querySelector('.ambs')!),
-				scrolls: document.documentElement.scrollHeight > innerHeight + 1,
-			};
+			return { strip: box(el), keys: [...el.querySelectorAll('.ambs-key')].map(box), turned: [...el.querySelectorAll('.ambs-turn, .ambs-turn > span, .pv-stairs')].map(box), scrolls: document.documentElement.scrollHeight > innerHeight + 1 };
 		});
-		// (Eight sounds since item 118: on the smallest, ⋯ puts the two knobs and the level in their place)
-		const more = strip.getByRole('button', { name: 'Ambience near to far, breathe and level' }), small = await more.isVisible();
-		expect(small, `${width}`).toBe([1024, 960, 600].includes(width) && height !== 768);
-		for (const turned of small ? [false, true] : [false]) {
-			if (turned) await more.click();
-			const m = await measure(), at = `${width} x ${height}${turned ? ', its knobs' : ''}`, last = m.keys.length - 1;
-			expect(m.scrolls, at).toBe(false);
-			expect(m.keys, at).toHaveLength(small ? (turned ? 5 : 10) : 12);
-			m.keys.forEach((k, i) => {
-				expect(k.r - k.l, `${at}: key ${i} wide`).toBeGreaterThanOrEqual(43.5);
-				expect(k.b - k.t, `${at}: key ${i} tall`).toBeGreaterThanOrEqual(35.5);
-				expect(k.t, `${at}: key ${i} under the deck`).toBeGreaterThanOrEqual(m.deck.b - 3.5);
-				expect(k.b, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.b);
-				expect(k.r, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.r);
-			});
-			for (let i = 1; i < last; i++) expect(m.keys[i].l, `${at}: key ${i}`).toBeGreaterThanOrEqual(m.keys[i - 1].r);
-			for (let i = 0; i < last; i++) {
-				expect(m.keys[i].r, `${at}: key ${i} in the strip`).toBeLessThanOrEqual(m.strip.r);
-				expect(m.keys[i].b, `${at}: key ${i} in the strip`).toBeLessThanOrEqual(m.strip.b + 0.5);
-			}
-			for (const p of m.pedals) expect(m.deck.t, `${at}: the deck under the pedals`).toBeGreaterThanOrEqual(p.b);
-			if (turned) await more.click();
-		}
+		const at = `${width} × ${height}`;
+		expect(m.scrolls, at).toBe(false);
+		expect(m.keys, at).toHaveLength(8);
+		m.keys.forEach((k, i) => {
+			expect(k.r - k.l, `${at}: key ${i} wide`).toBeGreaterThanOrEqual(35.5);
+			expect(k.b - k.t, `${at}: key ${i} tall`).toBeGreaterThanOrEqual(33.5);
+			if (i % 4) expect(k.l, `${at}: key ${i}`).toBeGreaterThan(m.keys[i - 1].r);
+			if (i > 3) expect(k.t, `${at}: key ${i}`).toBeGreaterThan(m.keys[i - 4].b);
+		});
+		for (const k of [...m.keys, ...m.turned]) expect(k.l >= m.strip.l && k.r <= m.strip.r + 0.5 && k.t >= m.strip.t && k.b <= m.strip.b + 0.5, `${at}: in the box`).toBe(true);
+		const [, near, , breathe, stairsAt] = m.turned;
+		expect(near.r, `${at}: near–far clear of breathe`).toBeLessThanOrEqual(breathe.l);
+		expect(breathe.r, `${at}: breathe clear of the stairs`).toBeLessThanOrEqual(stairsAt.l);
+		expect(Math.min(...m.turned.map((k) => k.t)), `${at}: under the keys`).toBeGreaterThanOrEqual(m.keys[7].b - 4);
 	}
+});
+
+// Item 120, the maintainer's note 2 after PR 239: "Everything gets slight repositioned in a flash when the page first
+// loads": the Machine | Drummer strip was a file of its own, and came after the four cards, which jumped up for it
+test('item 120: the Simple view\'s Sound page for Drums comes all at once the first time, nothing on it moving after', async ({ page }) => {
+	await page.route(/assets\/.*\.js/, async (r) => { await new Promise((k) => setTimeout(k, 80)); await r.continue(); }); // (a slow connection)
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await toSimpleView(page);
+	await page.reload();
+	await page.getByRole('tab', { name: 'Sound' }).click();
+	const seen = page.evaluate(() => new Promise<string[]>((done) => {
+		const sizes = new Set<string>(), from = performance.now();
+		const look = () => {
+			for (const c of document.querySelectorAll('.pv-drums .dsl')) { const b = c.getBoundingClientRect(); if (b.height) sizes.add(`${Math.round(b.top)} ${Math.round(b.height)}`); }
+			if (performance.now() - from < 1500) requestAnimationFrame(look); else done([...sizes]);
+		};
+		requestAnimationFrame(look);
+	}));
+	await page.locator('.pv-mcard[data-machine="drums"]').click({ position: { x: 60, y: 30 } });
+	expect(await seen).toHaveLength(4); // a place and a height for each of the four
+	await expect(page.locator('.pv-drums').getByRole('group', { name: 'Who plays' })).toBeVisible();
 });
 
 test('item 82: Roll a song puts an ambient sound under some songs of a style that has one, and takes it away in the next that hasn\'t', async ({ page }) => {
@@ -20341,7 +20335,7 @@ async function openWithSong(page: Page) {
 	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
 	await expect(page.locator('.sd-strip .sd-part').first()).toBeAttached();
 }
-test('item 112: a small window: the transport, the pads, then four tabs, Song among them; the instruments at its foot, and Play with them once it has gone by', async ({ page }) => {
+test('item 112: a small window: the transport, the pads, then four tabs, Song among them; the instruments and, since item 120, Play at its foot for good', async ({ page }) => {
 	await openWithSong(page);
 	const top = (sel: string) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().top + scrollY);
 	const foot = page.locator('.ds-foot');
@@ -20349,21 +20343,32 @@ test('item 112: a small window: the transport, the pads, then four tabs, Song am
 		await page.setViewportSize({ width, height });
 		const at = `${width} px`;
 		await page.evaluate(() => window.scrollTo(0, 0));
-		const order = [await top('.ds-transport .sd'), await top('.ds-transport .tk-play'), await top('.ds-transport .tk-songs'), await top('.transport-knobs'), await top('.ds-steps'), await top('.ds-tabs')];
+		const order = [await top('.ds-transport .sd'), await top('.ds-transport .tk-songs'), await top('.transport-knobs'), await top('.ds-steps'), await top('.ds-tabs')];
 		expect(order, at).toEqual([...order].sort((a, b) => a - b));
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at}: no sideways scroll`).toBe(true);
 		await expect(page.getByRole('tablist', { name: 'Panels' }).getByRole('tab'), at).toHaveText(['Compose', 'Sound', 'Pedals', 'Song']);
-		// The four, a finger's size, on the window's foot, and none of Play yet
+		// Loop | Song, Roll a song and REC on one line, inside the card (Play was there too until item 120)
+		const line = await page.evaluate(() => {
+			const box = (q: string) => document.querySelector(`.ds-transport ${q}`)!.getBoundingClientRect(), all = ['.ls', '.tk-songs', '.tk-rec'].map(box), text = box('.tk-song-text'), arrow = box('.tk-style');
+			return { xs: all.flatMap((b) => [b.left, b.right]), tops: all.map((b) => b.top), plays: document.querySelectorAll('.ds-transport .tk-play').length, text: [text.right, arrow.left] };
+		});
+		expect(line.plays, at).toBe(0);
+		expect(line.xs, `${at}: one line`).toEqual([...line.xs].sort((a, b) => a - b));
+		expect(Math.max(...line.tops) - Math.min(...line.tops), at).toBeLessThanOrEqual(1);
+		expect(line.xs[5], `${at}: inside the card`).toBeLessThanOrEqual(width - 26);
+		expect(line.text[0], `${at}: Roll a song's words clear of its ▾`).toBeLessThanOrEqual(line.text[1]);
+		// The four, a finger's size, on the window's foot, and Play beside the last of them, wherever the page is
 		const f = (await foot.boundingBox())!;
 		expect([Math.round(f.y + f.height), f.x, Math.round(f.width)], at).toEqual([height, 0, width]);
-		for (const k of await foot.locator('.ik-key').all()) { const b = (await k.boundingBox())!; expect(b.width, at).toBeGreaterThanOrEqual(60); expect(b.height, at).toBeGreaterThanOrEqual(44); }
-		await expect(foot.locator('.tk-play'), at).toHaveCount(0);
-		// Down the page Play joins them, beside the last of them, and the page ends over them
-		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-		// (a second Play, for a finger: hidden from a screen reader and the Tab key, as the one over the boxes)
-		const play = foot.locator('.tk-play');
-		await expect(play, at).toBeVisible();
-		await expect.poll(async () => { const p = (await play.boundingBox())!, d = (await foot.locator('.ik-key').last().boundingBox())!; return p.x >= d.x + d.width && p.x + p.width <= width; }, { message: at }).toBe(true);
+		for (const k of await foot.locator('.ik-key').all()) { const b = (await k.boundingBox())!; expect(b.width, at).toBeGreaterThanOrEqual(45); expect(b.height, at).toBeGreaterThanOrEqual(44); }
+		const play = foot.getByRole('button', { name: 'Play', exact: true }); // (the keyboard's and a screen reader's too: there's no other)
+		for (const end of [false, true]) {
+			if (end) await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+			const p = (await play.boundingBox())!, d = (await foot.locator('.ik-key').last().boundingBox())!;
+			expect(p.x >= d.x + d.width && p.x + p.width <= width && p.y + p.height <= height, `${at}: Play`).toBe(true);
+		}
+		await expect(play).not.toHaveAttribute('tabindex', '-1');
+		// The page ends over them
 		const sound = (await page.locator('.ds-sound').boundingBox())!;
 		expect(sound.y + sound.height, `${at}: the last card over the foot`).toBeLessThanOrEqual(f.y);
 	}
@@ -20411,18 +20416,29 @@ test('item 112: in a small window a message, the lists and the quick tour keep c
 	const list = (await page.getByRole('listbox').boundingBox())!;
 	expect(list.y + list.height).toBeLessThanOrEqual(await footTop());
 	await page.keyboard.press('Escape');
-	// Roll a song's styles are over it where they're longer than the room
+	// The Scale list too, which went behind it, at the page's very end as well (item 120, the maintainer's note 3 after PR 239)
+	await page.getByRole('tab', { name: 'Compose', exact: true }).click();
+	const scale = page.getByRole('button', { name: /^Scale: / });
+	await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+	await scale.click();
+	const open = (await page.getByRole('listbox').boundingBox())!;
+	expect(open.y).toBeGreaterThanOrEqual(0);
+	expect(open.y + open.height).toBeLessThanOrEqual(await footTop());
+	for (const o of await page.getByRole('option').all()) expect(await o.evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + 8, r.top + r.height / 2)); })).toBe(true);
+	await page.keyboard.press('Escape');
+	// Roll a song's styles scroll over it where they're longer than the room
 	await page.setViewportSize({ width: 390, height: 600 });
 	await page.evaluate(() => window.scrollTo(0, 0));
 	await page.getByRole('button', { name: /^Style: / }).click();
-	expect(await page.getByRole('option', { name: 'Underwater level' }).evaluate((el) => { const r = el.getBoundingClientRect(); return r.bottom > innerHeight || el.contains(document.elementFromPoint(r.left + 20, r.top + r.height / 2)); })).toBe(true);
+	const styles = (await page.getByRole('listbox').boundingBox())!, last = page.getByRole('option', { name: 'Underwater level' });
+	expect(styles.y + styles.height).toBeLessThanOrEqual(await footTop());
+	await last.scrollIntoViewIfNeeded();
+	expect(await last.evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + 20, r.top + r.height / 2)); })).toBe(true);
 	await page.keyboard.press('Escape');
 	// The guitar helper's window, as it opens (also where a wide window has just been made small)
 	await page.setViewportSize({ width: 640, height: 800 });
 	await openSettings(page);
-	await page.getByRole('switch', { name: 'Guitar helper' }).click();
-	await page.keyboard.press('Escape');
-	await helperKey(page).click();
+	await page.getByRole('switch', { name: 'Guitar helper' }).click(); // (shown at once, item 120)
 	const clear = async () => { const r = (await page.locator('.gh-win').boundingBox())!; return Math.round(await footTop() - r.y - r.height); };
 	await expect.poll(clear).toBe(8);
 	await page.setViewportSize({ width: 900, height: 800 });
@@ -21749,7 +21765,7 @@ test('item 93: the logo at the top bar\'s left, in the colours of the theme, wit
 		await expect(home, `${width}`).toBeVisible({ visible: sun });
 		if (!sun) continue;
 		const logo = (await home.boundingBox())!, file = (await page.getByRole('button', { name: 'File ▾' }).boundingBox())!;
-		const title = (await songName(page).boundingBox())!, redo = (await page.getByRole('button', { name: 'Redo', exact: true }).boundingBox())!;
+		const title = (await songName(page).boundingBox())!, redo = width < 720 ? file : (await page.getByRole('button', { name: 'Redo', exact: true }).boundingBox())!; // (in the File menu there: item 120)
 		expect(logo.x + logo.width, `${width}`).toBeLessThanOrEqual(file.x);
 		expect(redo.x + redo.width, `${width}`).toBeLessThanOrEqual(title.x);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}`).toBe(true);
@@ -22316,8 +22332,9 @@ test.describe('item 97: the Simple view, tidied', () => {
 			for (const k of ['Pedals', 'Reverb', 'Level']) await expect(own.getByRole('slider', { name: k, exact: true }), `${name}: ${k}`).toHaveCount(0);
 		}
 		await page.getByRole('tab', { name: 'FX' }).click();
-		const sends = page.getByRole('group', { name: 'Into the pedals' });
+		const sends = page.getByRole('group', { name: 'How much goes into the pedals' });
 		await expect(sends.getByRole('slider')).toHaveCount(4);
+		await expect(sends.locator('.ps-cap')).toHaveText(['Synth FX', 'Bass FX', 'Drums FX', 'Drift FX']); // ("Into the pedals" over each until item 120)
 		// Each in line with its instrument's card; upright, under it
 		const middle = (b: { x: number; y: number; width: number; height: number }) => [b.x + b.width / 2, b.y + b.height / 2];
 		for (const [width, height, axis] of [[1180, 820, 1], [820, 1180, 0], [768, 1024, 0]]) {
@@ -22326,7 +22343,7 @@ test.describe('item 97: the Simple view, tidied', () => {
 				const card = middle(await box(page.locator(`.pv-mcard[data-machine="${id}"]`))), knob = middle(await box(sends.locator(`[data-machine="${id}"]`)));
 				expect(Math.abs(card[axis] - knob[axis]), `${width} × ${height}: ${id}`).toBeLessThan(14);
 			}
-			// The pedals keep their knobs inside them
+			// The pedals keep their knobs inside them, over the boxes under them
 			for (const pedal of ['.delay-pedal', '.drive-pedal', '.reverb-pedal']) {
 				const p = await box(page.locator(`.pv-fx ${pedal}`)), deck = await box(page.locator('.pv-fx .tape-pedal'));
 				expect(p.y + p.height, `${width} × ${height}: ${pedal} clears the lo-fi`).toBeLessThanOrEqual(deck.y + 1);
@@ -22334,7 +22351,7 @@ test.describe('item 97: the Simple view, tidied', () => {
 			}
 		}
 		// It's the rail's Pedals
-		await sends.getByRole('slider', { name: 'Bass into the pedals' }).focus();
+		await sends.getByRole('slider', { name: 'Bass FX' }).focus();
 		await page.keyboard.press('Home');
 		await expect(sends.locator('[data-machine="bass"]')).toContainText('0%');
 		await toFullView(page);
@@ -22444,14 +22461,16 @@ test('item 116: in the Full view it\'s a small window: nothing behind it moves, 
 	for (const [width, height] of [[1600, 900], [1280, 720], [820, 1180], [390, 844]]) {
 		await page.setViewportSize({ width, height });
 		const at = `${width} × ${height}`, tall = await page.evaluate(() => document.documentElement.scrollHeight);
-		await helperKey(page).click();
-		await expect(helperKey(page), at).toHaveAttribute('aria-expanded', 'true');
+		// (in a small window its switch in the settings shows and hides it: item 120)
+		const inGear = width < 720, turn = async (show: boolean) => { if (inGear) { await openSettings(page); await page.getByRole('switch', { name: 'Guitar helper' }).click(); if (!show) await page.keyboard.press('Escape'); } else await helperKey(page).click(); };
+		await turn(true);
+		if (!inGear) await expect(helperKey(page), at).toHaveAttribute('aria-expanded', 'true');
 		await guitarShows(page, 'Am', 'NextF');
 		for (const what of ['Play along', 'Chords']) { await guitarSwitch(page, what).click(); await fits(`${at}, ${what}`); }
 		expect(await page.evaluate(() => document.documentElement.scrollHeight), at).toBe(tall);
-		await helperKey(page).click();
+		await turn(false);
 		await expect(sheet, at).toHaveCount(0);
-		await expect(helperKey(page), at).toHaveAttribute('aria-expanded', 'false');
+		if (!inGear) await expect(helperKey(page), at).toHaveAttribute('aria-expanded', 'false');
 	}
 	// The app stays in use: a pad turned on by a click, Tab not kept in the window
 	await page.setViewportSize({ width: 1440, height: 900 });
@@ -22824,13 +22843,6 @@ test('item 116: lo-fi and pump, one over the other, as tall as the pedals beside
 	expect(Math.abs((pump![0]! - tape![1]!) - (b![2]! - a![3]!))).toBeLessThanOrEqual(1.5);
 	expect(Math.abs((tape![1]! - tape![0]!) - (pump![1]! - pump![0]!))).toBeLessThanOrEqual(1);
 	for (const n of names) { expect(n.over).toBeGreaterThan(6); expect(Math.abs(n.over - n.under), JSON.stringify(n)).toBeLessThanOrEqual(3); }
-	// "not the song's" under lo-fi, in the gap and not over pump
-	expect(await part.locator('.fx-pair > *').nth(3).evaluate((e) => {
-		e.setAttribute('data-own', '');
-		const s = getComputedStyle(e, '::after'), low = -parseFloat(s.bottom), tall = parseFloat(s.height) + (s.boxSizing === 'border-box' ? 0 : parseFloat(s.paddingTop) + parseFloat(s.paddingBottom));
-		e.removeAttribute('data-own');
-		return low <= 18 && low - tall >= 0;
-	})).toBe(true);
 	// As it opens (a middling AMOUNT), well over half the window; all the way, nearly all of it; filled to its foot always
 	expect(picture.line).toBeGreaterThan(0.5);
 	expect(Math.abs(picture.foot) + Math.abs(picture.wide)).toBeLessThanOrEqual(3);
@@ -23121,8 +23133,7 @@ test.describe('item 105 on a phone and a tablet', () => {
 			await page.setViewportSize({ width, height });
 			await page.getByRole('tab', { name: 'FX' }).click();
 			const boxes = await page.locator('.pv-fx').evaluate((pg) => ['.delay-pedal', '.drive-pedal', '.reverb-pedal', '.pump-pedal'].map((s) => (pg.querySelector(s) ?? pg).getBoundingClientRect().toJSON()));
-			expect(boxes[3].x, at).toBeGreaterThan(boxes[2].x);
-			expect(Math.abs(boxes[3].y - boxes[2].y), at).toBeLessThan(2);
+			expect(Math.abs(boxes[3].x - boxes[0].x), at).toBeLessThan(2); // (one of six boxes alike: item 120)
 			await inside(page.getByRole('button', { name: 'Pump pedal' }), `${at}: Pump`);
 			await page.getByRole('tab', { name: 'Pads' }).click();
 			const keys = page.locator('.pv .bw').getByRole('radio');

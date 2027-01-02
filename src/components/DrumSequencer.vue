@@ -258,10 +258,12 @@
 				</div>
 			</template>
 			<template #fx>
-				<!-- The Play view's (item 51, part 2): the pedals in the Full view's shape, REV left to the
-					 Full view; since item 71 as the Full view lays them out, three across and the lo-fi
-					 deck under them (phone mode keeps four stomp boxes in a row) -->
-				<div class="fx-pair pedalboard pl-fx" :class="{ 'pv-page pv-fx': playActive }">
+				<!-- The Play view's (item 120, look B of three mockups): six boxes alike, the ambient sounds one
+					 of them, and over them whose the pedals are, the song's or the pattern's own (item 73); REV is
+					 left to the Full view. Phone mode keeps five stomp boxes in a row -->
+				<div :class="playActive ? 'pv-page pv-fx' : 'fx-pair pedalboard pl-fx'">
+					<PedalPatterns v-if="playActive" simple :keys="false" :slots="slotView" :current="currentSlot" :queued="queuedSlot" :own="ownMarks" :kept="keptMarks"
+						:differ="notTheSongs.map((k) => PEDAL_NAMES[k])" @just="setJust" />
 					<DelayEffect :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
 						:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
 						v-model:delayFeedback="delayFeedback"
@@ -274,19 +276,11 @@
 						v-model:mix="reverbMix" v-model:decay="reverbDecay" v-model:tone="reverbTone"
 						v-model:reverse="reverbReverse" :noReverse="playActive"
 						v-model:swell="reverbSwell" />
-					<PumpEffect v-model:enabled="pumpEnabled" v-model:amount="pumpAmount" :kick="hasKick" />
+					<PumpEffect v-model:enabled="pumpEnabled" v-model:amount="pumpAmount" :kick="hasKick" :layout="playActive ? 'box' : 'pedal'" />
 					<TapeEffect v-model:enabled="tapeEnabled" v-model:age="tapeAge" v-model:wobble="tapeWobble"
-						v-model:mode="tapeMode" v-model:phone="tapePhone" :playing="isPlaying" :layout="playActive ? 'deck' : 'pedal'" />
-					<!-- The Simple view's only, under the deck: the ambient sounds (item 82) and the Just A
-						 key (a pattern's own pedals and mix, item 73), lit in the pattern's colour while it
-						 has them; side by side on a short or narrow page (_playView.scss) -->
-					<div v-if="playActive" class="fx-foot">
-						<AmbienceStrip v-model:level="ambience.level" v-model:distance="ambience.distance" v-model:breathe="ambience.breathe"
-							:lists="slotAmbience" :slot-index="currentSlot" @toggle="toggleAmbientNow" />
-						<button type="button" role="switch" class="hw-cap hw-led-left own-key" :class="{ 'hw-down': justNow }" :style="slotColour(currentSlot)"
-							:aria-checked="justNow ? 'true' : 'false'" :title="`Pattern ${showingName}'s own pedals and levels (off: the whole song's)`"
-							@click="setJust(!justNow)">Just {{ showingName }}</button>
-					</div>
+						v-model:mode="tapeMode" v-model:phone="tapePhone" :playing="isPlaying" :layout="playActive ? 'box' : 'pedal'" />
+					<AmbienceBox v-if="playActive" v-model:level="ambience.level" v-model:distance="ambience.distance" v-model:breathe="ambience.breathe"
+						:lists="slotAmbience" :slot-index="currentSlot" @toggle="toggleAmbientNow" />
 				</div>
 			</template>
 			<template #key>
@@ -333,7 +327,7 @@
 			<section class="pt-card ds-topbar">
 				<!-- In phone mode it's the ☰ menu itself (`menu`, the plan's item 22, option C) -->
 				<ProjectControls ref="projectControls" :exporting="isExporting" :can-undo="canUndo" :can-redo="canRedo"
-					:menu="phoneActive" :play="playActive" :menu-open="phoneCtx.menuOpen" @close="phoneCtx.menuOpen = false"
+					:menu="phoneActive" :play="playActive" :small="smallBar" :menu-open="phoneCtx.menuOpen" @close="phoneCtx.menuOpen = false"
 					@desktop="phoneCtx.menuOpen = false; phoneCtx.fullLayout()" @reset="(sound: boolean) => { phoneCtx.reset(sound); phoneCtx.menuOpen = false; }"
 					@export-audio="openExportDialog" @undo="undo" @redo="redo" @about="phoneCtx.menuOpen = false; aboutOpen = true" @guitar="phoneCtx.menuOpen = false; guitarOpen = true">
 					<!-- The logo is the link back to the main site (PR 92; it was a link under the frame).
@@ -356,13 +350,14 @@
 							title="The Simple view: the pads, the instruments and the song, made for a finger"
 							@click="chooseView('simple')"><svg viewBox="0 0 24 24" aria-hidden="true"><path
 								d="M4 4h7v7H4Zm9 0h7v7h-7ZM4 13h7v7H4Zm9 0h7v7h-7Z" /></svg><span>Simple view</span></button>
-						<!-- The guitar helper's key (item 98), once it's turned on in the gear's panel -->
-						<button v-if="guitar.on" type="button" class="hw-cap about-key guitar-key" aria-label="Guitar helper" :aria-expanded="guitarOpen ? 'true' : 'false'"
+						<!-- The guitar helper's key (item 98), once it's turned on in the gear's panel; in a small window
+							 the panel shows and hides it itself (item 120) -->
+						<button v-if="guitar.on && !smallBar" type="button" class="hw-cap about-key guitar-key" aria-label="Guitar helper" :aria-expanded="guitarOpen ? 'true' : 'false'"
 							title="Guitar helper: the chords of what plays, and where the fingers go" @click="guitarOpen = !guitarOpen"><GuitarIcon /></button>
 						<!-- The About panel's key (item 56): what the app is, help, feedback, privacy -->
 						<button type="button" class="hw-cap about-key" aria-label="About and help"
 							title="About, help and feedback" @click="aboutOpen = true">?</button>
-						<SettingsMenu :midi="midi" @about="aboutOpen = true" />
+						<SettingsMenu :midi="midi" :small="smallBar" :guitar-open="guitarOpen" @about="aboutOpen = true" @guitar="(show: boolean) => guitarOpen = show" />
 					</template>
 				</ProjectControls>
 			</section>
@@ -488,7 +483,7 @@
 					<!-- Play, Roll a song and REC (TransportKeys.vue, the plan's item 32; from 1200 px a long
 						 key under the rail's chain until item 83) -->
 					<div class="transport-right">
-						<TransportKeys wide-label song :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
+						<TransportKeys wide-label song :no-play="small" :playing="isPlaying" :step="currentStep" :rec="take.state.value" :rec-text="take.text.value"
 							:rec-disabled="!take.supported" @play="onPlayClick" @rec="take.toggle()" @song="rollWholeSong"
 							:song-style="songStyle" @style="chooseStyle" @list="(on: boolean) => styleList = on">
 							<!-- What Play plays (item 92; look A of two): the pattern showing over and over, or the song -->
@@ -624,7 +619,7 @@
 			<!-- Play again, at the gap's left end, while the page has moved down past the transport's;
 				 and the way back up to the pads -->
 			<div v-if="wideFull && playAway" class="ds-play">
-				<TransportKeys play-only :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" />
+				<TransportKeys play-only second :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" />
 				<button type="button" class="hw-cap ds-up" title="Back up to the pads" @click="upToThePads"><span aria-hidden="true">↑ </span>Pads</button>
 			</div>
 			<div id="song-place"></div>
@@ -809,26 +804,25 @@
 							<PillSwitch v-model="masterEnabled" class="fx-master" label="MASTER" name="Master"
 								tip="The whole song mastered: a low cut, gentle glue, a touch of air, and as loud as released music" />
 						</template>
-						<!-- (data-own: "not the song's" under a pedal) -->
-						<div class="fx-pair pedalboard" :style="slotColour(currentSlot)">
-							<DelayEffect :data-own="ownTag('delay')" :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
+						<div class="fx-pair pedalboard">
+							<DelayEffect :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
 								:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
 								v-model:delayFeedback="delayFeedback"
 								v-model:delayMix="delayMix" v-model:toneEnabled="delayToneEnabled"
 								v-model:toneHz="delayToneHz" v-model:toneType="delayToneType" v-model:pingPong="delayPingPong" />
-							<DriveEffect :data-own="ownTag('drive')" :showToggle="false" v-model:enabled="driveEnabled" :driveType="'overdrive'"
+							<DriveEffect :showToggle="false" v-model:enabled="driveEnabled" :driveType="'overdrive'"
 								v-model:driveAmount="driveAmount" v-model:driveTone="driveTone"
 								v-model:driveMix="driveMix" v-model:crush="driveCrush" />
-							<ReverbEffect :data-own="ownTag('reverb')" :showToggle="true" :audioCtx="audioCtx" v-model:enabled="reverbEnabled"
+							<ReverbEffect :showToggle="true" :audioCtx="audioCtx" v-model:enabled="reverbEnabled"
 								v-model:mix="reverbMix" v-model:decay="reverbDecay" v-model:tone="reverbTone"
 								v-model:reverse="reverbReverse"
 								v-model:swell="reverbSwell" />
 							<!-- The tape pedal, last in the chain: a low deck under the three pedals
 							     (option C of three mockups; the phone's FX page has it as a pedal) -->
-							<TapeEffect :data-own="ownTag('tape')" v-model:enabled="tapeEnabled" v-model:age="tapeAge" v-model:wobble="tapeWobble"
+							<TapeEffect v-model:enabled="tapeEnabled" v-model:age="tapeAge" v-model:wobble="tapeWobble"
 								v-model:mode="tapeMode" v-model:phone="tapePhone" :playing="isPlaying" layout="deck" />
 							<!-- Pump (item 105): the same deck again, under it -->
-							<PumpEffect :data-own="ownTag('pump')" v-model:enabled="pumpEnabled" v-model:amount="pumpAmount" :kick="hasKick" layout="deck" />
+							<PumpEffect v-model:enabled="pumpEnabled" v-model:amount="pumpAmount" :kick="hasKick" layout="deck" />
 						</div>
 					</SectionWrap>
 				</div>
@@ -889,12 +883,12 @@
 
 			<!-- The backs, once they've been asked for: all four, with the cables between them -->
 			<CableBacks v-if="backsUsed" :open="turned" :state="cableState" :clock="cableClock" :hits="playsAt" @patch="patch" />
-			<!-- A small window's foot (item 112): the four instruments, always in sight, and Play beside them
-				 while the transport's has gone over the window's top -->
-			<div v-if="small" class="ds-foot" :class="{ 'with-play': playAway }">
+			<!-- A small window's foot (item 112): the four instruments, always in sight, and Play beside them, there
+				 for good since item 120 (until then only once the transport's had gone over the window's top) -->
+			<div v-if="small" class="ds-foot">
 				<InstrumentKeys foot :machines="railMachines" :chosen="machine" :meter="meterOf" :active="viewSource.active"
 					@choose="chooseMachine" @toggle-mute="onRailMute" />
-				<div class="ds-foot-play"><TransportKeys v-if="playAway" play-only :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" /></div>
+				<div class="ds-foot-play"><TransportKeys play-only :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" /></div>
 			</div>
 			<!-- LAYOUT END -->
 		</div>
@@ -1114,7 +1108,7 @@ const DriftSoundPage = defineAsyncComponent(loadDriftSoundPage);
 const DriftModPage = defineAsyncComponent(loadDriftModPage);
 // The ambient sounds' strip on the Simple view's FX page (item 82), and what the LFO moves on its
 // Mod page (item 83)
-const AmbienceStrip = defineAsyncComponent(() => import('./AmbienceStrip.vue'));
+const AmbienceBox = defineAsyncComponent(() => import('./AmbienceBox.vue'));
 const LfoTiles = defineAsyncComponent(() => import('./simple/parts').then((m) => m.LfoTiles as any));
 const NoiseScreen = defineAsyncComponent(() => import('./simple/parts').then((m) => m.NoiseScreen as any));
 // Drift's Sound cards in the Full view (item 83), Drums' (item 84) and Bass's (item 87) in every view,
@@ -2380,7 +2374,6 @@ const ownMarks = computed(() => ownSounds.value.map((o) => !!o));
 const keptMarks = computed(() => ownAside.value.map((o) => !!o));
 const PEDAL_NAMES = { delay: 'Delay', drive: 'Overdrive', reverb: 'Reverb', tape: 'Lo-fi', pump: 'Pump' };
 const notTheSongs = computed(() => (ownSounds.value[currentSlot.value]?.pedals ? pedalsThatDiffer(readPedals(projectState), songPedals(projectState)) : []));
-const ownTag = (pedal: keyof typeof PEDAL_NAMES) => (notTheSongs.value.includes(pedal) ? '' : undefined);
 function setJust(on: boolean) {
 	if (on === justNow.value && (!on || ownMixNow.value)) return;
 	chooseOwn(projectState, on);
@@ -4743,7 +4736,7 @@ function rollWholeSong() {
 // Decay (the amp envelope's), Tone (the filter's cutoff), Sweep (the pitch envelope's amount,
 // both ways, like the Pitch card's knob) and Space (the reverb's mix, which turns the reverb on
 // above 0 and off at 0, and the delay's mix at 0.6 times it while the delay is on).
-const { active: phoneMode, setFull: setPhoneFull } = usePhoneMode();
+const { active: phoneMode, setFull: setPhoneFull, onPhone } = usePhoneMode();
 // The Play view (the plan's item 51, usePlayView.ts): the same layout on a tablet, and Simple on a
 // computer, laid out for their room (PhoneLayout's `play`). `phoneActive` is either: the layout
 // covers the page, the top bar is its ☰ menu, no hit renders, Export audio is the simple one.
@@ -4758,7 +4751,7 @@ function chooseView(v: 'simple' | 'full') {
 // The counter (docs/conventions.md, "Analytics"): the device, as the app took it (a phone, a
 // tablet, or a computer), each view a visit showed (phone mode, Simple or Full), and a return
 // visit (the last visit's day stays on the device, never sent)
-count(`device/${usePhoneMode().onPhone.value ? 'phone' : playTablet.value ? 'tablet' : 'computer'}`);
+count(`device/${onPhone.value ? 'phone' : playTablet.value ? 'tablet' : 'computer'}`);
 watch(() => (phoneMode.value ? 'phone' : playActive.value ? 'simple' : 'full'), (v) => count(`view/${v}`), { immediate: true });
 try { countReturn(localStorage, storageKey('last-visit')); } catch { /* private mode */ }
 const SCALE_LABELS: Record<string, string> = {
@@ -4924,6 +4917,8 @@ const wideFull = computed(() => wideLayout.value && !phoneActive.value);
 // The Full view in a small window (item 112, way B of two mockups): the instruments at its foot, always in
 // sight, so the page's pieces can follow one another down it (_notices.scss and App.vue keep clear of them)
 const small = computed(() => smallLayout.value && !phoneActive.value);
+// Its top bar: File, the song's name and the gear, the rest in their menus (item 120); a phone's whichever way it's held
+const smallBar = computed(() => small.value || (onPhone.value && !phoneActive.value));
 watch(small, (on) => document.documentElement.classList.toggle('foot-on', on), { immediate: true });
 onBeforeUnmount(() => document.documentElement.classList.remove('foot-on'));
 const songOpen = ref(false);
@@ -5013,13 +5008,13 @@ let playSeen: IntersectionObserver | undefined;
 function watchPlay() {
 	playSeen?.disconnect();
 	playAway.value = false;
-	const key = (wideFull.value || small.value) && gridEl.value?.querySelector('.ds-transport .tk-play');
+	const key = wideFull.value && gridEl.value?.querySelector('.ds-transport .tk-play');
 	if (!key) return;
 	playSeen = new IntersectionObserver((seen) => { playAway.value = seen[seen.length - 1].intersectionRatio < 0.6; }, { threshold: 0.6 });
 	playSeen.observe(key);
 }
 onMounted(watchPlay);
-watch([wideFull, small], watchPlay, { flush: 'post' });
+watch(wideFull, watchPlay, { flush: 'post' });
 onBeforeUnmount(() => playSeen?.disconnect());
 
 // What the boxes show
@@ -5866,8 +5861,6 @@ useAudioRest(audioCtx, {
 	.module.fx .fx-pair :deep(.deck-pedal.is-deck) { height: 82.5px; }
 	.module.fx .fx-pair :deep(.is-deck .panel-bottom) { padding-top: 9px; }
 	.module.fx .fx-pair :deep(.is-deck .deck-window) { height: 54px; }
-	/* ("not the song's" under the upper one, in the gap) */
-	.module.fx .fx-pair > :nth-child(4)[data-own]::after { bottom: -16.5px; padding-block: 1px 2px; }
 
 	/* ...their words with them, so these are the smaller sizes: 10 px or more once enlarged */
 	.module.fx .fx-pair :deep(.ps-label) { font-size: 7.68px; line-height: 7.68px; min-height: 15.36px; }
@@ -6170,19 +6163,13 @@ useAudioRest(audioCtx, {
 		right: 0;
 		bottom: 0;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 0;
+		grid-template-columns: minmax(0, 1fr) 81px;
 		padding: 8px max(12px, env(safe-area-inset-right, 0px)) calc(9px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
 		border-top: 1px solid var(--piece-edge);
 		background: var(--pt-surface-1);
 		box-shadow: inset 0 1px 0 var(--piece-hi), 0 -8px 20px rgb(0 0 0 / .4);
-		transition: grid-template-columns .2s ease-out;
 	}
 
-	.ds-foot.with-play {
-		grid-template-columns: minmax(0, 1fr) 81px;
-	}
-
-	/* (it comes in from the window's edge as the others make room) */
 	.ds-foot-play :deep(.tk-play) {
 		width: 73px;
 		height: 51px;
@@ -6192,10 +6179,6 @@ useAudioRest(audioCtx, {
 
 	@media (max-height: 479.98px) {
 		.ds-foot-play :deep(.tk-play) { height: 35px; }
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.ds-foot { transition: none; }
 	}
 
 	.drum-sequencer {
@@ -7973,7 +7956,7 @@ useAudioRest(audioCtx, {
 	width: calc(100% - 36px);
 }
 
-.fx-pair.pl-fx:not(.pv-fx) :deep(.pump-says) {
+.fx-pair.pl-fx :deep(.pump-says) {
 	display: none;
 }
 
@@ -8011,37 +7994,5 @@ useAudioRest(audioCtx, {
 		overflow: hidden;
 		clip-path: inset(50%);
 	}
-}
-
-/* A pattern's own pedals and mix (item 73): JUST B on the Pedals card; the Simple view's key at
-   the FX page's foot, under the ambient sounds' strip (_playView.scss's .fx-foot) */
-/* "not the song's", under a pedal of the pattern's own (item 102) */
-.pedalboard > [data-own] { position: relative; }
-.pedalboard > [data-own]::after {
-	content: "not the song’s";
-	position: absolute;
-	z-index: 2;
-	left: 50%;
-	bottom: -23px;
-	translate: -50% 0;
-	padding: 2px 7px 3px;
-	border-radius: 5px;
-	background: var(--slot);
-	color: var(--slot-ink);
-	font: 700 8.5px/12px var(--pt-font);
-	white-space: nowrap;
-}
-@media (max-width: 1199.98px) {
-	/* (no room under them: on their top edge) */
-	.pedalboard > [data-own]::after { top: -11px; bottom: auto; font-size: 11px; line-height: 13px; }
-}
-.own-key {
-	min-width: 140px;
-	min-height: 36px;
-	font-size: 0.9rem;
-	--hw-led: var(--slot);
-}
-.own-key.hw-down {
-	color: var(--slot);
 }
 </style>

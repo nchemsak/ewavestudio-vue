@@ -85,7 +85,7 @@ const props = withDefaults(
         mode?: TapeMode;
         phone?: boolean;   // PHONE (src/audio/tape.ts)
         playing?: boolean; // the reels turn while the sequencer plays
-        layout?: 'pedal' | 'deck'; // a stomp box (the phone's FX page) or a low, wide deck (the Full view's Pedals)
+        layout?: 'pedal' | 'deck' | 'box'; // a stomp box (the phone's FX page), a low, wide deck (the Full view's Pedals) or the Simple view's box (_playView.scss)
         color?: string;
     }>(),
     { age: TAPE_DEFAULTS.age, wobble: TAPE_DEFAULTS.wobble, mode: TAPE_DEFAULTS.mode, phone: TAPE_DEFAULTS.phone, playing: false, layout: 'pedal', color: '#4DB6AC' }
@@ -435,7 +435,9 @@ watch(() => props.phone, (v) => { localPhone.value = !!v; });
     margin: -3px 0;
 }
 
-.is-deck .name-spin {
+/* (the deck's window, or the box's, has them) */
+.is-deck .name-spin,
+.is-box .name-spin {
     display: none;
 }
 
