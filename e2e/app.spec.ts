@@ -16931,6 +16931,7 @@ test('item 106: Machine | Drummer in Drums\' Sound: the drummer plays the kick, 
 	// Its styles are the header's presets
 	const presets = page.getByRole('group', { name: 'Sound presets · Drums' });
 	await expect(presets).toContainText('Steady');
+	await page.waitForTimeout(SETTLED); // (a step of its own: changes that come one on the other are one)
 	await presets.getByRole('button', { name: /next/i }).click();
 	await expect(presets).toContainText('Breaks');
 	await expect(card.getByRole('slider', { name: 'Busy' })).toHaveAttribute('aria-valuetext', '100%');
