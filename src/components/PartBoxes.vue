@@ -5,9 +5,10 @@
      One part is open under them, joined to its box, and a cord runs from the pads to it: a click on
      another box moves the plug over and opens that part. They're the tabs the narrower Full view
      has (DrumSequencer's PANEL_TABS), made big.
-     The cables are on the backs (CableBacks.vue): All cables, at the gap's right end where the cord never
-     comes, turns all four round at once. A box itself only opens its part: the open one, clicked again,
-     brings it into sight (item 85). docs/cables.md. -->
+     The cables are on the backs (CableBacks.vue): the Flip tab, on the open part's right edge, turns all four
+     round at once (item 119: until then "All cables", a key in the gap). The cord stays where it is, plugged
+     into the same socket on the back. A box itself only opens its part: the open one, clicked again, brings
+     it into sight (item 85). docs/cables.md. -->
 <template>
     <div ref="root" class="parts" :class="{ away: turned }">
         <div class="parts-boxes" role="tablist" aria-label="Parts" :inert="turned" @keydown="onKeydown">
@@ -30,8 +31,12 @@
             </button>
         </div>
 
-        <button type="button" class="hw-cap hw-led-left parts-all" :class="{ 'hw-down': cables }" :aria-pressed="cables ? 'true' : 'false'"
-            :title="cables ? 'Turn them back' : 'Turn all four round: every cable at once'" @click="emit('all')">All cables</button>
+        <button type="button" class="parts-flip" :aria-pressed="cables ? 'true' : 'false'" aria-label="Flip: the cables, at the back"
+            :title="cables ? 'Turn it back. Pull a plug and put it where you want it; the black cables stay.' : 'Turn it over: every cable is at the back'" @click="emit('all')">
+            <i aria-hidden="true"></i>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.6 7.2A6.4 6.4 0 1 0 16.4 11.6" /><path class="parts-flip-head" d="M17.4 3.4v5h-5Z" /></svg>
+            <span aria-hidden="true">Flip</span>
+        </button>
 
         <svg class="parts-cords" :width="size.w" :height="size.h" aria-hidden="true">
             <CordShape v-for="(c, i) in cords" :key="`s-${c.id}`" shadow :d="shades[i] ?? ''" :width="c.width" :plugs="plugs[i]" />
@@ -132,10 +137,11 @@ const { cords, paths, shades, plugs, canvas, set, run, push } = useCords();
 // (a low window's gap is lower: smaller plugs on a thinner cord, which hangs less)
 const TALL = { plug: 0.82, width: 11, reach: [24, 22], sag: [14, 14] }, LOW = { plug: 0.62, width: 8.6, reach: [9, 13], sag: [5, 5] };
 function lay(move = false) {
-    const o = root.value?.getBoundingClientRect(), jack = root.value?.querySelector(`.parts-jack[data-part="${props.open}"]`)?.getBoundingClientRect();
-    if (!o || !jack?.width) return set([]);
+    // (the box's own place, whichever way round it is: its socket is 6 px over its top edge)
+    const o = root.value?.getBoundingClientRect(), box = document.getElementById(`part-${props.open}`);
+    if (!o?.width || !box) return set([]);
     size.value = { w: Math.round(o.width), h: Math.round(o.height) };
-    const from = { x: o.width / 2, y: 0 }, to = { x: jack.left + jack.width / 2 - o.left, y: jack.top - o.top };
+    const from = { x: o.width / 2, y: 0 }, to = { x: box.offsetLeft + box.offsetWidth / 2, y: box.offsetTop - 6 };
     const k = to.y < 70 ? LOW : TALL, out = 30 * k.plug; // (a plug is 30 long)
     set([{
         id: 'open', colour: 'var(--cord-front)', light: LIGHT, width: k.width, off: k.width,
@@ -145,11 +151,9 @@ function lay(move = false) {
     }], move);
 }
 watch(() => props.open, () => nextTick(() => lay(true)));
-// (measured flat: a box on its side has no width, and turned away it's hidden)
-watch(() => props.turned, (to) => { if (!to) setTimeout(() => lay(), 700); });
-// The cord slightly lighter on every beat (item 109), and pushed as Play starts
+// The cord slightly lighter on every beat (item 109), whichever way round the parts are, and pushed as Play starts
 watch(() => (props.clock.playing.value ? props.clock.step.value : -1), (s, was) => {
-    if (s < 0 || props.turned) return;
+    if (s < 0) return;
     if (was === -1) push('open', 60, 60);
     if (s % 4 === 0) run('open');
 });
@@ -160,7 +164,7 @@ let ro: ResizeObserver | null = null, stop = () => { };
 onMounted(() => {
     lay();
     if (root.value) {
-        ro = new ResizeObserver(() => { if (!props.turned) lay(); });
+        ro = new ResizeObserver(() => lay());
         ro.observe(root.value, { box: 'border-box' }); // (the gap is its padding)
         screen = watchOnScreen(root.value);
     }
@@ -206,7 +210,7 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
    (item 86): a white one in a dark line, which shows on any */
 .parts-box:focus-visible,
 .parts-box.on:focus-visible,
-.parts-all:focus-visible {
+.parts-flip:focus-visible {
     outline: 2px solid #fff;
     outline-offset: 0;
     box-shadow: 0 0 0 4px #1b1231, 0 10px 20px rgb(0 0 0 / .38);
@@ -256,27 +260,83 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     text-shadow: 0 0 10px color-mix(in oklab, var(--hw-led), transparent 45%);
 }
 
-.parts-all {
+/* THE FLIP TAB START: on the open part's right edge, half-way down it (the boxes' row and the 12 px under
+   it are over the part), as a tab on a folder; it goes in a little as it's pressed. Where the page reaches the
+   window's edge it's over the part's edge instead, in the part's own margin */
+.parts-flip {
+    --in: 0px;
     position: absolute;
-    top: 30px;
-    right: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    height: 36px;
-    padding: 0 16px 0 15px;
-    border-radius: 9px;
-    font: 700 13px var(--pt-font);
-    z-index: 4;
+    left: calc(100% - var(--in));
+    top: calc(var(--parts-gap) + 212px);
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
+    width: 30px;
+    height: 112px;
+    padding: 0;
+    border: 1px solid var(--piece-edge);
+    border-left: 0;
+    border-radius: 0 10px 10px 0;
+    background:
+        linear-gradient(90deg, rgb(0 0 0 / .55), transparent 8px),
+        linear-gradient(color-mix(in oklab, var(--pt-surface-2), white 15%), color-mix(in oklab, var(--pt-surface-2), white 6%));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), 0 3px 0 rgb(0 0 0 / .5), 0 6px 12px rgb(0 0 0 / .35);
+    color: var(--pt-text);
+    font: 700 12px/1 var(--pt-font);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: translate .1s;
+    z-index: 6;
 }
 
-/* In a low window's gap (DrumSequencer's --parts-gap) */
-@media (max-height: 719.98px) {
-    .parts-all {
-        top: 7px;
-        height: 34px;
-    }
+.parts-flip span {
+    writing-mode: vertical-rl;
+    margin-bottom: -.14em;
 }
+
+.parts-flip svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+}
+
+.parts-flip .parts-flip-head {
+    fill: currentColor;
+    stroke: none;
+}
+
+.parts-flip i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #2c3a33;
+    box-shadow: inset 0 1px 1px rgb(0 0 0 / .6);
+}
+
+.parts-flip[aria-pressed="true"] i {
+    background: var(--hw-led);
+    box-shadow: 0 0 7px var(--hw-led);
+}
+
+.parts-flip:hover { color: #fff; }
+.parts-flip:active { translate: -2px 0; }
+
+@media (max-width: 1399.98px) {
+    .parts-flip {
+        --in: 15px;
+        border-left: 1px solid var(--piece-edge);
+        border-radius: 8px;
+        background: linear-gradient(color-mix(in oklab, var(--pt-surface-2), white 14%), color-mix(in oklab, var(--pt-surface-2), white 5%));
+    }
+
+    .parts-flip:active { translate: 0 1px; }
+}
+/* THE FLIP TAB END */
 
 /* Narrower boxes */
 @media (max-width: 1320px) {
@@ -288,7 +348,7 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     }
 }
 
-/* All four turn away for the backs (CableBacks' four plates turn in), and the cord goes */
+/* All four turn away for the backs (CableBacks' four plates turn in); the cord stays */
 [data-turning] .parts-box {
     transform: perspective(2400px) rotateY(0deg);
     -webkit-backface-visibility: hidden;
@@ -308,18 +368,12 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
     left: 0;
     overflow: visible;
     pointer-events: none;
-    transition: opacity .15s .5s;
     z-index: 5;
 }
 
 .parts-light { will-change: transform; } /* (a layer of its own) */
 
-.away .parts-cords {
-    opacity: 0;
-    transition: opacity .12s;
-}
-
-/* A socket on the box's top edge: its nut, seen from the side */
+/* A socket on the box's top edge: its nut, seen from the side (a back's has the same: CableBacks.vue) */
 .parts-box > .parts-jack {
     position: absolute;
     left: 50%;
@@ -414,7 +468,7 @@ onBeforeUnmount(() => { ro?.disconnect(); screen?.stop(); stop(); });
 /* THE PICTURES END */
 
 @media (prefers-reduced-motion: reduce) {
-    .parts-box, .parts-cords { transition: none !important; }
+    .parts-box, .parts-flip { transition: none !important; }
     .parts-box:not(.on):hover { translate: none; }
 }
 </style>

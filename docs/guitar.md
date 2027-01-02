@@ -133,10 +133,14 @@ has to be turned on in settings". Nothing else in the app mentions it, the help 
     foot (under 720 px above the instruments' keys there, item 112). 360 × 264 at the least, and never past the window's edge: a smaller browser window moves it in, and it goes back as that
     grows (`src/lib/floatingWindow.ts`, pure). Left out of it, as the transport has them: Play, the song's parts and the lamps. The
     quick tour puts it away.
-  - **In the small views the whole screen**, as it was: the beats left of the chord as lamps that go out (at most its last four
+  - **In the Simple view the same window** (item 119; the maintainer, with the picks after PR 238: "the guitar helper is too large on simple view"; it was the whole
+    screen there until then). It opens at its smallest, 360 × 264 px, in the corner over the transport, so Play, the tempo and the patterns stay in reach, and keeps
+    a place of its own (`guitar-window-simple`). It's under the ☰ menu and the sheets, and dragging it isn't a swipe to the next page. Its grip and its corner are larger for a
+    finger, in both views. Its key puts it away again, as in the Full view.
+  - **On a phone the whole screen**, as it was: the beats left of the chord as lamps that go out (at most its last four
     bars', in fours), and along the foot Play and **the song's parts by their chords**, each a jump (as the display's strip: at
     the next bar line, or where Play starts). A part too short for its chord's name is a bar without one; its tip and its name
-    for a screen reader have it. Upright, the letters are larger and the lamps under them.
+    for a screen reader have it.
   - **"⋯"** has what's set once, the capo and which hand (item 111; in sight until then).
 - **The neck** (`GuitarNeck.vue`) lies as tablature does: the thickest string along the bottom, the neck's end at the
   left; **Lefty** turns it round. A dot for each finger, numbered as in a songbook (1 the pointer), which slides to its
@@ -179,6 +183,6 @@ has to be turned on in settings". Nothing else in the app mentions it, the help 
 - Tests: `guitar.test.ts` (every shape's notes are its chord's, and a hand can hold it; no barre chord in any key, and the easy ones as they were; the capo; the five notes, and the hand's place in every key, scale and capo) and
   `guitarSong.test.ts`; in the browser "item 98: …": off at first, turned on, kept; following a song, a jump, a loop;
   the capo and Drift's bars; a phone's four sizes, no word under 10 px and nothing past the edge; "item 116: …": the small window in
-  four of the browser's, nothing behind it moved and all of it in use, its words at its smallest; dragged, pulled, by the arrows, kept;
+  four of the browser's ("item 119: in the Simple view…", its corner over the transport, under the menu, its own place kept), nothing behind it moved and all of it in use, its words at its smallest; dragged, pulled, by the arrows, kept;
   "item 118: a hard chord…", a small shape, its strings dimmed, the frets' numbers, behind a capo too;
   "item 111: Play along…", the dots still and the green moving; `floatingWindow.test.ts`.

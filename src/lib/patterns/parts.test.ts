@@ -170,6 +170,27 @@ describe('parts that differ: the Bass and Drums', () => {
 		expect(on(bassLine(bass(), 'octaves', key).steps)).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
 	});
 
+	it("drum and bass's own lines (item 119): a few long notes held, the 7th below the root, never a note a beat", () => {
+		// The one that "sounds silly" in Jungle: C# F G# A# G# in F# dorian, a boogie's walk on the beats
+		const own = partKey('F#', SCALES.dorian, [1, 5, 8], BASS_MIN_HZ, BASS_MAX_HZ);
+		const from = { ...bass(), pitches: Array(N).fill(midiToFreq(30)) }; // F#1
+		const read = (t: BassTrack) => on(t.steps).map((i) => `${i + 1}:${Math.round(freqToMidiExact(t.pitches[i]))}${t.ties![i] ? '-' : ''}${t.slides![i] ? '/' : ''}`).join(' ');
+		expect(on(bassLine(from, 'walk', own).steps)).toEqual([0, 4, 8, 12, 14]);
+		// C#2 held six steps and two, then B1; C#2 for half the bar, G#1 sliding into B1
+		const high = { ...from, pitches: Array(N).fill(midiToFreq(37)) };
+		expect(read(bassLine(high, 'deep', own))).toBe('1:37- 2:37- 3:37- 4:37- 5:37- 6:37 7:37- 8:37 11:35- 12:35- 13:35- 14:35- 15:35- 16:35');
+		expect(read(bassLine(high, 'climb', own))).toBe('1:37- 2:37- 3:37- 4:37- 5:37- 6:37- 7:37- 8:37 9:32- 10:32- 11:32/ 12:35- 13:35- 14:35- 15:35');
+		// Over a major chord with a major 7th (A, its G#) the 5th below instead; low roots an octave up, to hold both
+		const a = partKey('F#', SCALES.dorian, [9, 1, 4], BASS_MIN_HZ, BASS_MAX_HZ);
+		expect(read(bassLine(high, 'deep', a))).toMatch(/^1:33- .* 11:28- /);
+		for (const l of ['deep', 'climb'] as const) for (const midi of [24, 30, 41, 60]) {
+			const t = bassLine({ ...from, pitches: Array(N).fill(midiToFreq(midi)) }, l, own), notes = on(t.steps).filter((i) => !t.ties![i - 1]);
+			expect(notes.length).toBe(3);
+			expect(t.ties![N - 1]).toBe(false); // (not into the next bar)
+			for (const i of on(t.steps)) { expect(t.pitches[i]).toBeGreaterThanOrEqual(BASS_MIN_HZ); expect(t.pitches[i]).toBeLessThanOrEqual(BASS_MAX_HZ); }
+		}
+	});
+
 	it('a groove writes the kick, snare and hats, the other rows as they were', () => {
 		const a = drums();
 		const four = groove(a, 'four', roles, N);

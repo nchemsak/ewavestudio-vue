@@ -57,7 +57,7 @@ import { copyDrumRow, drumRow, type DrumRow } from '../../audio/drums';
 import type { SoloWay } from '../machines/drummer';
 import { CHAIN_LENGTH, SLOT_COUNT, bassOf, chainLength, chainText, driftOf, driftTrackFrom, drumRowsOf, drumsTrackFrom, emptyChain, emptyRepeats, rhythmOf, type BassTrack, type Chain, type DriftPulse, type PatternSlot, type PatternTrack, type RhythmTrack } from './slots';
 import type { Rng } from './random';
-import { BASS_LINES, asLoud, bassLine, groove, hzAt, loudness, near, scaleIndex, varySynth, type Groove, type PartKey, type SynthVariation } from './parts';
+import { SONG_BASS_LINES, asLoud, bassLine, groove, hzAt, loudness, near, scaleIndex, varySynth, type BassLine, type Groove, type PartKey, type SynthVariation } from './parts';
 import { seededRandom } from '../random';
 import { changeSlot, rollChanges } from './changes';
 import { arrange, type SongShape } from './arrange';
@@ -145,6 +145,7 @@ export type RollSongOpts = { drifting?: boolean; forms?: readonly SongForm[]; ha
 	// a chord two bars, not four
 	layout?: SongLayoutRecipe; soon?: boolean;
 	keeps?: readonly SongOwn[]; // a style's (item 87): what every part keeps of the main pattern (SongPart's `keeps`)
+	lines?: readonly BassLine[]; // a style's (item 119): what its parts' new bass line is picked from (drum and bass's long ones)
 	// Item 90: all six patterns the song's (arrange.ts); `soft`: a style where nothing stops dead; `shape`: this one
 	// alone (the tests'); `bounce`: its hits are bounces (Marbles), backwards in the parts that answer
 	arrange?: boolean; soft?: boolean; shape?: SongShape; bounce?: boolean;
@@ -358,8 +359,8 @@ function rolledSong(scale: KeyScale, r: Rng, opts: RollSongOpts): SongPlan {
 	// Item 90: the song's six patterns, whatever each is for (nine songs in ten; the others as before)
 	const has0: SongHas = opts.has ?? { rhythm: true, bass: true, drums: true, drift: !!opts.drifting };
 	if (opts.arrange && chance(ARRANGED_CHANCE)) {
-		const made = arrange({ form, minor, loop: chain, parts: STYLE_ONLY_FORMS.includes(form) ? parts : partsThatDiffer(opts.keeps?.length ? parts.map((p) => ({ ...p, keeps: opts.keeps })) : parts, r) }, r,
-			{ scale, has: has0, own: opts.layout ?? (opts.soon ? SOON : null), introChance: opts.intro?.chance ?? ARRANGED_INTRO, kinds: opts.intro?.kinds, soft: opts.soft, shape: opts.shape, solos: opts.solos });
+		const made = arrange({ form, minor, loop: chain, parts: STYLE_ONLY_FORMS.includes(form) ? parts : partsThatDiffer(opts.keeps?.length ? parts.map((p) => ({ ...p, keeps: opts.keeps })) : parts, r, opts.lines) }, r,
+			{ scale, has: has0, own: opts.layout ?? (opts.soon ? SOON : null), introChance: opts.intro?.chance ?? ARRANGED_INTRO, kinds: opts.intro?.kinds, soft: opts.soft, shape: opts.shape, solos: opts.solos, lines: opts.lines });
 		if (made) return { form, minor, loop: chain, ...made, ...(lush ? { lush } : {}) };
 	}
 	if (form === 'repeat') {
@@ -367,7 +368,7 @@ function rolledSong(scale: KeyScale, r: Rng, opts: RollSongOpts): SongPlan {
 		return { form, minor, parts: six(parts), loop: chain, ...repeatLayout(intro), ...(lush ? { lush } : {}), ...(intro ? { intro } : {}) };
 	}
 	if (form === 'swell') return { form, minor, parts: six(parts, part(0, 'intro', { keep: ['rhythm', 'drift'] })), loop: chain, ...cellsLayout(SWELL_CELLS), ...(lush ? { lush } : {}), opening: 'tune' };
-	parts = partsThatDiffer(opts.keeps?.length ? parts.map((p) => ({ ...p, keeps: opts.keeps })) : parts, r);
+	parts = partsThatDiffer(opts.keeps?.length ? parts.map((p) => ({ ...p, keeps: opts.keeps })) : parts, r, opts.lines);
 	// An intro (item 70), drawn last, so a roll without one is the roll it was. A roll of 0 has none
 	const has: SongHas = opts.has ?? { rhythm: true, bass: true, drums: true, drift: !!opts.drifting };
 	const own = opts.layout ?? (opts.soon ? SOON : null);
@@ -466,7 +467,7 @@ export const SONG_GROOVES: readonly Groove[] = ['half', 'busy', 'toms'];
 const FULL: readonly Energy[] = ['main', 'answer', 'lift'];
 // where a new bass line or groove plays: the full slots, and a groove (the pattern die's, item 69)
 const LINED: readonly Energy[] = [...FULL, 'groove', 'bridge'];
-function partsThatDiffer(parts: SongPart[], r: Rng): SongPart[] {
+function partsThatDiffer(parts: SongPart[], r: Rng, lines = SONG_BASS_LINES): SongPart[] {
 	const out = parts.map((p) => ({ ...p }));
 	const full = out.flatMap((p, s) => (s > 0 && FULL.includes(p.energy) ? [s] : []));
 	const keeps = (x: SongOwn) => !!out[0]?.keeps?.includes(x); // (all of them, or none)
@@ -479,7 +480,7 @@ function partsThatDiffer(parts: SongPart[], r: Rng): SongPart[] {
 	}
 	if (full.length) {
 		const b = keeps('bass') ? -1 : pick(r, full);
-		if (b >= 0) out[b].bassLine = pick(r, BASS_LINES);
+		if (b >= 0) out[b].bassLine = pick(r, lines);
 		const rest = full.filter((s) => s !== b);
 		if (rest.length && !keeps('beat')) out[pick(r, rest)].groove = pick(r, SONG_GROOVES);
 	}
@@ -1032,7 +1033,7 @@ export function slotParts(plan: SongPlan): (SlotPart | null)[] {
  * Repetitive one) a breakdown and a build keep the main's lines; elsewhere they vary them too. A
  * slot the Song dice didn't make (null): a variation of the main pattern. In a song that keeps
  * changing (`changing`, item 82), with new changes */
-export function remakePart(p: SongPart | null, r: Rng = Math.random, opts: { sameLines?: boolean; has?: SongHas; changing?: boolean; bounce?: boolean } = {}): SongPart {
+export function remakePart(p: SongPart | null, r: Rng = Math.random, opts: { sameLines?: boolean; has?: SongHas; changing?: boolean; bounce?: boolean; lines?: readonly BassLine[] } = {}): SongPart {
 	const q = remade(p, r, opts);
 	return opts.changing ? withNewChanges(q, r, opts.bounce) : q;
 }
@@ -1042,7 +1043,7 @@ export const keepsChanging = (parts: readonly (SlotPart | null)[]) => parts.some
 export function remadeMain(p: SlotPart, r: Rng = Math.random, bounce = false): SlotPart { return withNewChanges(p, r, bounce); }
 /** Whether a song's hits are bounces (Marbles: some of its parts play them backwards) */
 export const bounces = (parts: readonly (SlotPart | null)[]) => parts.some((p) => p?.flip);
-function remade(p: SongPart | null, r: Rng, opts: { sameLines?: boolean; has?: SongHas }): SongPart {
+function remade(p: SongPart | null, r: Rng, opts: { sameLines?: boolean; has?: SongHas; lines?: readonly BassLine[] }): SongPart {
 	const other = <T>(list: readonly T[], not: T | undefined): T => pick(r, list.filter((x) => x !== not));
 	const vary = (q: SongPart) => ({ ...q, vary: other(SONG_VARIATIONS, q.vary), seed: Math.floor(r() * 2 ** 31) });
 	if (!p) return vary(part(0, 'main'));
@@ -1081,7 +1082,7 @@ function remade(p: SongPart | null, r: Rng, opts: { sameLines?: boolean; has?: S
 	const out = vary(q);
 	if (p.energy === 'answer') out.answerStep = r() < 0.5 ? 1 : -1;
 	const x = r();
-	if (x < 1 / 3 && !p.keeps?.includes('bass')) out.bassLine = pick(r, BASS_LINES);
+	if (x < 1 / 3 && !p.keeps?.includes('bass')) out.bassLine = pick(r, opts.lines ?? SONG_BASS_LINES);
 	else if (x >= 1 / 3 && x < 2 / 3 && !p.keeps?.includes('beat')) out.groove = pick(r, SONG_GROOVES);
 	return out;
 }

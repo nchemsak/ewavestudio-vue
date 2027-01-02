@@ -17,9 +17,13 @@ export function partKey(root: string, steps: readonly number[], chord: number[],
 	return { rootPc: NOTE_TO_SEMITONE[root] ?? 9, steps, chord, min, max };
 }
 
-export const BASS_LINES = ['octaves', 'walk', 'tresillo', 'offbeat'] as const;
+// A part's new bass line (saved with a slot's place: never rename one). The last two are drum and bass's own
+// (item 119): long notes under the break, where a walk on the beats was a boogie
+export const BASS_LINES = ['octaves', 'walk', 'tresillo', 'offbeat', 'deep', 'climb'] as const;
 export type BassLine = typeof BASS_LINES[number];
-export const BASS_LINE_NAMES: Record<BassLine, string> = { octaves: 'Octaves', walk: 'A walk', tresillo: '3-3-2', offbeat: 'Off-beats' };
+export const BASS_LINE_NAMES: Record<BassLine, string> = { octaves: 'Octaves', walk: 'A walk', tresillo: '3-3-2', offbeat: 'Off-beats', deep: 'Long and deep', climb: 'A climb from below' };
+/** What a song's part picks its new bass line from, in a style without a list of its own */
+export const SONG_BASS_LINES: readonly BassLine[] = BASS_LINES.slice(0, 4);
 
 export const GROOVES = ['half', 'busy', 'break', 'four', 'toms'] as const;
 export type Groove = typeof GROOVES[number];

@@ -49,13 +49,13 @@ For something new, in short:
   - Closed, the focus goes back to the key that opened it, unless something else has it by then. That
     key is `lastPress.on` (press.ts) where the browser gives a clicked button no focus, as Safari does.
   - One sheet that gives way to another (the phone's Edit to its Patterns) is one layer.
-  - **The guitar helper's window in the Full view is not one** (items 111 and 116; docs/guitar.md): it's used beside the page, so it takes the
+  - **The guitar helper's window in the Full and Simple views is not one** (items 111, 116 and 119; docs/guitar.md): it's used beside the page, so it takes the
     keyboard as it opens but doesn't keep it. Its top edge and its corner are buttons, for the arrow keys. Escape closes it from inside it, and the focus goes back to its key.
 - **The ring** is one colour, `--pt-ring` (`_themes.scss`: the theme's accent, darker on Sunrise's
   paper); a control with no rule of its own keeps the browser's. 140 controls had none until item 86:
   their rule named `--pt-accent`, which holds a number, so the browser dropped it. Where the accent
   was lost it's another colour: on the pedals their dark ink, and on the page itself (the four boxes,
-  All cables), which is lavender in Synthwave and brown in Analog, a white line in a dark one. The Melody Maker's keys
+  the Flip tab), which is lavender in Synthwave and brown in Analog, a white line in a dark one. The Melody Maker's keys
   touch, so theirs is inside the key. It shows for the keyboard only (`:focus-visible`).
 - Browser tests: "item 86: a sheet takes the keyboard in, Tab stays in it, Escape closes it…"; "item
   86: a song rolled, changed, saved and exported with the keyboard alone, in the Full view and the Simple

@@ -72,7 +72,7 @@
 				 left the view by a stray tap): the Full view is the ☰ menu's tile (ProjectControls.vue),
 				 and the Full view's Simple view key comes back in one tap -->
 			<!-- The guitar helper's key (item 98), once it's turned on in the ☰ menu -->
-			<button v-if="guitar.on" type="button" class="pl-icon pl-guitar" aria-label="Guitar helper" title="Guitar helper" @click="ctx.openGuitar()"><GuitarIcon /></button>
+			<button v-if="guitar.on" type="button" class="pl-icon pl-guitar" aria-label="Guitar helper" title="Guitar helper" :aria-expanded="ctx.guitarOpen ? 'true' : 'false'" @click="ctx.openGuitar()"><GuitarIcon /></button>
 			<button type="button" class="pl-icon" aria-label="Undo" title="Undo" :disabled="!ctx.canUndo" @click="ctx.undo()">↶</button>
 			<button type="button" class="pl-icon" aria-label="Redo" title="Redo" :disabled="!ctx.canRedo" @click="ctx.redo()">↷</button>
 		</header>

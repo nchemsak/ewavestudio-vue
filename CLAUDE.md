@@ -30,7 +30,7 @@ What it has, in short (in full: docs/architecture.md, "What the app is"):
   It installs as an app (a PWA) that works offline. A phone
   held sideways gets phone mode; a tablet the Play view (a Simple view key on a computer). The
   computer's Full view is in pieces: the pads and Play, and four boxes (Compose, Sound, Pedals, Song)
-  that open one part at a time; All cables turns the four round to their backs.
+  that open one part at a time; the Flip tab turns the four round to their backs.
 
 Design intent: a percussion synthesizer in the spirit of the Moog DFAM and Behringer Edge
 (sounds shaped by short envelopes on pitch, filter and level, played by a step sequencer), but
@@ -219,7 +219,7 @@ src/components/
   KnobGroup, PtSelect, InfoPopover, SectionWrap (.vue)  Panel parts
   GuitarStrip.vue        Sing among the wave tiles, Howl and Clear in a song that has them (docs/guitar.md)
   GuitarHelper.vue, GuitarNeck.vue, GuitarIcon.vue  The guitar helper, off until it's turned on: the chord
-                         now and the next over a guitar's neck, a small window to drag in the Full view
+                         now and the next over a guitar's neck, a small window to drag in the Full and Simple views
                          (src/lib/floatingWindow.ts), a chunk of its own (docs/guitar.md)
   BassPads.vue, BassSound.vue, BassMove.vue   Bass (docs/bass.md)
   DrumPads.vue, DrumSound.vue, DrumMarks.vue  Drums (docs/drums.md); PlayedBy.vue, DrummerCard.vue,
@@ -540,6 +540,10 @@ Pattern Tools, the Noise row's key, the top bar's cord, the lo-fi pedal's teleph
 the review after PR 234"; `scripts/mockups-234/`) joined the items below; the maintainer: "Plan: Your order." Item 112 was PR 237 (the small screens: the phone's Sound and Pattern, its Mod page
 and Song sheet, the Full view in a small window, a tablet's transport: docs/phone.md, docs/conventions.md, "Layout"). Item 113 was PR 238 (Roll a song, caught up:
 the drummer, Pump, sweeps, Churn and Strum in more kinds, picked by ear, and drum solos: docs/drums.md, docs/patterns.md, "Styles").
+
+**After PR 238, seven notes** (Claude's review page "Ephemeral Wave: your notes after PR 238", 2 January 2027; the picks and each note: docs/plan.md, "Decided in
+the review after PR 238"; `scripts/mockups-238/`), and two with the picks, were one item, 119, PR 239 (the Flip tab, the cable that stays, a flat telephone, the guitar
+helper's window in the Simple view, drum and bass's bass lines: docs/cables.md, docs/effects.md, docs/guitar.md, docs/patterns.md).
 
 Next, in this order (the last week of January is for faults only: what isn't in by then goes to v3):
 

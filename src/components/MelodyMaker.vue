@@ -256,8 +256,9 @@ const props = defineProps<{
     // Where the bar is while playing (usePlayhead.ts). Only RollPlayhead and `playingHit`
     // read it, so the card doesn't redraw every frame.
     playView?: PlayView | null;
-    // Falling notes (item 116): which pattern this is, and the one that plays after this bar, where it's another
-    patternAt?: number;
+    // Falling notes (item 116): which bar of the song this is (a loop's: which pattern), and the pattern that plays
+    // after it, where it's another
+    barAt?: number | string;
     nextLane?: Lane | null;
     // Phone mode's Key page (PR 106): the keyboard, Scale and the maker's settings in a column
     // beside the screen and Generate, so the card fits 568 × 320 without scrolling
@@ -460,7 +461,7 @@ const segmentsOf = (lane: Lane) => rollSegments({
 const segments = computed(() => segmentsOf({ frequencies: props.frequencies ?? [], steps: props.steps ?? [], ratchets: props.ratchets, repeatNotes: props.repeatNotes }));
 const nextSegments = computed(() => (falling.value && props.nextLane ? segmentsOf(props.nextLane) : null));
 // As the notes fall, what sounds is the bar that's at the keys
-const shown = useBarShown(() => ({ at: props.patternAt ?? 0, now: segments.value, next: nextSegments.value }), () => (falling.value ? props.playView?.pos : null));
+const shown = useBarShown(() => ({ at: props.barAt ?? 0, now: segments.value, next: nextSegments.value }), () => (falling.value ? props.playView?.pos : null));
 const playingBar = computed(() => (falling.value ? shown.value.now : segments.value));
 // It reads the playhead every frame, but only changes (and redraws the card) from hit to hit
 const playingHit = computed(() => soundingKey(playingBar.value, props.playView?.pos ?? null));

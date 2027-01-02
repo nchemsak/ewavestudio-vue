@@ -19,8 +19,9 @@ files.
   else (`resetUiToFactoryDefaults()`). The one-shot's note starts on the key's root each time.
 - **Play** (PR 111, only while the chain has a filled cell): **Pattern A** (the slot showing,
   as before) or **Song** (Chain until item 85; still the chain in the code and in these notes): the
-  chain once through, a bar per filled cell (empty cells skipped), so Bars gives way to "3, a bar per
-  cell" and the cells' letters ("A B A"). It opens on Song while Song is on in the app, else on Pattern. `exportChain` in `DrumSequencer.vue` gives each
+  chain once through, a bar per filled cell (empty cells skipped), so Bars gives way to "3, the song
+  once through" and how long that is. The cells' letters ("A B A") were listed under it until item 119 (the maintainer's note 3 after PR 238: "I don't
+  understand the benefit of listing all the patterns it's going to export in the song, remove the listing"). It opens on Song while Song is on in the app, else on Pattern. `exportChain` in `DrumSequencer.vue` gives each
   cell's pattern (the slot showing from the lane; a slot never used is an empty bar) with its
   own waves and noise (PR 131) and the key's chord, as the engine's `barPatterns` (bar b plays
   `barPatterns[b % length]`, `patternForBar()` in `scheduleStepSequencer.ts`) and the MIDI file's
@@ -36,8 +37,8 @@ files.
 - **The whole song** (item 53, see "Longer songs"): each cell plays its ×N bars, so a chain of
   16 cells ×8 is 128 bars. `exportChain` expands the cells into bars (`chainBarSlots()`): each
   bar's pattern, Drift's Pulse and Duck hits, and the slot it plays (`barSlots`, for Drift
-  following the patterns: `driftExport(barRows, barPulses, barSlots)`); the dialog shows the
-  chain as "A×4 B C×2" (`chainText()`) and, from 90 s, its length as m:ss. Stems and the MIDI
+  following the patterns: `driftExport(barRows, barPulses, barSlots)`); the dialog shows
+  its length, from 90 s as m:ss. Stems and the MIDI
   file as before; the chain's Chop marks (item 75, see "Chop") choose the bars Chop plays in,
   and At change's fills (`chopSongBars()`, the export's `chopSong`). **On a tablet** (`usePlayView().tablet`, its Full view; the Play view's
   export is the mix alone anyway) **Song is the mix alone** (`songMixOnly`): one WAV, normalized,

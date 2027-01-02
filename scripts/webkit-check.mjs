@@ -159,7 +159,7 @@ async function backs(wrong) {
 		for (let t = 0; t < 40 && !(seen && right(seen)); t++) { await sleep(150); seen = await look(); }
 		return right(seen ?? {}) ? null : JSON.stringify(seen);
 	};
-	await click('.parts-all');
+	await click('.parts-flip');
 	const all = await turned((s) => s.plates === 4 && s.cords >= 11);
 	if (all) wrong.push(`all four backs: ${all}`);
 	const reverb = '.cb [aria-label="Reverb is on"]', drift = '.cb [aria-label="Drift is plugged in"]';
@@ -180,7 +180,7 @@ async function backs(wrong) {
 	await sleep(900);
 	await shoot('Full view backs');
 	await click(drift);
-	await click('.parts-all');
+	await click('.parts-flip');
 	if (await turned((s) => s.plates === 0)) wrong.push("the backs didn't turn to their fronts");
 }
 /** The drummer (item 106) put on while it plays: its recorded drums fetched, decoded (an MP3, by the browser's own decoder:

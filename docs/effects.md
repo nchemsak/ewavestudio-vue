@@ -152,7 +152,14 @@ until then, as in most of these notes.
   band's response (unit-tested). Saved as `fx.tape.phone` (older projects off); a sound
   setting, so presets and File → New put it off; **not rolled by the Sounds dice** (every
   seeded roll stays the sound it was). Not MIDI-learnable (a switch).
-  - **It's a red telephone to press** (item 117; B of three, the maintainer's note 5 after PR 234: "an image that looks like an
+  - **It's a small telephone printed flat on the pedal, to press** (item 119, the maintainer's note 5 after PR 238: "make the phone image on the lo-fi pedal a little
+    smaller and also design it in a way that makes it look like it is a part of a physical pedal, rather than just an icon on a computer screen"; of three in
+    `scripts/mockups-238/` they took B's drawing, "but I don't like the button and metal nut that surrounds the phone. Can we try that phone logo just flat on
+    the pedal without the circle and nut border?"; A was a handset in a slot, C the whole telephone on a plate). One cream shape with a thin dark edge,
+    as the pedal's own print, no shadow, no key or ring round it, the dial a hole in it. **On**, it's lit from behind and its handset is up and tipped; the pedal off,
+    it stays solid and is only duller (it went see-through before, which nothing printed does). 38 px on the deck, 58 in the Simple view, 76 % of its place on the stomp box;
+    between VINYL and the deck's screws. What says it can be pressed, the switch and the narrow deck are as below.
+  - **It was a red telephone** until then (item 117; B of three, the maintainer's note 5 after PR 234: "an image that looks like an
     old telephone that you click on and it goes to on and off … the handset either lifted up or down"; A was a black one on a
     cream cap, C a candlestick one). By itself, no cap round it, so three things say it can be pressed: the pointer's hand, the
     handset lifting a touch under the mouse, and the whole of it sinking as it's pressed. On, the handset is off its

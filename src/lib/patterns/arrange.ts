@@ -17,7 +17,7 @@
 import { type KeyScale } from '../melody/theory';
 import { CHAIN_LENGTH, SLOT_COUNT, emptyChain, emptyRepeats, type Chain } from './slots';
 import type { Rng } from './random';
-import { BASS_LINES, type SynthVariation } from './parts';
+import { SONG_BASS_LINES, type BassLine, type SynthVariation } from './parts';
 import { INTROS, SONG_GROOVES, SONG_VARIATIONS, introKinds, roundCells, type Cell, type IntroKind, type SongPlan } from './song';
 import { SOLO_BARS, SOLO_WAYS, type SoloWay } from '../machines/drummer';
 import { harmonyScale, part, type Energy, type IntroMachine, type SongHas, type SongLayoutRecipe, type SongPart } from './songParts';
@@ -33,7 +33,7 @@ export type SongShape = typeof PAIRS[number] | typeof ONES[number] | 'intro' | '
  * way, which have none) */
 export const SOLO_CHANCE = 0.38;
 
-export type ArrangeOpts = { scale: KeyScale; has: SongHas; own?: SongLayoutRecipe | null; introChance: number; kinds?: readonly IntroKind[];
+export type ArrangeOpts = { scale: KeyScale; has: SongHas; own?: SongLayoutRecipe | null; introChance: number; kinds?: readonly IntroKind[]; lines?: readonly BassLine[];
 	soft?: boolean; shape?: SongShape; // `shape`: this one alone (the tests')
 	solos?: readonly SoloWay[] }; // the drum solos it may have one of
 
@@ -153,7 +153,7 @@ export function arrange(base: { form: SongPlan['form']; minor: boolean; parts: r
 	if (left === 2 && pairShape === 'chorus') {
 		shapes.push('chorus');
 		const [p, q] = pair(minor ? [[5, 6], [2, 6], [3, 5], [5, 2], [6, 5], [5, 4], [1, 0]] : [[3, 4], [5, 3], [3, 0], [1, 4], [3, 5], [4, 3]]);
-		const P = add({ ...fresh(p, chance(0.7) ? loudest : 'main', { openHats: !has('beat'), role: 'chorus' }), ...(!has('bass') ? { bassLine: pick(r, BASS_LINES) } : {}) });
+		const P = add({ ...fresh(p, chance(0.7) ? loudest : 'main', { openHats: !has('beat'), role: 'chorus' }), ...(!has('bass') ? { bassLine: pick(r, o.lines ?? SONG_BASS_LINES) } : {}) });
 		const Q = add(fresh(q, chance(0.4) ? loudest : 'main', { openHats: !has('beat'), fill: fill(), role: 'chorus' }));
 		// (the chorus the same groove both chords)
 		const C = [P, Q, P, Q], C2 = [P, Q];

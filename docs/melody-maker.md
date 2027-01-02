@@ -54,15 +54,17 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     pattern's own notes** (item 116; the maintainer's note 9c after PR 233; this pattern's again until then, which then jumped), at the
     place in the scale they'll have; in Loop, a pattern waiting its turn, or the same again. As the patterns change, the bar shown
     is kept until both the pattern and the playhead have, as they change a moment apart (`useBarShown.ts`); the key that lights and the
-    note badge go by it too. While stopped the bar stands from its
+    note badge go by it too. **Which bar it is goes by its place in the song, not by its pattern** (`barAt`, item 119, the maintainer's note 6 after PR 238:
+    "just before the pattern changes, there is a brief flash of the wrong notes falling"): a pattern played again is another bar, whose next may be another
+    pattern. By the pattern alone, the last repeat's next notes came up as soon as the engine was on it, a beat early, went, and came again. While stopped the bar stands from its
     first step up. Only the group's `transform` changes with the playhead, set by hand. With
     `prefers-reduced-motion` it stands still and the note playing is ringed. Kept in the browser
     (`useMelodyView.ts`, `melody-view`), one for both views, not in the project. Counted as `melody/falling`.
     On a phone's width the name and both switches share one line (318 px at 390); when it's full the name goes
     onto two lines and the switches stay in the card.
   - **What's below is the history of its parts**, true still but for where each sits.
-  - Tests: `item 99: the melody is over a two-octave piano…`, `item 99: falling notes…`, `item 116: falling notes
-    in a song…` (every frame of two bars); `roll.test.ts`, "the
+  - Tests: `item 99: the melody is over a two-octave piano…`, `item 99: falling notes…`, `items 116 and 119: falling notes
+    in a song…` (every frame of a song A, A, B; it fails by the pattern alone); `useBarShown.test.ts`; `roll.test.ts`, "the
     piano under the screen".
 - **The card** (PR 76; option E2 after four rounds of mockups, the same size as before and as
   tall in both modes; **no dropdowns**: the maintainer found a card of switches for every
