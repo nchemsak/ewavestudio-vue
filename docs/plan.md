@@ -806,7 +806,7 @@ Help and the Quest. Note by note:
 
 Two more came with the picks: "the guitar helper is too large on simple view" (it's the small window there too, in the corner over the transport: docs/guitar.md), and "some sort of bass pattern
 that shows up in jungle songs that sounds silly": the walk, gone from drum and bass, which has two long lines of its own (docs/patterns.md, "The Song dice"). **The walk stays in the
-other styles' songs** until the maintainer says otherwise, as they named only jungle.
+other styles' songs** (asked in PR 239, as they had named only jungle; the maintainer: "Keep the walk").
 
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
