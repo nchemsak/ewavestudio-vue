@@ -20277,6 +20277,19 @@ test('item 112: in a small window a message, the lists and the quick tour keep c
 	await page.getByRole('button', { name: /^Style: / }).click();
 	expect(await page.getByRole('option', { name: 'Underwater level' }).evaluate((el) => { const r = el.getBoundingClientRect(); return r.bottom > innerHeight || el.contains(document.elementFromPoint(r.left + 20, r.top + r.height / 2)); })).toBe(true);
 	await page.keyboard.press('Escape');
+	// The guitar helper's window, as it opens (also where a wide window has just been made small)
+	await page.setViewportSize({ width: 640, height: 800 });
+	await openSettings(page);
+	await page.getByRole('switch', { name: 'Guitar helper' }).click();
+	await page.keyboard.press('Escape');
+	await helperKey(page).click();
+	const clear = async () => { const r = (await page.locator('.gh-win').boundingBox())!; return Math.round(await footTop() - r.y - r.height); };
+	await expect.poll(clear).toBe(8);
+	await page.setViewportSize({ width: 900, height: 800 });
+	await expect(page.locator('.ds-foot')).toHaveCount(0);
+	await page.setViewportSize({ width: 640, height: 800 });
+	await expect.poll(clear).toBe(8);
+	await page.keyboard.press('Escape');
 	// The tour's drums are the foot's, pattern B's in the Song tab
 	const p = await newcomer(browser, 'full', [390, 844], { kept: { 'phone-layout': 'full' } });
 	await tourLit(p, 'Press Play');

@@ -130,7 +130,7 @@ has to be turned on in settings". Nothing else in the app mentions it, the help 
     to it, but Tab leaves it, and Escape closes it only from inside it. Its key in the top bar puts it away too. **Dragged by its top
     edge, pulled larger by its corner**, each a button for the arrows too; its letters and its neck grow with it. It opens where it
     was left, as large (`guitar-window` in this browser): first 430 × 306 px at the app's right edge, over the pads; under 1200 px at the
-    foot. 360 × 264 at the least, and never past the window's edge: a smaller browser window moves it in, and it goes back as that
+    foot (under 720 px above the instruments' keys there, item 112). 360 × 264 at the least, and never past the window's edge: a smaller browser window moves it in, and it goes back as that
     grows (`src/lib/floatingWindow.ts`, pure). Left out of it, as the transport has them: Play, the song's parts and the lamps. The
     quick tour puts it away.
   - **In the small views the whole screen**, as it was: the beats left of the chord as lamps that go out (at most its last four
