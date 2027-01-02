@@ -43,7 +43,7 @@ import { motionAt, motionOn, motionParams, MOTION_POINTS_PER_STEP, padX, rampTo,
 import { createPump, layPump, pumpEvents, pumpHits, pumps, type Pump } from "../pump";
 import { applyPulse, duckHits, pulseOn, pulseStepEvents, releasePulse, type PulseMode } from "../driftPulse";
 import { seededRandom } from "../../lib/random";
-import { AMBIENCE_FADE_S, ambienceGain, ambientSpans, breatheStep, createAmbientBus, startAmbient, stopAmbient, type BreathState } from "../ambience";
+import { AMBIENCE_FADE_S, ambienceGain, ambientSpans, breatheStep, createAmbientBus, startAmbient, stopAmbient, type AmbientLoop, type BreathState } from "../ambience";
 import { ambientGain, type AmbientSound } from "../../lib/machines/ambience";
 import { chopBarPlan, createChopper, layChopPlan, restingHeads, setChopperDepth, wakeChopper } from "../chop";
 import { chopMoves, type ChopCut, type ChopEvery, type ChopFill, type ChopSongBar } from "../../lib/machines/chop";
@@ -143,7 +143,7 @@ export type StepSequencerState = {
 	// or each bar's with the chain (bar b: bars[b % length]), and their loops, made by exportFiles.ts
 	// before it renders. Not in a one-shot, nor in a machine's stem: a part of the mix of their own
 	// (missing: none)
-	ambience?: { level: number; even: boolean; distance?: number; breathe?: number; sounds: AmbientSound[]; bars?: AmbientSound[][]; loops?: Map<AmbientSound, AudioBuffer> };
+	ambience?: { level: number; even: boolean; distance?: number; breathe?: number; sounds: AmbientSound[]; bars?: AmbientSound[][]; loops?: Map<AmbientSound, AmbientLoop> };
 	// Each bar's pedals and mix (the plan's item 73, ownSound.ts): with the chain, each cell's
 	// pattern's own or the song's; bar b plays barSounds[b % length], its tails ringing on in its
 	// own pedals (missing: the song's, `fx` and the machines' levels, Pedals and FX, every bar)
@@ -416,7 +416,18 @@ export function scheduleStepSequencer(
 		const heard = Array.from({ length: bars }, (_, b) => (amb.bars?.length ? amb.bars[b % amb.bars.length] : amb.sounds));
 		for (const { sound, from, to } of ambientSpans(heard)) {
 			const loop = amb.loops?.get(sound);
-			if (loop) stopAmbient(startAmbient(ctx, sound, loop, bus.breath, barAt(from), { gain: ambientGain(sound, amb.even), distance }), barAt(to), to === bars && !state.loop ? AMBIENCE_TAIL_S : AMBIENCE_FADE_S);
+			if (!loop) continue;
+			const voice = startAmbient(ctx, sound, loop, bus.breath, barAt(from), { gain: ambientGain(sound, amb.even), distance });
+			stopAmbient(voice, barAt(to), to === bars && !state.loop ? AMBIENCE_TAIL_S : AMBIENCE_FADE_S);
+			// The train's wheels, as live; round a seamless loop's end they go on while it fades, as its rumble does
+			if (voice.wheel) players.push((b) => {
+				if (b < from || b >= to) return;
+				const more = b === bars - 1 && state.loop ? Math.ceil((AMBIENCE_FADE_S / barS) * state.stepsCount) : 0;
+				for (let i = 0; i < state.stepsCount + more; i++) {
+					const step = i % state.stepsCount;
+					voice.wheel!(b + Math.floor(i / state.stepsCount), step, barAt(b) + ((i + (step % 2 === 1 ? clamp01(state.swing) : 0)) * barS) / state.stepsCount, state.bpm);
+				}
+			});
 		}
 	}
 	if (part === 'ambience') return playback;

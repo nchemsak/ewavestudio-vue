@@ -15,7 +15,7 @@
 // one-shot on its own, to −1 dBFS. Rendering uses the offline engine (scheduleStepSequencer)
 // in an OfflineAudioContext, faster than real time, its notes built a bar or two ahead (render()).
 
-import { loadAmbient } from '../ambience';
+import { loadAmbient, type AmbientLoop } from '../ambience';
 import type { AmbientSound } from '../../lib/machines/ambience';
 import { loadCrusher } from '../crusher';
 import { applyGains, limit, limiterGains } from '../limiter';
@@ -180,7 +180,7 @@ export async function buildExportFiles(
 	// The ambient sounds that play, made if they aren't yet (none: no stem of them)
 	const ambient = [...new Set(state.ambience ? state.ambience.bars?.flat() ?? state.ambience.sounds : [])];
 	if (ambient.length) {
-		const loops = new Map<AmbientSound, AudioBuffer>();
+		const loops = new Map<AmbientSound, AmbientLoop>();
 		for (const id of ambient) {
 			const b = await loadAmbient(id);
 			if (b) loops.set(id, b);

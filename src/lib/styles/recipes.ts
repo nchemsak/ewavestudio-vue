@@ -689,7 +689,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 			drift: { chance: 1, sounds: ['strings', 'tide'], cutoff: [600, 1800], more: { attack: 3, release: 3 }, progression: 'random',
 				motion: { shape: 'sweep', rates: [8, 16], depth: [0.4, 0.6] } },
 			intro: { chance: 1, sounds: [null] },
-			ambient: { chance: 1, through: 1, sounds: [['wind'], ['wind'], ['wind', 'thunder']] },
+			ambient: { chance: 1, through: 1, sounds: [['wind']] },
 		} },
 	'horror-dungeon': { description: 'Dungeon: a slow march down the stairs, an old organ tune on worn tape, low strings, a big stone room.',
 		recipe: {
@@ -707,7 +707,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 					{ k: 'x...x...x...x...', s: '......g.......g.', p: '..........l.l.l.', h: '' }] },
 			drift: { chance: 1, sounds: ['strings', 'haze'], cutoff: [500, 1400], more: { octave: -1 }, progression: 'random', motion: { shape: 'wander', rates: [8], depth: [0.2, 0.35] } },
 			intro: { chance: 0.7 },
-			ambient: { chance: 0.5, sounds: [['wind'], ['rain', 'thunder']] },
+			ambient: { chance: 0.5, sounds: [['wind'], ['rain']] },
 		} },
 	'daydream-pop': { description: 'Dream pop: a plain, steady beat, the bass in eighths, ringing arpeggios bouncing from side to side, wide strings behind.',
 		recipe: {
@@ -1018,7 +1018,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 			intro: { chance: 0 },
 			chop: { chance: 1, cut: ['off'], fill: ['stop', 'brake'], every: ['change'], depth: [1, 1], most: 4 },
 		} },
-	'ambient-garden': { description: 'Garden: wood, hand drums and a shaker, short plucks that never quite repeat, glassy drops, rain or crickets through it.',
+	'ambient-garden': { description: 'Garden: wood, hand drums and a shaker, short plucks that never quite repeat, glassy drops, a stream, rain or crickets through it.',
 		recipe: {
 			tempo: [76, 96], swing: [0, 0.06], scale: 'pentMajor', scales: ['major'], keeps: ['bass', 'beat'], forms: ['canon', 'two', 'climax', 'call'],
 			synth: { waves: ['sine', 'triangle'], attack: [1, 3], decay: [120, 260], cutoff: [2500, 6000], res: [0.5, 1],
@@ -1035,7 +1035,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 			drift: { chance: 1, sounds: ['glass', 'haze', 'strings'], own: { haze: { cutoff: 1300, level: 0.193 }, strings: { cutoff: 1500, level: 0.152 } }, progression: 'random' },
 			intro: { chance: 0.6, kinds: ['tune', 'beat'] },
 			chop: { chance: 0.4, cut: ['scatter'], fill: ['off'], every: ['change'], depth: [0.25, 0.4], in: ['breakdown', 'build'] },
-			ambient: { chance: 0.9, through: 0.8, sounds: [['rain'], ['crickets']] },
+			ambient: { chance: 0.9, through: 0.8, sounds: [['stream'], ['rain'], ['crickets']] },
 		} },
 	// Item 90: four stranger ways to use the app
 	'idm-homemade': { description: 'Homemade: every drum is a hit of the Synth, kept as a drum, in threes, fives and sevens round a low chant.',
@@ -1776,25 +1776,26 @@ export const MORE: Readonly<Record<string, More>> = {
 // out with the bar (Near–Far and Breathe), in some songs since item 101: the maintainer's note 1 after PR 220, newer
 // features used where they suit; likewise Climb, Echo out and Half speed in the fills above.
 const RAIN = ['rain'] as const, WAVES = ['waves'] as const, CRICKETS = ['crickets'] as const, WIND = ['wind'] as const;
-const STORM = ['rain', 'thunder'] as const, GALE = ['wind', 'thunder'] as const;
+// (Item 118: four more, each in the kind of song it was heard under, the stream in Garden's own recipe. Thunder is in none since: it left the keys)
+const COYOTES = ['coyotes'] as const, BIRDS = ['birds'] as const, TRAIN = ['train'] as const;
 export const AMBIENT: Readonly<Record<string, AmbientRecipe>> = {
-	'ambient-float': { chance: 0.6, sounds: [RAIN, WIND, WAVES] },
+	'ambient-float': { chance: 0.6, sounds: [RAIN, WIND, WAVES, COYOTES] },
 	'ambient-pulse': { chance: 0.4, sounds: [RAIN, CRICKETS, WIND] },
 	'ambient-bells': { chance: 0.6, sounds: [WIND, CRICKETS, RAIN] },
 	'synthwave-night': { chance: 0.4, sounds: [CRICKETS, RAIN] },
 	'synthwave-sunset': { chance: 0.4, sounds: [WAVES, CRICKETS], distance: [0.2, 0.4], breathe: [-0.8, -0.6], moved: { of: 'waves', chance: 0.6 } }, // (item 101: by ear)
 	'dnb-liquid': { chance: 0.3, sounds: [RAIN] },
 	'idm-warm': { chance: 0.3, sounds: [RAIN, CRICKETS] },
-	'trap-witch': { chance: 0.4, sounds: [WIND, STORM] },
-	'trap-dark': { chance: 0.3, sounds: [STORM, RAIN] },
+	'trap-witch': { chance: 0.4, sounds: [WIND, RAIN] },
+	'trap-dark': { chance: 0.3, sounds: [RAIN] },
 	'lofi-lofi': { chance: 0.6, sounds: [RAIN, RAIN, CRICKETS], distance: [0.65, 0.85], moved: { of: 'rain', chance: 0.6 } }, // (item 101: by ear)
-	'lofi-triphop': { chance: 0.4, sounds: [RAIN, STORM], distance: [0.6, 0.8], moved: { of: 'rain', chance: 0.4 } },
+	'lofi-triphop': { chance: 0.4, sounds: [RAIN, TRAIN], distance: [0.6, 0.8], moved: { of: 'rain', chance: 0.4 } },
 	'lofi-chill': { chance: 0.5, sounds: [RAIN, WAVES, CRICKETS] },
-	'horror-haunted': { chance: 0.7, sounds: [WIND, GALE, STORM] },
-	'horror-dream': { chance: 0.5, sounds: [WIND, CRICKETS] },
+	'horror-haunted': { chance: 0.7, sounds: [WIND, WIND, RAIN] },
+	'horror-dream': { chance: 0.5, sounds: [WIND, CRICKETS, BIRDS] },
 	'beach-reggae': { chance: 0.7, sounds: [WAVES] },
 	'beach-dub': { chance: 0.6, sounds: [WAVES, WAVES, CRICKETS], distance: [0.2, 0.4], breathe: [-0.8, -0.6], moved: { of: 'waves', chance: 0.5 } },
-	'game-final': { chance: 0.3, sounds: [GALE] },
+	'game-final': { chance: 0.3, sounds: [WIND] },
 	'underwater-lagoon': { chance: 0.4, sounds: [WAVES] },
 };
 

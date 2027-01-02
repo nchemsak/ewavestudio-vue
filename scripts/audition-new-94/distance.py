@@ -6,8 +6,8 @@
 import numpy as np, sys
 from scipy.signal import lfilter
 D = sys.argv[1]; SR = 44100
-SHELF = {'rain': 2500, 'waves': 2500, 'crickets': 2500, 'wind': 1200, 'thunder': 400}
-FAR = {'rain': 620, 'waves': 620, 'crickets': 2600, 'wind': 500, 'thunder': 300}
+SHELF = {'rain': 2500, 'waves': 2500, 'crickets': 2500, 'wind': 1200, 'thunder': 400, 'coyotes': 1800, 'stream': 2000, 'birds': 2500, 'train': 900}
+FAR = {'rain': 620, 'waves': 620, 'crickets': 2600, 'wind': 500, 'thunder': 300, 'coyotes': 900, 'stream': 900, 'birds': 2600, 'train': 400}
 NEAR_DB, FAR_DB = 7.2, -12  # the shelf's, at each end
 def lowpass(f, qdb=-3):
     if f >= SR / 2: return [1.], [1.]
@@ -20,7 +20,7 @@ def k(x):
     y = lfilter([1.53512485958697, -2.69169619938640, 1.19839281085285], [1, -1.69065929318241, .73248077421585], x, axis=0)
     return 10 * np.log10(np.mean(lfilter([1, -2, 1], [1, -1.99004745483398, .99007225036621], y, axis=0) ** 2))
 for s in SHELF:
-    raw = np.fromfile(f'{D}/{s}.f32', '<f4').reshape(-1, 2).astype(float); sr = 22050 if s in ('wind', 'thunder') else 32000
+    raw = np.fromfile(f'{D}/{s}.f32', '<f4').reshape(-1, 2).astype(float); sr = 22050 if s in ('wind', 'thunder', 'coyotes', 'train') else 32000
     n = int(len(raw) * SR / sr); t = np.arange(n) * sr / SR; x = np.stack([np.interp(t, np.arange(len(raw)), raw[:, c]) for c in (0, 1)], 1); k0 = k(x); out = []
     for d in np.arange(-1, 1.01, .25):
         y = lfilter(*shelf(SHELF[s], NEAR_DB * -d if d < 0 else FAR_DB * d), x, axis=0)

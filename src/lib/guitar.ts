@@ -71,44 +71,84 @@ const ON_A: Record<string, Slide> = {
 const ON_D: Record<string, Slide> = {
 	dim: slide([x, x, 0, 1, 3, 1], '001243'), m7b5: slide([x, x, 0, 1, 1, 1], '001234'), aug: slide([x, x, 0, 3, 3, 2], '001342'), sus2: slide([x, x, 0, 2, 3, 0], '001341', [2, 5]),
 };
+// Small shapes (item 118): three or four strings, a finger laid over two to four of them at the most, for the chords whose
+// usual shape is a hard one. First those with a string left open, by the root's pitch class as OPEN is ("3 aug" serves
+// the three augmented chords with its notes, "4 sus2" Bsus4 too: the same three notes)
+const SMALL_OPEN: Record<string, GuitarShape> = {
+	'0 m': read('xx1013', '001024'), '1 m': read('xx2120', '002130'), '7 m': read('xx0333', '000111'), '11 m': read('xx0432', '000321'),
+	'10': read('xx0331', '000231'), '3 7': read('xx1023', '001023'), '6 7': read('xx4320', '003210'), '10 7': read('xx0334', '000112'),
+	'1 m7': read('xxx420', '000310'), '8 m7': read('xxx102', '000102'), '11 m7': read('xx0202', '000102'),
+	'3 maj7': read('xx1033', '001033'), '10 maj7': read('xx0335', '000113'), '11 maj7': read('xx1302', '001302'),
+	'0 sus2': read('xx0013', '000013'), '4 sus2': read('xx4400', '001200'), '5 sus2': read('xxx011', '000011'), '7 sus2': read('xx0233', '000123'),
+	'1 dim': read('xx2020', '001020'), '5 dim': read('xxx101', '000102'), '10 dim': read('xxx320', '000210'),
+	'5 m7b5': read('xx1101', '001203'), '8 m7b5': read('xx0102', '000102'), '11 m7b5': read('xx0201', '000201'),
+	'0 aug': read('xxx110', '000120'), '1 aug': read('xxx221', '000231'), '2 aug': read('xx0332', '000231'), '3 aug': read('xx1003', '001002'),
+};
+// ...then those that slide, each with the string its root is on (they have no barre: one finger over its neighbours)
+type SmallSlide = Slide & { root: number };
+const small = (root: number, frets: (number | null)[], fingers: string): SmallSlide => ({ ...slide(frets, fingers), root });
+const SMALL: Record<string, SmallSlide[]> = {
+	'': [small(5, [x, x, x, 1, 0, 0], '000211'), small(4, [x, x, x, 0, 1, 0], '000132'), small(3, [x, x, x, 2, 2, 0], '000231')],
+	m: [small(5, [x, x, x, 0, 0, 0], '000111'), small(4, [x, x, x, 1, 2, 0], '000231'), small(3, [x, x, x, 2, 1, 0], '000321')],
+	7: [small(3, [x, x, x, 0, 0, 1], '000112'), small(2, [x, x, 1, 0, 2, x], '002130')],
+	m7: [small(5, [x, x, 0, 0, 0, 0], '001111'), small(2, [x, x, 0, 2, 1, 1], '001322'), small(3, [x, x, x, 1, 0, 2], '000213')],
+	maj7: [small(3, [x, x, x, 0, 0, 2], '000113'), small(5, [x, x, 1, 1, 0, 0], '002311')],
+	sus2: [small(3, [x, x, x, 2, 0, 0], '000311'), small(5, [x, x, x, 0, 1, 1], '000133')],
+	dim: [small(5, [x, x, x, 1, 0, 1], '000213'), small(4, [x, x, x, 0, 2, 0], '000132'), small(3, [x, x, 0, 1, 0, x], '001320')],
+	m7b5: [small(2, [x, x, 0, 1, 1, 1], '001333')],
+};
+
 /** What's strummed for a chord with more notes than a hand wants: the same chord with fewer (each of
  * its notes is one of the chord's), so it always fits */
 export const SIMPLER: Record<string, string> = { maj9: 'maj7', maj11: 'maj7', 9: '7', 11: '7', m9: 'm7', m11: 'm7', add9: '', madd9: 'm' };
 
-function slid(c: ChordAt, shapes: Record<string, Slide>, open: number): GuitarShape | null {
-	const s = shapes[c.quality];
+function slid(c: ChordAt, s: Slide | undefined, open: number, string = s?.frets.findIndex((f) => f != null) ?? 0): GuitarShape | null {
 	if (!s) return null;
-	// (the root's string is the first one played; its own fret in the shape comes off)
-	const string = s.frets.findIndex((f) => f != null);
+	// (the root's string is the first one played, but in a small shape; its own fret in the shape comes off)
 	let at = mod12(c.pc - open) - s.frets[string]!;
 	if (at < 0) at += 12;
 	const frets = s.frets.map((f) => (f == null ? null : f + at));
+	// (at the neck's end an open string wants no finger, and the first fingers take the others)
+	const fingers = s.fingers.map((f, i) => (frets[i] ? f : 0)), used = [0, ...new Set(fingers.filter(Boolean))].sort();
 	return {
-		frets, fingers: s.fingers.map((f, i) => (frets[i] ? f : 0)), // (at the neck's end, an open string wants no finger)
+		frets, fingers: at ? fingers : fingers.map((f) => used.indexOf(f)),
 		...(s.barre && at ? { barre: { fret: at, from: s.barre[0], to: s.barre[1] } } : {}),
 	};
 }
 
-/** Where the fingers go for a chord, with a capo on `capo`: at the neck's end where a songbook has it, else
- * the shape that slides, wherever it's nearest the end */
-export function shapeFor(chord: ChordAt, capo = 0): GuitarShape | null {
-	const c = { pc: mod12(chord.pc - capo), quality: SIMPLER[chord.quality] ?? chord.quality };
-	const open = OPEN[`${c.pc}${c.quality ? ` ${c.quality}` : ''}`];
-	if (open) return open;
-	const ways = [slid(c, ON_A, 9), slid(c, ON_E, 4), slid(c, ON_D, 2)].filter((s): s is GuitarShape => !!s);
+const nearest = (ways: (GuitarShape | null)[]) => {
 	const top = (s: GuitarShape) => Math.max(...s.frets.map((f) => f ?? 0));
-	return ways.sort((a, b) => top(a) - top(b))[0] ?? null;
+	return ways.filter((s): s is GuitarShape => !!s).sort((a, b) => top(a) - top(b))[0] ?? null;
+};
+const called = (pc: number, quality: string) => `${pc}${quality ? ` ${quality}` : ''}`;
+const plain = (chord: ChordAt, capo: number): ChordAt => ({ pc: mod12(chord.pc - capo), quality: SIMPLER[chord.quality] ?? chord.quality });
+
+/** A chord's usual shape, with a capo on `capo`: at the neck's end where a songbook has it, else the one that
+ * slides, wherever it's nearest the end */
+function usualShape(chord: ChordAt, capo: number): GuitarShape | null {
+	const c = plain(chord, capo);
+	return OPEN[called(c.pc, c.quality)] ?? nearest([slid(c, ON_A[c.quality], 9), slid(c, ON_E[c.quality], 4), slid(c, ON_D[c.quality], 2)]);
+}
+/** Where the fingers go for a chord, with a capo on `capo`: its usual shape where that's an easy one (or a power
+ * chord's: two fingers), else a small one (item 118: no barre chord is needed for any song) */
+export function shapeFor(chord: ChordAt, capo = 0): GuitarShape | null {
+	const usual = usualShape(chord, capo), { pc, quality: q } = plain(chord, capo);
+	if (isEasy(usual) || q === '5') return usual;
+	// (a sus4 is the sus2 of its fourth, the same three notes; an augmented chord comes round every four frets)
+	const c = q === 'sus4' ? { pc: mod12(pc + 5), quality: 'sus2' } : { pc: q === 'aug' ? pc % 4 : pc, quality: q };
+	return SMALL_OPEN[called(c.pc, c.quality)] ?? nearest([...(SMALL[c.quality] ?? []).map((s) => slid(c, s, STRINGS[s.root]!, s.root)), ...(q === 'm7b5' ? [usual] : [])]) ?? usual;
 }
 
 /** Whether a shape is an easy one: open strings, no barre */
 export const isEasy = (s: GuitarShape | null) => !!s && !s.barre && s.frets.includes(0);
 const isF = (s: GuitarShape) => s === OPEN['5'];
 
-/** The fret (0, none, to 5) a capo makes most of a song's chords easy on, the lowest when several do; only
- * where it saves at least a barre chord (an F's small shape alone isn't worth one) */
+/** The fret (0, none, to 5) a capo makes most of a song's usual chords easy on, the lowest when several do; only
+ * where it saves at least a barre chord (an F's alone isn't worth one). By the usual shapes, not the small ones: what
+ * it's for is the full, open chords */
 export function bestCapo(chords: readonly ChordAt[]): number {
 	const hard = (capo: number) => chords.reduce((n, c) => {
-		const s = shapeFor(c, capo);
+		const s = usualShape(c, capo);
 		return n + (isEasy(s) ? 0 : s && isF(s) ? 0.5 : 1);
 	}, 0);
 	let best = 0;

@@ -19288,7 +19288,7 @@ test('item 73: live, B\'s own delay starts at B\'s bar line, not when the lane s
 // Ambient sounds (item 82, part 2) START
 // The maintainer: "make sure there is a level control … and that each sound can be turned on or off
 // for a pattern"; the Full view's row over the pattern keys is look A of two mockups.
-const AMBIENT = ['Rain', 'Waves', 'Crickets', 'Wind', 'Thunder'];
+const AMBIENT = ['Rain', 'Waves', 'Crickets', 'Wind', 'Coyotes', 'Stream', 'Morning birds', 'Train tracks'];
 const ambientKey = (page: Page, sound: string, pattern: string) => page.locator('.amb-row').getByRole('button', { name: `${sound} in pattern ${pattern}`, exact: true });
 /** Notes each ambient sound's loop (16 to 24 s) as it starts, in `__loops`: when, and when it was laid */
 const watchLoops = (page: Page) => page.evaluate(() => {
@@ -19306,6 +19306,7 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	await openPart(page, 'Song');
 	for (const n of AMBIENT) await expect(ambientKey(page, n, 'A')).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.locator('.amb-key')).toHaveCount(8); // (thunder left the keys in item 118)
 	// Between Chop's row and the song's cells (the pattern keys are on the part's top line since item 96)
 	const y = async (q: string) => (await page.locator(q).boundingBox())!.y;
 	expect(await y('.amb-row')).toBeGreaterThan(await y('.chop-row'));
@@ -19323,12 +19324,12 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	await slotButton(page, 'B').click();
 	for (const n of AMBIENT) await expect(ambientKey(page, n, 'B')).toHaveAttribute('aria-pressed', 'false');
 	await page.waitForTimeout(SETTLED);
-	await ambientKey(page, 'Thunder', 'B').click();
+	await ambientKey(page, 'Coyotes', 'B').click();
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
-	await expect(ambientKey(page, 'Thunder', 'B')).toHaveAttribute('aria-pressed', 'false');
+	await expect(ambientKey(page, 'Coyotes', 'B')).toHaveAttribute('aria-pressed', 'false');
 	await page.getByRole('button', { name: 'Redo', exact: true }).click();
-	await expect(ambientKey(page, 'Thunder', 'B')).toHaveAttribute('aria-pressed', 'true');
+	await expect(ambientKey(page, 'Coyotes', 'B')).toHaveAttribute('aria-pressed', 'true');
 	// Level: 30 % until it's turned (50 until item 85: most of them were too loud)
 	const level = page.locator('.amb-row').getByRole('slider', { name: 'Ambience level' });
 	await expect(level).toHaveAttribute('aria-valuetext', '30%');
@@ -19337,7 +19338,7 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	await expect(level).toHaveAttribute('aria-valuetext', '100%');
 	await page.waitForTimeout(SETTLED);
 	d = await saved();
-	expect(d.patterns.ambience).toEqual([['rain', 'crickets'], ['thunder'], null, null, null, null]);
+	expect(d.patterns.ambience).toEqual([['rain', 'crickets'], ['coyotes'], null, null, null, null]);
 	expect(d.ambience).toEqual({ level: 1, even: true }); // (even: item 87's levels for the crickets and thunder)
 	// Near-Far and Breathe (item 94), at rest in the middle until they're turned
 	const near = page.locator('.amb-row').getByRole('slider', { name: 'Ambience near to far' }), breathe = page.locator('.amb-row').getByRole('slider', { name: 'Ambience breathe' });
@@ -19371,6 +19372,13 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	await expect(level).toHaveAttribute('aria-valuetext', '20%');
 	await expect(near).toHaveAttribute('aria-valuetext', 'Middle');
 	expect((await saved()).ambience).toEqual({ level: 0.2 }); // (saved before item 87: it keeps the levels it had)
+	// One saved with thunder, which has no key since item 118, has one: it plays, and can be switched off
+	await expect(ambientKey(page, 'Thunder', 'A')).toHaveCount(0);
+	await importChanged(page, 'With thunder', (x) => { x.patterns.ambience = [['rain', 'thunder'], ['thunder']]; });
+	await expect(ambientKey(page, 'Thunder', 'A')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('.amb-key')).toHaveCount(9);
+	await ambientKey(page, 'Thunder', 'A').click();
+	await expect(ambientKey(page, 'Thunder', 'A')).toHaveAttribute('aria-pressed', 'false'); // (B still has it)
 	await chooseFromFileMenu(page, 'New song');
 	await expect(page.locator('.amb-key[aria-pressed="true"]')).toHaveCount(0);
 	await expect(level).toHaveAttribute('aria-valuetext', '30%');
@@ -19435,6 +19443,41 @@ test('item 82: live, a pattern\'s sound comes in at its bar line and goes out at
 	expect(await page.evaluate(() => (window as any).__swingOver(700))).toBeGreaterThan(0.02);
 	await page.waitForTimeout(2300);
 	expect(await page.evaluate(() => (window as any).__swingOver(300))).toBeLessThan(1e-3);
+});
+
+test('item 118: the train keeps the song\'s time, live and exported: da-dum, da-dum on the beat, swing and all; none once it\'s off', async ({ page }) => {
+	await setTempo(page, 120);
+	const song = (more: (d: any) => void) => importChanged(page, 'Train', (d) => { d.patterns.slots[0] = null; d.patterns.chainOn = false; d.patterns.ambience = [['train']]; d.ambience = { level: 1, even: true }; more(d); });
+	await song((d) => { d.transport.swing = 0.3; });
+	await page.waitForTimeout(2000); // the train is made
+	await page.evaluate(() => {
+		const w = window as any, start = AudioBufferSourceNode.prototype.start;
+		w.__wheels = [];
+		AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, when = 0, ...rest: any[]) {
+			if (!this.loop && Math.abs(this.buffer!.duration - 0.93) < 0.001 && this.context instanceof AudioContext) w.__wheels.push(when);
+			return (start as any).call(this, when, ...rest);
+		};
+	});
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(() => page.evaluate(() => (window as any).__wheels.length), { timeout: 8000 }).toBeGreaterThan(8);
+	const at: number[] = await page.evaluate(() => (window as any).__wheels.slice(0, 9).map((t: number) => (t - (window as any).__wheels[0]) / 0.125));
+	[0, 1.3, 3.3, 4, 8, 9.3, 11.3, 12, 16].forEach((step, i) => expect(at[i], `wheel ${i}`).toBeCloseTo(step, 2));
+	// Switched off while it plays: no more of them
+	await openPart(page, 'Song');
+	await ambientKey(page, 'Train tracks', 'A').click();
+	await page.waitForTimeout(400);
+	const n = await page.evaluate(() => (window as any).__wheels.length);
+	await page.waitForTimeout(1200);
+	expect(await page.evaluate(() => (window as any).__wheels.length)).toBe(n);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	// The same in a loop's stem, its first beat as loud as its third: nothing is missing round its seam
+	await song((d) => { d.transport.swing = 0; });
+	const files = unzip((await exportAudio(page, { ending: 'To loop', mix: false, stems: false, machineStems: true, midi: false, oneShot: false, normalize: false })).bytes);
+	const train = files[Object.keys(files).find((k) => /_ambience\.wav$/i.test(k))!];
+	const hit = (t: number) => wavWindow(train, t, t + 0.08).rms, still = (hit(0.27) + hit(1.27)) / 2;
+	for (const t of [0, 0.125, 0.375, 0.5, 1, 1.125, 1.375, 1.5]) expect(hit(t) / still, `at ${t} s`).toBeGreaterThan(1.3);
+	expect(hit(0) / hit(1)).toBeGreaterThan(0.7);
+	expect(hit(0) / hit(1)).toBeLessThan(1.4);
 });
 
 test('item 82: exported, the sound plays in its pattern\'s bars, round the pedals; a stem of its own, and the stems add up, a loop\'s too', async ({ page }) => {
@@ -19530,31 +19573,38 @@ test('item 82: the Simple view\'s FX page has them on a strip under the lo-fi de
 			const letter = w.getBoundingClientRect().width / w.textContent!.length;
 			(w as HTMLElement).style.letterSpacing = `${Math.max(0, Math.round(letter) - letter)}px`;
 		}));
-		const m = await page.evaluate(() => {
+		const measure = () => page.evaluate(() => {
 			const box = (e: Element) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
 			const pg = document.querySelector('.pv-page.pv-fx')!;
 			return {
 				page: box(pg), deck: box(pg.querySelector('.tape-pedal.is-deck .panel-bottom')!), pedals: [...pg.children].slice(0, 3).map(box),
-				reverb: box(pg.querySelector('.reverb-pedal')!), keys: [...pg.querySelectorAll('.ambs-key, .ambs-turn, .ambs .pv-stairs, .own-key')].map(box), strip: box(pg.querySelector('.ambs')!),
+				reverb: box(pg.querySelector('.reverb-pedal')!), keys: [...pg.querySelectorAll('.ambs-key, .ambs-turn, .ambs .pv-stairs, .own-key')].filter((e) => e.getClientRects().length).map(box), strip: box(pg.querySelector('.ambs')!),
 				scrolls: document.documentElement.scrollHeight > innerHeight + 1,
 			};
 		});
-		const at = `${width} x ${height}`;
-		expect(m.scrolls, at).toBe(false);
-		expect(m.keys, at).toHaveLength(9);
-		m.keys.forEach((k, i) => {
-			expect(k.r - k.l, `${at}: key ${i} wide`).toBeGreaterThanOrEqual(43.5);
-			expect(k.b - k.t, `${at}: key ${i} tall`).toBeGreaterThanOrEqual(35.5);
-			expect(k.t, `${at}: key ${i} under the deck`).toBeGreaterThanOrEqual(m.deck.b - 3.5);
-			expect(k.b, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.b);
-			expect(k.r, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.r);
-		});
-		for (let i = 1; i < 8; i++) expect(m.keys[i].l, `${at}: key ${i}`).toBeGreaterThanOrEqual(m.keys[i - 1].r);
-		for (let i = 0; i < 8; i++) {
-			expect(m.keys[i].r, `${at}: key ${i} in the strip`).toBeLessThanOrEqual(m.strip.r);
-			expect(m.keys[i].b, `${at}: key ${i} in the strip`).toBeLessThanOrEqual(m.strip.b + 0.5);
+		// (Eight sounds since item 118: on the smallest, ⋯ puts the two knobs and the level in their place)
+		const more = strip.getByRole('button', { name: 'Ambience near to far, breathe and level' }), small = await more.isVisible();
+		expect(small, `${width}`).toBe([1024, 960, 600].includes(width) && height !== 768);
+		for (const turned of small ? [false, true] : [false]) {
+			if (turned) await more.click();
+			const m = await measure(), at = `${width} x ${height}${turned ? ', its knobs' : ''}`, last = m.keys.length - 1;
+			expect(m.scrolls, at).toBe(false);
+			expect(m.keys, at).toHaveLength(small ? (turned ? 5 : 10) : 12);
+			m.keys.forEach((k, i) => {
+				expect(k.r - k.l, `${at}: key ${i} wide`).toBeGreaterThanOrEqual(43.5);
+				expect(k.b - k.t, `${at}: key ${i} tall`).toBeGreaterThanOrEqual(35.5);
+				expect(k.t, `${at}: key ${i} under the deck`).toBeGreaterThanOrEqual(m.deck.b - 3.5);
+				expect(k.b, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.b);
+				expect(k.r, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.r);
+			});
+			for (let i = 1; i < last; i++) expect(m.keys[i].l, `${at}: key ${i}`).toBeGreaterThanOrEqual(m.keys[i - 1].r);
+			for (let i = 0; i < last; i++) {
+				expect(m.keys[i].r, `${at}: key ${i} in the strip`).toBeLessThanOrEqual(m.strip.r);
+				expect(m.keys[i].b, `${at}: key ${i} in the strip`).toBeLessThanOrEqual(m.strip.b + 0.5);
+			}
+			for (const p of m.pedals) expect(m.deck.t, `${at}: the deck under the pedals`).toBeGreaterThanOrEqual(p.b);
+			if (turned) await more.click();
 		}
-		for (const p of m.pedals) expect(m.deck.t, `${at}: the deck under the pedals`).toBeGreaterThanOrEqual(p.b);
 	}
 });
 

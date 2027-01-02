@@ -53,7 +53,7 @@ import { createPingPong } from './pingPong';
 import { createTape, tapeSettings, type TapeMode } from './tape';
 import { anySolo, dry, heard, type MachineId, type MachineMix } from '../lib/machines/mix';
 import { chopActive, chopMoves, type Chop, type ChopSongBar } from '../lib/machines/chop';
-import { AMBIENCE_STOP_S, ambienceGain, ambientNow, breatheStep, createAmbientBus, loadAmbient, startAmbient, stopAmbient, type AmbientVoice, type BreathState } from './ambience';
+import { AMBIENCE_STOP_S, ambienceGain, ambientNow, breatheStep, createAmbientBus, loadAmbient, startAmbient, stopAmbient, type AmbientLoop, type AmbientVoice, type BreathState } from './ambience';
 import { ambientGain, type AmbientSound } from '../lib/machines/ambience';
 import { chopBarPlan, createChopper, layChopPlan, restChopper, restingHeads, setChopperDepth, sleepChopper, wakeChopper } from './chop';
 import { clampUnisonVoices, unisonPhase } from './unison';
@@ -1803,7 +1803,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		for (const v of [...ambient.values(), ...(tasted ? [tasted.voice] : [])]) v.place(d, audioCtx.currentTime);
 	});
 	let breathed: BreathState = null;
-	const ambientVoice = (id: AmbientSound, b: AudioBuffer, t: number, fade?: number) => startAmbient(audioCtx, id, b, ambientBus.breath, t,
+	const ambientVoice = (id: AmbientSound, b: AmbientLoop, t: number, fade?: number) => startAmbient(audioCtx, id, b, ambientBus.breath, t,
 		{ gain: ambientGain(id, s.ambience?.even !== false), fade, distance: ambientDistance() });
 	/** From t, the pattern's sounds: those new to it come in, those it hasn't go out */
 	function applyAmbient(t: number, fade?: number) {
@@ -1843,7 +1843,9 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		// (as loud as it is: nothing breathes while stopped)
 		ambientBus.breath.gain.cancelScheduledValues(audioCtx.currentTime);
 		ambientBus.breath.gain.setValueAtTime(1, audioCtx.currentTime);
-		tasted = { voice: ambientVoice(id, b, audioCtx.currentTime, 0.2), timer: setTimeout(() => endTaste(0.8), 2000) };
+		const voice = ambientVoice(id, b, audioCtx.currentTime, 0.2), stepS = 60 / tempo.value / 4;
+		tasted = { voice, timer: setTimeout(() => endTaste(0.8), 2000) };
+		if (voice.wheel) for (let i = 0; i * stepS < 2.8; i++) voice.wheel(Math.floor(i / 16), i % 16, audioCtx.currentTime + i * stepS, tempo.value);
 	}
 	// Ambient sounds END
 
@@ -1949,6 +1951,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 			pumpStep(stepIndex, stepLength.value, startTime, stepDuration);
 			// The ambient sounds' Breathe (item 94), whether one is on or not, so one that comes in is in time
 			breathed = breatheStep(ambientBus.breath.gain, s.ambience?.breathe ?? 0, stepIndex, stepLength.value, startTime, stepDuration, breathed);
+			ambient.get('train')?.wheel?.(barCount - 1, stepIndex, startTime + (stepIndex % 2 === 1 ? stepDuration * swing.value : 0), tempo.value);
 			// REV with Next hit: a hit on this step, any machine's, swells until the next one
 			revForStep(stepIndex, startTime + (stepIndex % 2 === 1 ? stepDuration * swing.value : 0));
 

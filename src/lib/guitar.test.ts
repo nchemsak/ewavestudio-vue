@@ -30,28 +30,46 @@ describe('the guitar helper', () => {
 		expect(shapeWords(playedChord('C')!.shape)).toBe('not played, 3, 2, open, 1, open');
 	});
 
-	it('has a shape for every chord in every key and with every capo: its own notes, a hand can hold it', () => {
+	it('has a shape for every chord in every key and with every capo: its own notes, a hand can hold it, and no barre', () => {
 		for (const quality of Object.keys(CHORD_NOTES)) for (let pc = 0; pc < 12; pc++) for (let capo = 0; capo <= 5; capo++) {
 			const at = `${pc} ${quality} capo ${capo}`, s = shapeFor({ pc, quality }, capo)!;
 			expect(s, at).toBeTruthy();
+			expect(s.barre, at).toBeUndefined(); // (item 118)
+			const q = SIMPLER[quality] ?? quality, plays = CHORD_NOTES[q]!;
 			const played = s.frets.flatMap((f, i) => (f == null ? [] : [mod12(STRINGS[i]! + capo + f - pc)]));
-			const plays = CHORD_NOTES[SIMPLER[quality] ?? quality]!;
 			const got = [...new Set(played)].sort((a, b) => a - b);
-			// all of the chord's notes, no other (a songbook's C7 leaves the fifth out)
-			expect(got, at).toEqual(plays.filter((n) => n !== 7 || quality === '5' || got.includes(7)));
-			if (!got.includes(7) && plays.includes(7)) expect(s.frets, at).toEqual([null, 3, 2, 3, 1, 0]);
+			// all of the chord's notes, no other (but a seventh's fifth, as a songbook's C7 leaves it out)
+			expect(got, at).toEqual(plays.filter((n) => n !== 7 || plays.length < 4 || got.includes(7)));
 			for (const n of plays) expect(CHORD_NOTES[quality], at).toContain(n); // and a simpler one's are the chord's
-			expect(played[0], at).toBe(0); // the root the lowest
-			// four frets at most, no finger in two places, a finger where a string is pressed
+			// three strings or more, next to each other but where an easy one leaves one out
+			const on = s.frets.flatMap((f, i) => (f == null ? [] : [i]));
+			expect(on.length, at).toBeGreaterThanOrEqual(3);
+			if (!s.frets.includes(0)) expect(on[on.length - 1]! - on[0]!, at).toBe(on.length - 1);
+			// three frets wide at most (a power chord's, and the easy ones', are as songbooks have them), no finger in two
+			// places, a finger where a string is pressed, the first ones first
 			const down = s.frets.filter((f): f is number => !!f);
-			expect(Math.max(...down) - Math.min(...down), at).toBeLessThanOrEqual(3);
-			expect(Math.max(...down), at).toBeLessThanOrEqual(9); // never far up the neck
+			expect(Math.max(...down) - Math.min(...down), at).toBeLessThanOrEqual(2);
+			expect(Math.max(...down), at).toBeLessThanOrEqual(8); // never far up the neck
 			for (let i = 0; i < 6; i++) {
 				expect(!!s.fingers[i], at).toBe(!!s.frets[i]);
-				for (let j = i + 1; j < 6; j++) if (s.fingers[i] && s.fingers[i] === s.fingers[j]) expect(s.frets[i], at).toBe(s.frets[j]);
+				for (let j = i + 1; j < 6; j++) if (s.fingers[i] && s.fingers[i] === s.fingers[j]) {
+					expect(s.frets[i], at).toBe(s.frets[j]);
+					// (one finger over several strings: none of those between is left open, or pressed nearer the neck's end)
+					for (let k = i; k < j; k++) expect(s.frets[k], at).toBeGreaterThanOrEqual(s.frets[i]!);
+				}
 			}
-			if (s.barre) for (let i = s.barre.from; i <= s.barre.to; i++) expect(s.frets[i], at).toBeGreaterThanOrEqual(s.barre.fret);
+			if (q !== '5' && !isEasy(s)) expect(new Set(s.fingers.filter(Boolean)).size, at).toBeLessThanOrEqual(q === 'm7b5' ? 4 : 3);
 		}
+	});
+
+	it('a hard chord gets a small shape, three or four strings; an easy one stays as songbooks have it (item 118)', () => {
+		const frets = (name: string, capo = 0) => playedChord(name, capo)!.shape.frets.map((f) => f ?? 'x').join('');
+		expect(['G', 'C', 'Am', 'E', 'Dm', 'B7'].map((n) => frets(n))).toEqual(['320003', 'x32010', 'x02210', '022100', 'xx0231', 'x21202']);
+		expect(['F', 'Bm', 'Gm', 'Cm', 'F#m', 'Bb', 'Ebm', 'F7', 'Gm7', 'Bbmaj7', 'Bdim', 'F#m7b5'].map((n) => frets(n)))
+			.toEqual(['xxx211', 'xx0432', 'xx0333', 'xx1013', 'xxx222', 'xx0331', 'xxx342', 'xx324x', 'xx3333', 'xx0335', 'xx343x', 'xx4555']);
+		expect(frets('Bm', 2)).toBe('x02210'); // with the capo on, the open shape it makes
+		expect(frets('A5')).toBe('x022xx');
+		expect(frets('D5')).toBe('x577xx'); // (two fingers as it is)
 	});
 
 	it('puts the capo where a song is easiest, and none where it already is', () => {
