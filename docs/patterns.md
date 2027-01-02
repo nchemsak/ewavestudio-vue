@@ -21,7 +21,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   view's transport, the Simple view's foot (and its Song sheet) and phone mode's row of patterns. Look A of
   two drawn on the review page after PR 214; B was the same two sides where the old key was, over the cells.
   - **LOOP**: the pattern showing, over and over ("pattern B" under it). **SONG**: the cells in turn (its
-    length under it, "44 bars"; on the phone and in the Simple view, which have no display, "12/44" as it
+    length under it, "44 bars"; on the phone, where SONG pressed again opens the Song sheet since item 112, and in the Simple view, which have no display, "12/44" as it
     plays). The side Play plays is lit in the LEDs' colour (in Sunrise filled with it); a click on it changes
     nothing. SONG is greyed out, "none yet", while no cell is filled.
   - **What was wrong**: one key, "Song", lit or not. Unlit, it didn't say what Play played instead; it sat
@@ -1300,8 +1300,12 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   `songBar`), and while Song is on **"of 44"** under it, the song's length.
 - From 1200 px it sits between Swing and REC, Roll a song and Play (at most 470 px wide; 430 until
   item 83); narrower, a row of
-  its own under the knobs and keys (on top of the card at 720–1199 px since item 71), as wide as
+  its own under the knobs and keys (on top of the card at 720–1199 px since item 71, and under 720 since item 112), as wide as
   the card, and the transport card is as tall as the rail beside it (a browser test checks both).
+- **On a tablet** (720 to 1199 px, item 112; the maintainer's note 4 after PR 234: "Maybe expand the size of the display to spread out the information a little
+  more"): its numbers 33 px where the names under KEY have room beside them (29 in the narrowest), and **the song's parts along its foot
+  22 px tall, each with its letter** where it's wide enough for one (`.sd-letter`; 4.5 % of the song). The strip's groove is there with no song too, so nothing moves as one is
+  rolled. The rest of that card: docs/conventions.md, "Layout".
 - **Item 59** (the maintainer's 8: "I like the bar counter, but I don't like the pattern display.
   It seems like you'd be able to click it"): **the pattern showing and the chain's cells are
   gone** (the rail's A–D and chain show both, and a click there does something), and **a clock**

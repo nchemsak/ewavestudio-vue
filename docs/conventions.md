@@ -499,8 +499,21 @@ own, and on a phone Back up lay under the Phone view key.
     every key of every part at 1600, 1280 and 1200 px.
 - **Under 1200 px**: the rail (the big screen until PR 108) beside the transport, the steps across, then
   tabs (Compose, Sound, Pedals: the boxes' order since item 96, and it still opens on Sound; not saved) and the one they show (`data-tab` on the grid; the arrow keys
-  move between tabs), which are one piece; under 720 px one column, the rail on top. The gaps are 22 px,
-  18 under 720.
+  move between tabs), which are one piece. The gaps are 22 px, 18 under 720.
+  - **From 720 px the transport's card** is as tall as the rail beside it and had a band of nothing round its knobs (the maintainer's note 4 after PR 234: "There
+    is a lot of empty space around the knobs"). Since item 112 (A of three mockups, `scripts/mockups-234/`; B had the keys down the right, C
+    four in a row): a larger display with the song's parts lettered (docs/patterns.md, "The transport's display"), **the four knobs two by two**, 1.2 to
+    1.42 times as large (`--dial`: 72 px, 85 from 800, 70 from 1120, where the rail is lower), each with its name and its number beside it, and **two even rows
+    of keys**, Play the widest. Nothing got taller: a browser test checks the card ends where the rail does.
+  - **Under 720 px, one column** (item 112, B of two mockups; the maintainer's note 3 after PR 234: "It seems like the play button section maybe at the top
+    instead of the song builder, which should be further down the page … and an easy way to switch between synth, bass, drums and drift without
+    scrolling down"). In order: the top bar, the transport (the display, Loop | Song, Play and REC, Roll a song, the knobs), the pads, the tabs. The rail was
+    on top of it all until then; it's **a fourth tab, Song**, teleported there as from 1200 px, so the page is 12 to 16 % shorter.
+    - **The four instruments are along the window's foot**, always in sight (`.ds-foot`: `InstrumentKeys` with `foot`, a picture over a name, its LED
+      turning it on and off; the pads' heading leaves out its own). In a window under 480 px tall they're 40 px, without the pictures.
+    - **Play joins them** once the transport's has gone over the window's top (`playAway`, as over the boxes from 1200 px), coming in from the edge as they make room.
+    - What opens near the foot keeps clear of it: `--foot-h` for the page's end, the messages and a phone's Phone view key; `pageFloor()`
+      (`src/lib/pageFloor.ts`) for the lists that open upwards, the guitar's window and the quick tour.
   - Sound is three rows (item 117): the waves, six across with Sing, Sample and Random after them; Envelope, Pitch, Filter,
     Noise; FM, Unison, LFO. From 720 to 819 px the LFO has a line of its own; under 720 px the waves are four across and
     the cards two by two, Filter, Noise and the LFO the whole width.
@@ -775,7 +788,7 @@ maintainer's note 8 after PR 211: "Expand the tutorial by at least 2-4 more feat
 | 4 | **Roll a song.** One press makes a whole new song. | Roll a song and its styles | 8 s |
 | 5 | **Keep it.** Save, share and export are in here. | the top bar, a ring round File ("Save, share and export are in File."; round Save until item 110); the ☰ | at once |
 | | **Four more?** A new sound, a pedal, a tune, another pattern. Or later: the tour is in here. | the "?" key (the gear under 576 px); the ☰ | |
-| 6 | **Change the sound.** The arrows go through the presets. The die makes a new one. | the Sound part, its presets; the Sound row | 3.5 s |
+| 6 | **Change the sound.** The arrows go through the presets (on a phone, which has none since item 112: "Its name opens the list"). The die makes a new one. | the Sound part, its presets; the Sound row | 3.5 s |
 | 7 | **Step on a pedal.** Reverb puts it in a big room. | the Pedals part, FX: a pedal that's off, Reverb first, then Delay ("brings it back as echoes"), Lo-fi ("makes it old and worn"), Overdrive ("makes it rough") | 4.5 s |
 | 8 | **Write a tune.** Pick a key and press Generate. | the Compose part, Key: the Melody Maker, a ring round Generate | 5 s |
 | 9 | **Try pattern B.** Tap it as the music plays: it comes in at the next bar. | the Song part, the patterns: the first that isn't showing and has something in it, else B ("Six patterns, six beats. This one waits for yours.") | it ends |

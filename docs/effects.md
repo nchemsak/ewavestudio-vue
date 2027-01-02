@@ -495,7 +495,8 @@ until then, as in most of these notes.
   - For the whole song, as Level is, not a pattern's own. **Roll a song sets the two** (item 101; it never touches Level): in the
     middle, but where its kind wants the weather far away or in and out with the bar (docs/patterns.md, "Newer sounds in
     older kinds"), so a song's own don't stay on for the next. They read "Near 40%",
-    "Middle", "Swell 40%", "Off", "Dip 40%". **A phone has no knobs for them** and plays them as saved.
+    "Middle", "Swell 40%", "Off", "Dip 40%". **A phone has no knobs for them** and plays them as saved; the sounds themselves are keys in its Song sheet since
+    item 112 (docs/phone.md, "Songs on a phone"; their pictures are shared, `ambienceIcons.ts`).
 - **The four of item 118** (the maintainer's note 4 after PR 233, picked by ear of nine: "New ambient sounds: Coyotes,
   Stream, Morning birds, Train tracks. Thunder: Take it out"; `scripts/audition-ambience-233/`; turned down: a café's crowd, a city street, wolves, a campfire, a
   steadier storm). Made in code as they're heard on that page (`src/audio/ambienceOutdoors.ts`): the coyotes' yips and the birds' phrases are those

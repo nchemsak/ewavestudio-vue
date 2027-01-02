@@ -204,7 +204,7 @@ src/components/
                          scripts/render-icons.mjs (docs/conventions.md, "The logo")
   PartBoxes.vue, TopCord.vue, InstrumentKeys.vue, CableBacks.vue, CordShape.vue  The Full view
                          from 1200 px: its four boxes and their cord, the top bar's, the instruments' keys
-                         beside the pads, the backs of all four and their cables (docs/cables.md)
+                         beside the pads (under 720 px along the window's foot), the backs of all four and their cables (docs/cables.md)
   PedalPatterns.vue      The Pedals part's header: the patterns A–F, SONG | JUST B (docs/effects.md)
   modules/*.vue          The cards and pedals: Envelope, Filter, PitchEnv, Noise, FM, Unison,
                          LFOGroup, Delay, Drive, Reverb, Tape, Pump (the pedals a chunk, pedals.ts); PedalSwitch.vue (docs/synth.md,
@@ -233,7 +233,7 @@ src/components/
                          ChopRow.vue, Chop's row under the machines (docs/effects.md, "Chop");
                          SongKeys.vue, SongSoundWindow.vue, CrashWindow.vue, SweepWindow.vue, the song's crash and
                          sweep, beside SONG (docs/patterns.md);
-                         AmbienceRow.vue and the Simple view's AmbienceStrip.vue (docs/effects.md,
+                         AmbienceRow.vue and the Simple view's AmbienceStrip.vue, ambienceIcons.ts (docs/effects.md,
                          "Ambient sounds")
   MelodyMaker.vue, MelodyModeSwitch.vue, RollPlayhead.vue, NoteBadge.vue, FallingNotes.vue
                          The Melody Maker (docs/melody-maker.md); FallingNotes is its screen's other
@@ -255,7 +255,7 @@ src/components/
                          src/lib/tour.ts, whose selectors point at nine controls in each view
                          (docs/conventions.md, "The quick tour")
   PerfReadout.vue        The hidden ?perf readout, with src/lib/perf.ts (docs/checks.md)
-  PhoneLayout.vue        Phone mode (docs/phone.md), and with `play` the Play view
+  PhoneLayout.vue        Phone mode (docs/phone.md; PhoneSongSheet.vue, its Song sheet), and with `play` the Play view
                          (docs/play-view.md); MachinePicture.vue, its machines' pictures;
                          TempoDial.vue, the tempo's dial; SwingFeel.vue, Swing and Feel;
                          Stairs.vue, its levels; simple/, the Play view's own parts, a chunk of their
@@ -323,7 +323,7 @@ src/lib/                 Pure logic, unit-tested
   guitar.ts, guitarSong.ts  The guitar helper's shapes, capo and Play along; each bar's chord (docs/guitar.md)
   tapTempo.ts, tempoKeys.ts, lfoMoves.ts, delaySync.ts, knobDetents.ts, midiLearn.ts, menuAim.ts,
   random.ts, meter.ts, tour.ts,
-  press.ts, say.ts       A plain click as a press, and a row as one Tab stop; what's spoken or told
+  pageFloor.ts, press.ts, say.ts  Where the page's foot is, for what opens over it; a plain click as a press, and a row as one Tab stop; what's spoken or told
                          (docs/accessibility.md)
   analytics.ts           The counter: count(), once a visit (docs/conventions.md, "Analytics")
   themes.ts              The themes each view offers and opens in (docs/conventions.md,
@@ -334,7 +334,7 @@ src/stores/projectStore.ts  Pinia store: the open project's id, name and snapsho
 src/composables/         useProjectSync, useSafetyCopy, useUndoHistory, useMidiInput, useMidiLearn, usePwa,
                          useLayer (what opens takes the keyboard: docs/accessibility.md),
                          useNotices (the messages, one at a time: docs/conventions.md, "Messages"), useBarShown (falling notes' bar),
-                         useDrumPictures, usePhoneMode, usePlayView, useTheme, useMelodyView, useTakeRecorder,
+                         useSongBrush (a song built a cell at a time), useDrumPictures, usePhoneMode, usePlayView, useTheme, useMelodyView, useTakeRecorder,
                          useSampleRecorder, useLfoVisual, usePlayhead, useDriftMotion,
                          useFirstGenerate, useGuitar, useTour, useMediaQuery, useCords (the cables' cords, moved a frame
                          at a time), useHoldRepeat (− / + held, the
@@ -419,7 +419,8 @@ In full, with their reasons: docs/conventions.md.
     docs/conventions.md, "Knobs".
 - **Layout**: a CSS grid (`.ds-grid`, the `LAYOUT` sections of `DrumSequencer.vue`), in pieces with
   gaps between them (item 83, docs/cables.md). From 1200 px the pads' piece, four boxes, and the one
-  part that's open; narrower, the rail beside the transport and Compose, Sound and Pedals as tabs.
+  part that's open; narrower, the rail beside the transport and Compose, Sound and Pedals as tabs; under 720 px one
+  column, the rail a fourth tab (Song), the instruments and Play along the window's foot (`.ds-foot`, item 112; `pageFloor()`).
   - Cards that change shape with their width use container queries.
   - Switching machines, or opening another part, moves nothing: the Step Sequencer card is at least 321 px
     tall (`--steps-h`; 326 px from 1200 px) and from 1200 px every part and its back 379 px (`--part-h`).
@@ -536,12 +537,11 @@ Pattern Tools, the Noise row's key, the top bar's cord, the lo-fi pedal's teleph
 (four ambient sounds, thunder out of the keys, your own file in a Drums slot, easier guitar chords: docs/effects.md, docs/drums.md, docs/guitar.md).
 
 **After PR 234, six notes** (Claude's review page "Ephemeral Wave: your notes after PR 234", 1 January 2027; the picks and each note: docs/plan.md, "Decided in
-the review after PR 234"; `scripts/mockups-234/`) joined the items below; the maintainer: "Plan: Your order."
+the review after PR 234"; `scripts/mockups-234/`) joined the items below; the maintainer: "Plan: Your order." Item 112 was PR 237 (the small screens: the phone's Sound and Pattern, its Mod page
+and Song sheet, the Full view in a small window, a tablet's transport: docs/phone.md, docs/conventions.md, "Layout").
 
 Next, in this order (the last week of January is for faults only: what isn't in by then goes to v3):
 
-112. **The small screens** (notes 3, 6, 10): the phone's Sound and Pattern sharing a row, no arrows; the LFO over Noise (B); a small Song sheet. The Full view's
-     small window in a better order, the instruments always at its foot (B); the tablet's top left, larger (A).
 113. **Roll a song, caught up** (note 9): the drummer, Pump, sweeps, moving basses and Drift's rarer presets in more kinds, and a drum solo in one song of
      three (A and C). A before-and-after listening page first (the candidates are in docs/plan.md).
 114. **Help and the Quest** (note 8): help you can search, each answer with a Show me; eight levels in the Simple view that build a

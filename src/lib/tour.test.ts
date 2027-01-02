@@ -80,6 +80,11 @@ describe('where the words go', () => {
 		expect(n.left + n.width).toBe(play.left + play.width);
 		expect(put(box(28, 145, 128, 58), ['below']).left).toBe(28);
 	});
+	it('past Play, where it is right under the top bar of a small window (item 112)', () => {
+		const bar = box(12, 16, 366, 62), play = box(170, 210, 150, 58), n = put(bar, ['below'], { ring: box(33, 32, 56, 30), keep: [play], page: { width: 390, height: 760 } });
+		expect(n).toMatchObject({ side: 'below', fits: false, top: 210 + 58 + 14 });
+		expect(apart(n, play) && apart(n, bar)).toBe(true);
+	});
 	it('above a key at the foot, beside one down the side', () => {
 		expect(put(box(28, 820, 116, 56), ['above'])).toMatchObject({ side: 'above', left: 28, top: 820 - 54 - 150, fits: true });
 		const card = box(16, 402, 210, 157), n = put(card, ['right', 'below']);

@@ -60,7 +60,7 @@ brush.value = ctx.currentSlot; // the pattern showing, each time the sheet opens
 const name = computed<string>(() => ctx.slotNames[brush.value]);
 const sounds = computed(() => ctx.ambience[brush.value] ?? []);
 const firstEmpty = computed(() => ctx.chain.indexOf(null));
-const length = computed(() => (ctx.songBars ? `${ctx.songBars} bars · ${clockText(songSeconds(ctx.songBars, ctx.tempo))}` : 'empty'));
+const length = computed(() => (ctx.songBars ? `${ctx.songBars} bar${ctx.songBars > 1 ? 's' : ''} · ${clockText(songSeconds(ctx.songBars, ctx.tempo))}` : 'empty'));
 
 // A song begun where there was none is what Play plays from then on: Loop | Song is under the sheet
 function tap(i: number) {

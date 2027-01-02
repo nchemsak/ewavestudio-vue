@@ -133,7 +133,7 @@ export function padToTap(free: Box[], side: Side): number {
 
 /** Where words of `size` go for a lit `area` with `ring` in it: the first of `sides` where they're all on
  *  the page, clear of the area and of what's to stay in sight (`keep`: Stop); lined up with the ring.
- *  `fits` is false where no side is: then it's the first, pushed onto the page. */
+ *  `fits` is false where no side is: then it's past what it would cover, or the first, pushed onto the page. */
 export function placeWords(area: Box, ring: Box, size: Size, page: Size, sides: Side[], { gap = 16, edge = 12, keep = [] as Box[] } = {}): Box & { side: Side; fits: boolean } {
 	const inside = (v: number, len: number, all: number) => Math.max(edge, Math.min(v, all - edge - len));
 	const toRight = ring.left + ring.width / 2 > page.width / 2, low = ring.top + ring.height / 2 > page.height / 2;
@@ -153,6 +153,14 @@ export function placeWords(area: Box, ring: Box, size: Size, page: Size, sides: 
 		return n;
 	};
 	const order = [...sides, ...(['below', 'above', 'right', 'left'] as Side[]).filter((s) => !sides.includes(s))].map(at);
-	const good = order.find((n) => apart(n, area, 4) && keep.every((k) => apart(n, k)));
-	return { ...(good ?? order[0]), fits: !!good };
+	const clear = (n: Box) => apart(n, area, 4) && keep.every((k) => apart(n, k));
+	// With no room beside it, past what's to stay in sight (the top bar of a small window, Play right under it):
+	// what's left where the page can't scroll it clear
+	const past = (n: (typeof order)[0]) => {
+		const over = keep.find((k) => !apart(n, k));
+		return over && (n.side === 'below' || n.side === 'above')
+			? { ...n, top: inside(n.side === 'below' ? over.top + over.height + 14 : over.top - 14 - size.height, size.height, page.height) } : n;
+	};
+	const good = order.find(clear);
+	return { ...(good ?? order.map(past).find(clear) ?? order[0]), fits: !!good };
 }

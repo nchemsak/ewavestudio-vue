@@ -69,7 +69,7 @@ src/components/
                          the Full view's key (item 85; App.vue's own until then; see "Phone mode")
   PartBoxes.vue          The Full view's four boxes, Compose, Sound, Pedals and Song, the cord to the
                          open one and the All cables key (item 83; docs/cables.md)
-  InstrumentKeys.vue     The four instruments' keys beside the pads in the Full view, from 1200 px:
+  InstrumentKeys.vue     The four instruments' keys beside the pads in the Full view, from 1200 px, and along a small window's foot (`foot`):
                          a picture, a name, a LED and a meter each (item 83)
   CableBacks.vue         The four parts' backs and the cables between them, all at once (a
                          chunk of its own; docs/cables.md); CordShape.vue draws a cord in rubber
@@ -87,6 +87,7 @@ src/components/
   PhoneLayout.vue        Phone mode's layout (see "Phone mode"): pads, Play, steppers, macros;
                          its Sound, FX and Key pages are DrumSequencer's slots. With `play`, the
                          Play view (see "The Play view")
+  PhoneSongSheet.vue     Phone mode's Song sheet (item 112; a chunk of its own; see "Songs on a phone")
   LfoBendMark.vue        The LFO's pitch bend drawn on a lit pad (see "LFO visualizer")
   simple/                The Simple view's own parts (item 97), a chunk of their own through parts.ts:
                          BassWaves.vue (Saw, Square, Churn, Growl, Wobble, Sub), DrumKeys.vue (a key for each drum) and
@@ -173,6 +174,7 @@ src/components/
   PlayedBy.vue, DrummerCard.vue, DrummerKitSwitch.vue, drummerNow.ts  The drummer (item 106): Machine | Drummer, its
                          card (a chunk of its own) or its row on a small screen, its two kits, and what the card is
                          told (docs/drums.md, "The drummer"); the slots' pictures are composables/useDrumPictures.ts
+  ambienceIcons.ts       The ambient sounds' pictures, for their row and the phone's Song sheet
   AmbienceRow.vue        The ambient sounds' row over the pattern keys (item 82; a chunk of its own); AmbienceStrip.vue,
                          the Simple view's strip of them (a chunk of its own); Stairs.vue, the
                          Simple view's levels, that strip's and the rack's
@@ -406,6 +408,7 @@ src/lib/melody/roll.ts   What the Melody Maker's screen draws: the pattern (each
 src/lib/melody/arp.ts    The arpeggio on the pads: where Rate puts notes, the cycle fitted to
                          the bar (pure; see "Melody Maker")
 src/lib/menuAim.ts       File → Open's list kept open for a mouse heading to it (pure; see "Saving")
+src/lib/pageFloor.ts     Where the page's foot is: the window's, or the instruments' keys' in a small one (item 112)
 src/lib/press.ts         A click with no press before it is a press; one Tab stop a row, the arrows in it
                          (docs/accessibility.md)
 src/lib/say.ts           What just happened, for a screen reader (say) or for everyone (tell)
@@ -449,6 +452,8 @@ src/composables/useHoldRepeat.ts  − / + keys that run while held; the tempo's 
 src/composables/usePlayhead.ts  The Melody Maker screen's playhead: where the bar is, on each tick
 src/composables/useSampleRecorder.ts  Recording from the microphone (see "Sample a sound")
 src/composables/useTakeRecorder.ts  Record a take: arming, the bar it starts on, Stop's tail, the WAV
+src/composables/useSongBrush.ts  A song built with a brush: what a tap and a hold on a cell do, for the
+                         Simple view's Song sheet and the phone's (items 62, 112)
 src/composables/useNotices.ts    Which message shows, one at a time (docs/conventions.md, "Messages")
 src/composables/useMediaQuery.ts  A media query as a ref (the Full view's boxes and backs from 1200 px)
 src/composables/useCords.ts  Moves the cords, their plugs and their lights, a frame at a time
