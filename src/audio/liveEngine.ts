@@ -28,7 +28,7 @@ import { bassBarPlan, bassNoteFromHit, playBassNote, type BassNote, type BassSou
 import type { DrummerPlayer } from './drummer';
 import type { SweepSounding } from './sweep';
 import type { SongSweep } from '../lib/machines/sweep';
-import { drummerPart } from '../lib/machines/drummer';
+import { drummerPart, type SoloBar } from '../lib/machines/drummer';
 import { CRASH_KIT, CRASH_LEVEL, crashBuffer, backwardsSeconds, backwardsTimes, playBackwards, type SongCrash } from './crash';
 import { DRUM_SLOTS, drumStepHits, everyPlays, playDrumHit, type DrumSounding } from './drums';
 import { feelKind, feltBass, feltDrums, feltSynth, kickPlays, type Felt } from './feel';
@@ -137,6 +137,8 @@ export type LiveEngineSettings = {
 	sweep?: SongSweep;
 	// Which bar of its part this is (item 106: the drummer's fill leads out of it); null in a loop
 	phrase?: () => number | null;
+	// The drum solo's bar this is (item 113), where the pattern playing has one (missing, null: none)
+	solo?: () => SoloBar | null;
 	// The master switch (master.ts, the plan's item 68; missing: off)
 	master?: { enabled: R<boolean> };
 	delay: {
@@ -1272,7 +1274,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 		const d = s.drums, now = drummerNow();
 		if (!d || !now) return false;
 		now.player.set(d.drummer, drummerLevel(), stepTime);
-		const hits = now.code.drummerBar(d.rows, d.slots.map((sl) => sl.muted), stepLength.value, stepTime - step * stepS, stepS, swing.value, bar, d.drummer, s.phrase?.() ?? null);
+		const hits = now.code.drummerBar(d.rows, d.slots.map((sl) => sl.muted), stepLength.value, stepTime - step * stepS, stepS, swing.value, bar, d.drummer, s.phrase?.() ?? null, s.solo?.() ?? null);
 		for (const h of hits) if (Math.floor(h.step) === step) { noteStarted(); now.player.hit(h, bar, d.drummer); }
 		return true;
 	}

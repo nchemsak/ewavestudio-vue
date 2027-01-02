@@ -89,6 +89,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 	// Synthwave
 	'synthwave-outrun': { description: 'Night-time driving: a wide saw arpeggio echoing in sixteenths, octave bass in eighths, a big snare on 2 and 4, strings behind.',
 		recipe: {
+			sweep: 'boom', // (item 113, by ear)
 			tempo: [100, 118], swing: [0, 0], scale: 'naturalMinor', forms: ['four', 'minorloop', 'cadence', 'climax'],
 			synth: { waves: ['sawtooth', 'pulse'], decay: [140, 280], cutoff: [1800, 4500], res: [0.8, 2.5],
 				filterEnv: { chance: 0.7, amount: [1.5, 3], ms: [80, 200] },
@@ -106,6 +107,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 	'synthwave-night': { description: 'Darker and slower: a pulse wave breathing through its width on tape, a sub bass, a gated snare, a dark pad.',
 		recipe: {
+			pump: [0.55, 0.65], // (item 113, by ear)
 			tempo: [86, 100], swing: [0, 0], scale: 'naturalMinor', forms: ['minorloop', 'four', 'andalusian', 'two'],
 			synth: { waves: ['pulse', 'sawtooth'], pulseWidth: [15, 35], decay: [200, 400], cutoff: [900, 2200], res: [1, 3],
 				lfo: { chance: 0.7, target: 'pwm', depth: [10, 30], divisions: ['1/2', '1/1'] },
@@ -243,6 +245,8 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 	'trance-progressive': { description: 'Progressive: a plucked riff echoing in dotted eighths, a pumping pad, rim and shaker, slower and rounder.',
 		recipe: {
+			sweep: ['both', 'boom'],
+			pump: [0.65, 0.75],
 			tempo: [126, 132], swing: [0, 0], scale: 'naturalMinor', forms: ['repeat'],
 			synth: { waves: ['triangle', 'sawtooth', 'glass'], decay: [90, 180], cutoff: [1800, 4500], res: [0.5, 1.5],
 				filterEnv: { chance: 0.6, amount: [1, 2.5], ms: [60, 150] },
@@ -260,7 +264,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 	// Drum and bass
 	'dnb-liquid': { description: 'Liquid drum and bass: a fast two-step break, a long, wide bass that churns slowly, soft keys and strings over it.',
 		recipe: {
-			drummer: { style: 'rolling', kit: 'recorded' }, // (item 106, the maintainer's picks by ear, here and below)
+			drummer: { style: 'rolling', kit: 'recorded', solos: ['open'] }, // (item 106, the maintainer's picks by ear, here and below; the solos item 113's)
 			tempo: [170, 176], swing: [0, 0], scale: 'dorian', forms: ['four', 'canon', 'climax', 'two'],
 			synth: { waves: ['sine', 'organ', 'glass'], decay: [300, 700], cutoff: [1500, 4000], res: [0.5, 1],
 				reverb: { chance: 1, mix: [0.25, 0.35], decay: [2, 3] },
@@ -293,7 +297,8 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 	'dnb-jungle': { description: 'Jungle: a chopped break with ghost snares and rolls, a deep bass that wobbles, dub organ stabs echoing on the off-beats.',
 		recipe: {
-			drummer: { style: 'breaks', kit: 'recorded' },
+			drummer: { style: 'breaks', kit: 'recorded', solos: ['open', 'round'] },
+			sweep: ['both', 'boom'], // (item 113, by ear, here and below)
 			tempo: [160, 168], swing: [0, 0], scale: 'dorian', forms: ['two', 'four', 'call'],
 			synth: { waves: ['organ', 'hollow'], decay: [100, 220], cutoff: [1500, 4000], res: [0.5, 1.5],
 				reverb: { chance: 0.8, mix: [0.2, 0.3], decay: [1.5, 2.5] },
@@ -429,7 +434,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 	'lofi-triphop': { description: 'Trip hop: a slow, heavy break, a deep sliding sub, an eerie wavering synth echoing in quarters, dark pads.',
 		recipe: {
-			drummer: { style: 'dusty', kit: 'recorded' },
+			drummer: { style: 'dusty', kit: 'recorded', solos: ['open', 'round'] },
 			tempo: [80, 94], swing: [0.06, 0.15], scale: 'naturalMinor', forms: ['two', 'minorloop', 'andalusian', 'four'],
 			synth: { waves: ['pulse', 'glass', 'sine'], decay: [400, 900], cutoff: [1000, 3000], res: [0.5, 2],
 				lfo: { chance: 0.6, target: 'pitch', depth: [5, 15], divisions: ['1/4', '1/8'] },
@@ -484,7 +489,8 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 				drive: { chance: 0.7, amount: [0.25, 0.4], mix: [0.2, 0.3], crush: 0.3 },
 				reverb: { chance: 0.5, mix: [0.1, 0.2], decay: [1, 2] } },
 			synthPattern: { rhythms: ['xxxxxxxxxxxxxxxx', 'x.xxx.xxx.xxx.xx', 'xx.xx.xx.xx.xx.x'], notes: 'riff', degrees: [0, 7, 1, 3, 4, 5], vel: [0.6, 0.8] },
-			bass: { waves: ['saw'], sub: [0.5, 0.8], cutoff: [250, 500], res: [0.3, 0.5], env: [1.5, 2.5], decay: [80, 140], accent: [0.3, 0.5], slide: [30, 60],
+			// (item 113, by ear: its gain is what it was heard at, 1.67 × the plain saw's)
+			bass: { move: { sounds: ['churn'], speeds: ['1/1'], depth: [0.85, 0.95] }, gain: 1.67, waves: ['saw'], sub: [0.5, 0.8], cutoff: [250, 500], res: [0.3, 0.5], env: [1.5, 2.5], decay: [190, 250], accent: [0.3, 0.5], slide: [30, 60],
 				rhythms: ['xxxxxxxxxxxxxxxx', 'xxoxxxoxxxoxxxox', 'x.x.x.x.x.x.x.x.'] },
 			drums: { kit: [slot(['kick', 'subclick'], [-1, 2], [0.4, 0.7], [0.9, 1]), slot(['crack', 'snare'], [0, 3], [0.4, 0.7], [0.75, 0.9]),
 				slot(['crash', 'china'], [-2, 1], [0.5, 0.8], [0.35, 0.5]), slot(['closed'], [0, 2], [0.1, 0.3], [0.35, 0.5])],
@@ -620,6 +626,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 	// Boss battle (item 76): Chip boss (Chiptune made a minor boss fight), Final boss
 	'game-final': { description: 'Final boss: an epic half-time march, a wide saw riff on the darkest notes, toms, crashes, strings struck every bar.',
 		recipe: {
+			sweep: ['both', 'boom'],
 			tempo: [140, 156], swing: [0, 0], scale: 'naturalMinor', forms: ['andalusian', 'minorloop', 'cadence', 'build'],
 			synth: { waves: ['sawtooth', 'square'], decay: [150, 300], cutoff: [1500, 4000], res: [1, 2.5],
 				unison: { chance: 0.9, voices: [3], detune: [12, 22], spread: [60, 85] },
@@ -732,6 +739,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 	'daydream-gaze': { description: 'Gaze: the soft end of shoegaze: one blurred wall of sound, a chord strummed over and over into a long reverb, strings inside it, a plain rock beat far behind.',
 		recipe: {
+			drummer: { style: 'heavy', kit: 'recorded', level: 0.14, solos: ['open'] }, // (far behind the wall, as its drums are)
 			tempo: [84, 104], swing: [0, 0], scale: 'major', scales: ['mixolydian'], forms: ['four', 'rock', 'three', 'canon'],
 			// The wall: the Synth strums an open chord on a guitar's own notes (the root, its fifth, the octave,
 			// a ninth or a tenth on top), each note ringing over the next six or so, all through one warm overdrive
@@ -751,7 +759,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 				slot(['tom'], [-5, -1], [0.5, 0.8], [0.55, 0.7]), slot(['closed', 'shaker'], [-3, 0], [0.3, 0.5], [0.25, 0.38])],
 				grooves: [{ k: 'x.....x.x.......', s: BACKBEAT, p: '..........eeeee.', h: HATS8 }, { k: 'x.......x.x.....', s: BACKBEAT, p: '', h: 'h.l.h.l.h.l.h.l.' },
 					{ k: 'x..x....x.x.....', s: BACKBEAT, p: '............eeee', h: 'x...x...x...x...' }] },
-			drift: { chance: 1, sounds: ['strings', 'haze'], cutoff: [1100, 2200], more: { particle: 0, spread: 1 }, progression: 'random', motion: { shape: 'swell', rates: [4], depth: [0.2, 0.35] } },
+			drift: { chance: 1, sounds: ['strings', 'haze', 'strum'], own: { strum: { level: 0.186 } }, cutoff: [1100, 2200], more: { particle: 0, spread: 1 }, progression: 'random', motion: { shape: 'swell', rates: [4], depth: [0.2, 0.35] } },
 			intro: { chance: 0.6, kinds: ['tune', 'building'] },
 			ambient: { chance: 0.2, sounds: [['waves'], ['rain']] },
 		} },
@@ -760,7 +768,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 	// The strummed wall with the arm, mid tempo, big plain drums, the voice over it slow and singing
 	'daydream-fuzz': { description: 'Fuzz: a strummed wall of guitar that sags and comes back, big plain drums, one long singing note over it.',
 		recipe: {
-			drummer: { style: 'heavy', kit: 'recorded' },
+			drummer: { style: 'heavy', kit: 'recorded', solos: ['open'] },
 			tempo: [88, 102], swing: [0, 0], scale: 'major', scales: ['mixolydian', 'naturalMinor'], keeps: ['bass', 'beat', 'tune'], forms: ['four', 'rock', 'three', 'canon', 'climax'],
 			synth: { waves: ['gtr-sing'], ...LONG_NOTE, delay: { chance: 0.5, divisions: ['1/4'], mix: [0.1, 0.16], pingPong: 1 }, reverb: WASH, tape: { chance: 0.5, age: [0.12, 0.2], wobble: [0.15, 0.3] } },
 			synthPattern: { gain: 0.8, octave: 1, rhythms: ['x.......x.......', 'x...........x...', 'x.....x.........', 'x.......x...x...'], notes: 'line', span: [0, 7], vel: [0.7, 0.85], slides: [1, 2] },
@@ -774,7 +782,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 	// Slow and heavy, the wall breathing in backwards, the voice low
 	'daydream-fuzz-heavy': { description: 'Fuzz: slow and heavy, each chord swelling out of nothing like a tape run backwards, one low note howling over it.',
 		recipe: {
-			drummer: { style: 'heavy', kit: 'recorded' },
+			drummer: { style: 'heavy', kit: 'recorded', solos: ['open'] },
 			tempo: [64, 76], swing: [0, 0], scale: 'naturalMinor', scales: ['dorian', 'major'], keeps: ['bass', 'beat'], forms: ['minorloop', 'four', 'two', 'climax'],
 			synth: { waves: ['gtr-howl'], ...LONG_NOTE, reverb: WASH, tape: { chance: 0.4, age: [0.15, 0.25], wobble: [0.1, 0.25] } },
 			synthPattern: { gain: 0.8, rhythms: ['x...............', 'x.......x.......', 'x.........x.....'], notes: 'line', span: [2, 9], vel: [0.7, 0.85], slides: [1, 1] },
@@ -788,7 +796,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 	// Fast and bright, brushed sixteenths, a beat that never lets up
 	'daydream-fuzz-bright': { description: 'Fuzz: fast and bright, sixteenths brushed until they blur, a beat that never lets up, a clear note that blooms over the top.',
 		recipe: {
-			drummer: { style: 'steady', kit: 'recorded' }, // (fast: the heavy one's slow hand would drag)
+			drummer: { style: 'steady', kit: 'recorded', solos: ['open'] }, // (fast: the heavy one's slow hand would drag)
 			tempo: [116, 130], swing: [0, 0], scale: 'major', scales: ['mixolydian', 'lydian'], keeps: ['bass', 'beat', 'tune'], forms: ['four', 'canon', 'rock', 'aaba', 'climax'],
 			synth: { waves: ['gtr-clear'], ...LONG_NOTE, delay: { chance: 1, divisions: ['1/8.', '1/4'], mix: [0.12, 0.2], pingPong: 1 }, reverb: WASH },
 			synthPattern: { gain: 0.9, octave: 1, rhythms: ['x.......x.......', 'x.....x.....x...', 'x...x.......x...', 'x...........x...'], notes: 'line', span: [0, 9], vel: [0.65, 0.8], slides: [0, 1] },
@@ -801,6 +809,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 	'lofi-noir': { description: 'Noir: trip hop at night, slower and darker: a round sub, a trembling organ, a dusty beat, rain on the street all through.',
 		recipe: {
+			drummer: { style: 'dusty', kit: 'recorded', level: 0.59, solos: ['open', 'round'] },
 			tempo: [66, 78], swing: [0.04, 0.1], scale: 'naturalMinor', scales: ['dorian'], keeps: ['bass'], forms: ['two', 'minorloop', 'andalusian', 'blues'],
 			synth: { waves: ['organ', 'hollow'], attack: [3, 10], decay: [700, 1300], cutoff: [900, 2200], res: [0.5, 1.2],
 				lfo: { chance: 1, target: 'amp', depth: [45, 75], divisions: ['1/8'] },
@@ -963,6 +972,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 	'club-jersey': { description: 'Jersey: five kicks a bar in a pattern nobody mistakes, claps, a rattle of wood, short chopped notes on top.',
 		recipe: {
+			sweep: 'boom',
 			tempo: [130, 140], swing: [0, 0], scale: 'naturalMinor', scales: ['dorian'], keeps: ['bass', 'beat'], forms: ['four', 'minorloop', 'turnaround', 'two'], layout: TWO_BAR_CHORDS,
 			synth: { waves: ['hollow', 'square', 'pulse'], attack: [1, 2], decay: [70, 160], cutoff: [1800, 4500], res: [0.8, 2],
 				fm: { chance: 0.5, ratios: [1.5, 2], index: [1.5, 3] },
@@ -1453,7 +1463,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 	// Downtempo, in Lofi, nearer Noir and Trip hop than Lofi: a dusty break and a bass that sings
 	'lofi-downtempo': { description: 'Downtempo: a dusty, unhurried break, a round bass line that sings, electric keys echoing, warm chords behind.',
 		recipe: {
-			drummer: { style: 'lazy', kit: 'recorded' },
+			drummer: { style: 'lazy', kit: 'recorded', solos: ['open', 'round'] },
 			tempo: [86, 94], swing: [0.08, 0.16], scale: 'dorian', scales: ['naturalMinor'], keeps: ['bass'], forms: ['two', 'four', 'minorloop', 'aaba'],
 			synth: { waves: ['sine', 'triangle'], attack: [2, 5], decay: [500, 900], cutoff: [1500, 3000], res: [0.5, 0.9],
 				fm: { chance: 1, ratios: [1, 2], index: [0.6, 1.4] }, lfo: { chance: 0.7, target: 'amp', depth: [12, 22], divisions: ['1/4', '1/8.'] },
@@ -1492,6 +1502,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 	// Afro house, in Club (heard as "Drum circle: Dance floor")
 	'club-afro': { description: 'Afro house: four on the floor under rolling congas and calling toms, a wooden riff, the bass between the kicks.',
 		recipe: {
+			pump: [0.45, 0.55],
 			tempo: [120, 124], swing: [0.04, 0.1], scale: 'phrygian', scales: ['pentMinor'], keeps: ['beat', 'bass'], forms: ['repeat', 'two', 'build'], layout: TWO_BAR_CHORDS,
 			synth: { waves: ['triangle', 'hollow'], attack: [1, 1], decay: [90, 170], cutoff: [1800, 3600], res: [0.8, 1.8],
 				pitchEnv: { chance: 1, semis: [5, 9], ms: [14, 26] },

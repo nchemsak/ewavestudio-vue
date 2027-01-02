@@ -11,7 +11,7 @@ import { clampRatchet, ratchetPitches, stepSpan } from '../../audio/ratchet';
 import { bassBarPlan, type BassPattern } from '../../audio/bass';
 import { CRASH_LEVEL, CRASH_NOTE } from '../../audio/crash';
 import { drummerBar, type DrummerDrum, type DrummerPlay } from '../../audio/drummer';
-import { drummerPart } from '../machines/drummer';
+import { drummerPart, type SoloBar } from '../machines/drummer';
 import { drumHitsForBar, everyPlays, type DrumRow } from '../../audio/drums';
 import { feltBass, feltDrums, feltSynth, kickPlays, type FeelKind } from '../../audio/feel';
 import { driftNoteRuns, type DriftVoicing } from '../../audio/drift';
@@ -56,7 +56,7 @@ export type MidiPattern = {
 	// `feel`: what each slot's sound is to Feel (feel.ts, feelKind())
 	// `drummer`: how the drummer plays the kick's, the snare's and the hats' rows (item 106), if it's who
 	// does: its notes are what it plays, its own hits and its timing with them (DRUMMER_NOTES)
-	drums?: { rows: DrumRow[]; barRows?: DrumRow[][]; muted?: boolean[]; notes?: number[]; crash?: boolean[]; crashLevel?: number; feel?: FeelKind[]; drummer?: DrummerPlay & { phrases?: number[] } };
+	drums?: { rows: DrumRow[]; barRows?: DrumRow[][]; muted?: boolean[]; notes?: number[]; crash?: boolean[]; crashLevel?: number; feel?: FeelKind[]; drummer?: DrummerPlay & { phrases?: number[]; solos?: (SoloBar | null)[] } };
 	// The Drift machine (the plan's item 6), on MIDI channel 3: each plate held through a run of
 	// bars one note, from its first bar's start to its last bar's end (driftRuns), velocity 90
 	drift?: { chords: boolean[][]; length: number; plateHz: number[]; voicing?: DriftVoicing; octave?: number; strikes?: boolean[]; lifts?: boolean[] };
@@ -115,7 +115,7 @@ function bassEvents(p: MidiPattern, bars: number, swing: number): Event[] {
 }
 
 // General MIDI's drums for the drummer's: a half-open hat is the pedal's
-const DRUMMER_NOTES: Record<DrummerDrum, number> = { kick: 36, snare: 38, rimshot: 40, closed: 42, half: 44, open: 46, ride: 51, tom: 45, hitom: 48 };
+const DRUMMER_NOTES: Record<DrummerDrum, number> = { kick: 36, snare: 38, rimshot: 40, closed: 42, half: 44, open: 46, ride: 51, tom: 43, hitom: 48 };
 
 // Drums' hits, one note per hit, on channel 10: each step's repeats, in the bars its Every and
 // Chance play it (item 34; drumHitsForBar(), as the engines), a ghost at its 30 %
@@ -123,19 +123,14 @@ function drumsEvents(p: MidiPattern, bars: number, swing: number): Event[] {
 	const n = p.stepsCount;
 	const out: Event[] = [];
 	const muted = Array.from({ length: 4 }, (_, k) => !!p.drums!.muted?.[k]);
+	const played: { on: number; note: number; vel: number }[] = []; // the drummer's
 	for (let bar = 0; bar < bars; bar++) {
 		const rows = p.drums!.barRows?.length ? p.drums!.barRows[bar % p.drums!.barRows.length] : p.drums!.rows;
 		const hand = p.drums!.drummer, stepS = stepSeconds(p);
 		if (hand) {
-			// (half a step long, or until the same drum's next: a drag, a roll)
-			const hits = drummerBar(rows, muted, n, 0, stepS, swing, bar, hand, hand.phrases?.length ? hand.phrases[bar % hand.phrases.length] : null)
-				.map((h) => ({ on: Math.max(0, Math.round((bar * n + h.time / stepS) * STEP_TICKS)), note: DRUMMER_NOTES[h.drum], vel: h.vel }));
-			hits.forEach(({ on, note, vel }, i) => {
-				const next = hits.slice(i + 1).find((x) => x.note === note)?.on ?? Infinity, off = Math.min(on + Math.round(STEP_TICKS / 2), next) - 1;
-				if (off <= on) return;
-				out.push({ tick: on, order: 2, bytes: [0x90 | DRUMS_CHANNEL, note, Math.max(1, Math.min(127, Math.round(vel * 127)))] });
-				out.push({ tick: off, order: 1, bytes: [0x80 | DRUMS_CHANNEL, note, 0] });
-			});
+			played.push(...drummerBar(rows, muted, n, 0, stepS, swing, bar, hand, hand.phrases?.length ? hand.phrases[bar % hand.phrases.length] : null,
+				hand.solos?.length ? hand.solos[bar % hand.solos.length] : null)
+				.map((h) => ({ on: Math.max(0, Math.round((bar * n + h.time / stepS) * STEP_TICKS)), note: DRUMMER_NOTES[h.drum], vel: h.vel })));
 		}
 		// In steps from the bar's start (a step is 1), so ticks are steps × STEP_TICKS
 		for (const hit of feltDrums(drumHitsForBar(rows, muted, n, 0, 1, swing, bar), rows,
@@ -155,6 +150,13 @@ function drumsEvents(p: MidiPattern, bars: number, swing: number): Event[] {
 			out.push({ tick: on + STEP_TICKS - 1, order: 1, bytes: [0x80 | DRUMS_CHANNEL, CRASH_NOTE, 0] });
 		}
 	}
+	// (half a step long, or until the same drum's next, in the next bar too: a drag, a roll)
+	played.forEach(({ on, note, vel }, i) => {
+		const next = played.slice(i + 1, i + 40).find((x) => x.note === note)?.on ?? Infinity, off = Math.min(on + Math.round(STEP_TICKS / 2), next) - 1;
+		if (off <= on) return;
+		out.push({ tick: on, order: 2, bytes: [0x90 | DRUMS_CHANNEL, note, Math.max(1, Math.min(127, Math.round(vel * 127)))] });
+		out.push({ tick: off, order: 1, bytes: [0x80 | DRUMS_CHANNEL, note, 0] });
+	});
 	return out;
 }
 

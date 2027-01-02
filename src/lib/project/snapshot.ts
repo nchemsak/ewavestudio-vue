@@ -42,6 +42,7 @@ import { applyDrums, drumsSnapshot, resetDrums, type Drums } from '../machines/d
 import { everyUsed, fitDrumRow, fitEvery, type DrumEvery } from '../../audio/drums';
 import { applyDrift, driftSnapshot, resetDrift, type Drift } from '../machines/drift';
 import { applyMix, mixSnapshot, resetMix, type MachineMix } from '../machines/mix';
+import { noSolos, solosFrom, type PatternSolos } from '../machines/drummer';
 import { AMBIENCE_LEVEL_DEFAULT, ambienceFrom, ambienceLevelFrom, ambienceSideFrom, anyAmbience, evenFrom, noAmbience, type SlotAmbience } from '../machines/ambience';
 import { applyChop, chopSnapshot, resetChop, type Chop } from '../machines/chop';
 import { ANY_STYLE, flavorIdFrom, styleIdFrom } from '../styles/styles';
@@ -149,7 +150,8 @@ export type ProjectState = {
 		own: Ref<OwnSounds>; songSound: SongSound;
 		ownAside: Ref<OwnSounds>; // a pattern's own while it plays the song's (item 102)
 		// The ambient sounds on in each pattern (item 82; src/lib/machines/ambience.ts)
-		ambience: Ref<SlotAmbience> };
+		ambience: Ref<SlotAmbience>;
+		solos: Ref<PatternSolos> }; // each pattern's drum solo (item 113; src/lib/machines/drummer.ts)
 	// The Bass machine (src/lib/machines/bass.ts): its sound, and its lane (the current slot's
 	// Bass track as it's being edited, with the machine's mute and level), reactive
 	bass: { sound: BassSettings; lane: BassLane };
@@ -469,6 +471,7 @@ export function buildSnapshot(st: ProjectState) {
 			// Which crash, its Level and its Tune (item 104), once it isn't the Sizzle as it was
 			...(crashChanged(st.patterns.crash) ? { crash: { ...st.patterns.crash } } : {}),
 			// The ambient sounds on in each pattern (item 82), where any is
+			...(st.patterns.solos.value.some(Boolean) ? { solos: [...st.patterns.solos.value] } : {}),
 			...(anyAmbience(st.patterns.ambience.value) ? { ambience: st.patterns.ambience.value.map((l) => (l.length ? [...l] : null)) } : {}),
 			// The style the dice roll in (item 64), and its flavour last rolled
 			style: style.value,
@@ -935,6 +938,8 @@ export function applySnapshot(st: ProjectState, s: any) {
 		st.patterns.rolled.value = rolledFrom(s.patterns.rolled);
 		// The ambient sounds (item 82): a project from before, none
 		st.patterns.ambience.value = ambienceFrom(s.patterns.ambience, patternSlots.value.length);
+		// The drum solos (item 113): a project from before, none
+		st.patterns.solos.value = solosFrom(s.patterns.solos, patternSlots.value.length);
 	} else if (Array.isArray(s.instruments) && s.instruments.length) {
 		patternSlots.value = emptySlots();
 		currentSlot.value = 0;
@@ -951,6 +956,7 @@ export function applySnapshot(st: ProjectState, s: any) {
 		songParts.value = slotPartsFrom(null);
 		st.patterns.rolled.value = '';
 		st.patterns.ambience.value = noAmbience(patternSlots.value.length);
+		st.patterns.solos.value = noSolos(patternSlots.value.length);
 	}
 
 	word(selectedWaveform, s.selectedWaveform, PAD_WAVE_IDS);
@@ -1088,6 +1094,7 @@ export function resetToFactoryDefaults(st: ProjectState) {
 	resetMix(st.mixer.mix);
 	resetChop(st.chop);
 	st.patterns.ambience.value = noAmbience(patternSlots.value.length);
+	st.patterns.solos.value = noSolos(patternSlots.value.length);
 	st.ambience.level = AMBIENCE_LEVEL_DEFAULT;
 	st.ambience.even = true;
 	st.ambience.distance = 0;

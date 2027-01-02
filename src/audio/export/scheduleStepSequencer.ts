@@ -30,7 +30,7 @@ import { createDrummer, drummerBar, type DrummerPlay } from '../drummer';
 import type { DrummerTakes } from '../drummerKit';
 import { sweepBar } from '../sweep';
 import type { SongSweep } from '../../lib/machines/sweep';
-import { drummerPart } from '../../lib/machines/drummer';
+import { drummerPart, type SoloBar } from '../../lib/machines/drummer';
 import { DRUMS_LEVEL_DEFAULT } from '../../lib/machines/drums';
 import { crashBuffer, CRASH_LEVEL, playBackwards, type SongCrash } from '../crash';
 import { DRUM_SLOTS, drumHitsForBar, everyPlays, everyUsed, playDrumHit, type DrumRow, type DrumSounding } from "../drums";
@@ -109,8 +109,9 @@ export type StepSequencerState = {
 		// each bar's mark (bar b: bars[b % length]), the bar that starts with it (missing: none)
 		crash?: SongCrash & { data: SampleData | null; bars: boolean[] };
 		// The drummer (item 106, drummer.ts), where it plays three of the rows in the slots' place: how, its
-		// kit, and with the chain which bar of its part each bar is (missing: a loop)
-		drummer?: DrummerPlay & { takes?: DrummerTakes | null; phrases?: number[] };
+		// kit, and with the chain which bar of its part each bar is (missing: a loop); `solos`: each bar's of a
+		// drum solo (item 113; bar b: solos[b % length]; missing: none)
+		drummer?: DrummerPlay & { takes?: DrummerTakes | null; phrases?: number[]; solos?: (SoloBar | null)[] };
 		// The song's sweep (item 106, sweep.ts), with the chain: each bar, how many bars off the next marked
 		// cell is (0: none near) and whether it's one's first
 		sweep?: SongSweep & { song: { ahead: number; lands: boolean }[] };
@@ -886,8 +887,8 @@ export function scheduleStepSequencer(
 			const barStart = t0 + bar * state.stepsCount * stepDuration;
 			if (drummer && hand) {
 				drummer.set(hand, barMix(bar).drums.level / DRUMS_LEVEL_DEFAULT, barStart);
-				const place = hand.phrases?.length ? hand.phrases[bar % hand.phrases.length] : null;
-				for (const h of drummerBar(rows, muted, state.stepsCount, barStart, stepDuration, clamp01(state.swing), bar, hand, place)) drummer.hit(h, bar, hand);
+				const place = hand.phrases?.length ? hand.phrases[bar % hand.phrases.length] : null, solo = hand.solos?.length ? hand.solos[bar % hand.solos.length] : null;
+				for (const h of drummerBar(rows, muted, state.stepsCount, barStart, stepDuration, clamp01(state.swing), bar, hand, place, solo)) drummer.hit(h, bar, hand);
 			}
 			for (const hit of feltDrums(drumHitsForBar(rows, muted, state.stepsCount, barStart, stepDuration, clamp01(state.swing), bar), rows,
 				{ amount: state.feel ?? 0, kinds: d.slots.map((x) => x.feel ?? 'hat') }, { bar, n: state.stepsCount, stepS: stepDuration })) {

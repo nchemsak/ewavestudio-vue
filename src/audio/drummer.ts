@@ -9,14 +9,15 @@
 // from an export's start), the step and the pattern, as Chance's drumRoll() is, so a song plays the
 // same each time, in an export, in every stem and in the MIDI file. Where a pattern has no beat of
 // its own (no kick, or no snare: a break, an intro) or a snare roll in it (a build), only what's
-// written is played.
+// written is played. In a pattern with a drum solo (item 113) it's the solo's bars, solo.ts.
 //
 // createDrummer() sounds them: each hit a take as hard as the hit, never the same one twice running,
 // by the close microphones and the room's, through a drive (Grit) and a worn record's missing highs.
 import type { DrumRow } from './drums';
 import { drumHitsForBar } from './drums';
 import type { DrummerTakes, Take } from './drummerKit';
-import { PART_LEVEL, drummerPart, type Drummer, type DrummerStyle } from '../lib/machines/drummer';
+import { PART_LEVEL, drummerPart, type Drummer, type DrummerStyle, type SoloBar } from '../lib/machines/drummer';
+import { SOLOS, SOLO_FAST_S } from './solo';
 
 /** What the drummer can hit; which of its three (kick, snare, hats) has its knobs */
 export type DrummerDrum = 'kick' | 'snare' | 'rimshot' | 'closed' | 'half' | 'open' | 'ride' | 'tom' | 'hitom';
@@ -82,8 +83,9 @@ const ROLL_SNARES = 5; // more loud snares in a bar than this: a roll, a build's
 
 /** Bar `bar` as the drummer plays it, from `barStart` (`stepS`: a step in seconds; `muted`: the slots'), in time order.
  * `place`: the bar's in the drummer's eight, 0 to 7, the last one with the fill (a song's: slots.ts, songPhrases(); missing:
- * every eighth from Play). The pattern's third row isn't in it: the machine plays that one */
-export function drummerBar(rows: DrumRow[], muted: readonly boolean[], n: number, barStart: number, stepS: number, swing: number, bar: number, play: DrummerPlay, place?: number | null): DrummerHit[] {
+ * every eighth from Play). `solo`: a bar of a drum solo in the pattern's place (item 113, solo.ts). The pattern's third row isn't
+ * in it: the machine plays that one */
+export function drummerBar(rows: DrumRow[], muted: readonly boolean[], n: number, barStart: number, stepS: number, swing: number, bar: number, play: DrummerPlay, place?: number | null, solo?: SoloBar | null): DrummerHit[] {
 	const how = DRUMMER_HOW[play.style], busy = play.busy;
 	const at = (step: number) => {
 		const i = Math.floor(step), part = step - i;
@@ -91,6 +93,12 @@ export function drummerBar(rows: DrumRow[], muted: readonly boolean[], n: number
 	};
 	const seed = rows.slice(0, 2).reduce((a, r, k) => r.steps.reduce((b, on, i) => b + (on ? (i + 1) * (k ? 3 : 7) : 0), a), 0);
 	const r = (step: number, salt: number) => roll(seed, bar, step, salt), b = (step: number, salt: number) => bell(seed, bar, step, salt);
+	if (solo && n === 16) {
+		return SOLOS[solo.way][solo.bar % 4]!.filter(([step, drum]) => (stepS > SOLO_FAST_S || step % 1 === 0) && !muted[SLOT[PART[drum]]!])
+			.map(([step, drum, vel]) => ({ drum, step, added: true, vel: Math.min(1, vel * (1 + .06 * b(Math.floor(step * 2), 3))),
+				time: Math.max(barStart - .002, at(step) + (how.loose * .8 * b(Math.floor(step * 2), 5) + play.behind * .4) / 1000) }))
+			.sort((x, y) => x.time - y.time);
+	}
 	const frame = drumHitsForBar(rows, muted.map((_, i) => i === 2), n, barStart, stepS, swing, bar);
 	const out: DrummerHit[] = [];
 	const put = (drum: DrummerDrum, step: number, vel: number, added = true, time = at(step)) => { if (step < n) out.push({ drum, step, vel, time, added }); };

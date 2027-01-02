@@ -53,10 +53,12 @@ export function setDrummerStyle(d: Drummer, style: DrummerStyle) {
 	const { busy, room, grit, behind, tune } = STYLE_KNOBS[style];
 	Object.assign(d, { style, busy, room, grit, behind, parts: d.parts.map((p) => ({ ...p, tune })) });
 }
-/** A rolled song's drummer: its style as it was heard, on its kit; null: the machine plays */
-export function rolledDrummer(how: { style: DrummerStyle; kit: DrummerKit } | null | undefined): Drummer {
+/** A rolled song's drummer: its style as it was heard, on its kit, its three drums at the kind's Level (item 113: as
+ * loud as the drums it plays instead of); null: the machine plays */
+export function rolledDrummer(how: { style: DrummerStyle; kit: DrummerKit; level?: number } | null | undefined): Drummer {
 	const d = drummerDefaults();
 	if (how) { setDrummerStyle(d, how.style); d.on = true; d.kit = how.kit; }
+	if (how?.level != null) for (const p of d.parts) p.level = how.level;
 	return d;
 }
 
@@ -68,6 +70,24 @@ export function knobsOf<T extends DrummerPart>(d: { slots: T[]; drummer: Drummer
 	const part = d.drummer.on ? drummerPart(slot) : null;
 	return part == null ? d.slots[slot]! : d.drummer.parts[part]!;
 }
+
+// A drum solo START
+// (item 113; docs/drums.md, "Drum solos"): a pattern's own, as its ambient sounds are (`patterns.solos`, one a
+// slot). The drummer then plays four bars of its own in place of the pattern's beat: what, in src/audio/solo.ts
+// Saved: never rename one. 'open': the groove opens up (with the bass); 'round': round the kit (alone)
+export const SOLO_WAYS = ['open', 'round'] as const;
+export type SoloWay = (typeof SOLO_WAYS)[number];
+export const SOLO_BARS = 4;
+/** A bar of one: which, and which of its four bars */
+export type SoloBar = { way: SoloWay; bar: number };
+export type PatternSolos = (SoloWay | null)[];
+export const noSolos = (slots: number): PatternSolos => Array(slots).fill(null);
+/** The saved ones, checked (a project from before them: none) */
+export const solosFrom = (saved: unknown, slots: number): PatternSolos =>
+	Array.from({ length: slots }, (_, i) => { const w = Array.isArray(saved) ? saved[i] : null; return (SOLO_WAYS as readonly unknown[]).includes(w) ? w : null; });
+/** The solo's bar in a song's cell played `repeats` times: its last one ends the cell, so a shorter cell has its end */
+export const soloBarIn = (repeats: number, rep: number): number => (((rep - repeats) % SOLO_BARS) + SOLO_BARS) % SOLO_BARS;
+// A drum solo END
 
 // Saving START
 const num = (x: unknown, [lo, hi]: readonly [number, number], or: number) =>

@@ -782,6 +782,15 @@ Decided in item 112 (Claude's, in building it): **the phone's Song sheet has one
 five); **the Simple view's sheet stays as it is**. In a small window **Play is at the foot only while the transport's is out of sight**, and **it still opens on the Sound tab**.
 On a tablet **the song's strip keeps its room with no song**, so rolling one moves nothing.
 
+Decided in item 113, by ear (the listening page "Roll a song, caught up", private to the maintainer, 2 January 2027; `scripts/audition-rolls-113/`; the maintainer: "Drummer in Noir: Dusty.
+Drummer in Gaze: Heavy. Drummer in Chase: Today. Pump in Progressive: Pump. Pump in Afro house: Pump. Pump in Night drive: Pump. Pump in Sunset: Today. Pump in Synth-pop: Today. Pump in
+Hyperpop: Today. Sweep in Progressive: Both, Boom. Sweep in Jersey: Boom. Sweep in Outrun: Boom. Sweep in Jungle: Both, Boom. Sweep in Final boss: Both, Boom. Bass in Boss: Churn. Bass in Final
+boss: Today. Bass in Hyperpop: Today. Chords in Gaze: Strum. Chords in Slipstream: Today. Chords in Cinematic: Today. Chords in Trip hop: Today. Chords in Haunted: Today. Chords in Witch house:
+Today. Chords in Night drive: Today. Chords in Liquid: Today. Solo in Trip hop: A, C. Solo in Fuzz: A. Solo in Jungle: A, C. Solo in Liquid: A. Finish item 113."). **Turned down**: a drummer in Chase;
+Pump in Sunset, Synth-pop and Hyperpop; the Wind by itself in any of the five; Growl, Wobble and a moving bass in Final boss and Hyperpop; Shimmer, Reverse, Strum and Trance in the seven other kinds they were tried in, and Shimmer in Gaze;
+the solo round the kit in Fuzz and Liquid. **Claude's, in building it**: a solo is **a pattern of its own**, so it's seen and can be moved, copied or taken out; **Drum solo is a key on the drummer's card**, so a
+song built by hand can have one; **a pad changed ends it**; Noir and Gaze, new to the drummer, have solos as Trip hop and Fuzz do; Dream pop, whose kit is the made one, has none.
+
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
 the Simple view; no words too small or too faint to read; the tour runs in all three views and can be

@@ -494,6 +494,7 @@ notes, and docs/") lists the other files.
   in its song: `role` (a chorus, a bridge...), `key` (semitones up), `how` (a break's or an ending's way),
   `offset` and `flip` (Phase, Marbles), and the energies `bridge`, `break` and `ending`. An app from before
   takes an energy it doesn't know as no place, and plays the patterns, which hold their notes, as they are.
+- **Each pattern's drum solo** (item 113) is saved only once one has one: `patterns.solos`, `'open'`, `'round'` or null a slot.
 - **The ambient sounds** (item 82) are saved only once there's something to say: `patterns.ambience`,
   a list of names a slot (null for none), with one on in any pattern; `ambience: { level, even, distance, breathe }` with one
   on, or once a knob is turned (Level is 30 % since item 85; `distance`, Near–Far, and `breathe`, −1 to 1, only away

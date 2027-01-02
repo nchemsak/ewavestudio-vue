@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_STYLES, ANY_STYLE, STYLES, flavorIdFrom, flavorsOf, loadRecipes, loadedRecipes, styleById, styleIdFrom } from './styles';
 import { AMBIENT, DRIFT_LEVEL, LEVEL_DB, MASH_UP, RECIPES, STYLE_ROWS, flavorById, flavorFor, mashUp, rollFlavor, styleFeel, trimmedRecipe, withMore, withRows } from './recipes';
-import { degreeSemis, evenHeld, styleBassPattern, styleBassSound, styleChop, styleChopSong, styleDrift, styleDriftProgression, styleDriftSound, styleDrumKit, styleDrumPattern, styleMadeHits, styleSynthPattern, stylePump, styleSynthSound, type ChopRecipe } from './roll';
+import { degreeSemis, evenHeld, styleBassPattern, styleBassSound, styleChop, styleChopSong, styleDrift, styleDriftProgression, styleDriftSound, styleDrumKit, styleDrumPattern, styleMadeHits, styleSynthPattern, stylePump, styleSweep, styleSynthSound, type ChopRecipe } from './roll';
 import { CHAIN_LENGTH } from '../patterns/slots';
 import { CHOP_EVERY, CHOP_FILLS, cutsOffered } from '../machines/chop';
 import { WAVE_IDS } from '../../audio/waves';
@@ -511,19 +511,27 @@ describe('Round 3 (item 76): what items 68–75 made, in the rolls', () => {
 		}
 	});
 
-	it('a drummer plays the kinds it was picked for by ear, and a sweep leads into the drop in four (item 106)', () => {
+	it('a drummer, its solos and a sweep in the kinds they were picked for by ear (items 106 and 113)', () => {
 		const of = (k: 'drummer' | 'sweep') => Object.fromEntries(FLAVORS.filter((f) => f.recipe[k]).map((f) => [f.id, f.recipe[k]]));
-		const real = (style: string) => ({ style, kit: 'recorded' });
-		expect(of('drummer')).toEqual({ 'dnb-jungle': real('breaks'), 'dnb-liquid': real('rolling'), 'lofi-triphop': real('dusty'), 'lofi-downtempo': real('lazy'),
-			'daydream-pop': { style: 'steady', kit: 'made' }, 'daydream-fuzz': real('heavy'), 'daydream-fuzz-heavy': real('heavy'), 'daydream-fuzz-bright': real('steady') });
-		expect(of('sweep')).toEqual({ 'trance-uplifting': 'boom', 'club-dubstep-heavy': 'both', 'dnb-halftime': 'boom', 'techno-driving': 'boom' });
+		const real = (style: string, solos: string[], level?: number) => ({ style, kit: 'recorded', ...(level ? { level } : {}), solos });
+		const both = ['open', 'round'], open = ['open'];
+		expect(of('drummer')).toEqual({ 'dnb-jungle': real('breaks', both), 'dnb-liquid': real('rolling', open), 'lofi-triphop': real('dusty', both), 'lofi-downtempo': real('lazy', both),
+			'lofi-noir': real('dusty', both, 0.59), 'daydream-gaze': real('heavy', open, 0.14),
+			'daydream-pop': { style: 'steady', kit: 'made' }, 'daydream-fuzz': real('heavy', open), 'daydream-fuzz-heavy': real('heavy', open), 'daydream-fuzz-bright': real('steady', open) });
+		expect(of('sweep')).toEqual({ 'trance-uplifting': 'boom', 'club-dubstep-heavy': 'both', 'dnb-halftime': 'boom', 'techno-driving': 'boom',
+			'trance-progressive': ['both', 'boom'], 'dnb-jungle': ['both', 'boom'], 'game-final': ['both', 'boom'], 'synthwave-outrun': 'boom', 'club-jersey': 'boom' });
+		// Each song one of its kind's; a kind without one, as every song starts
+		const sweeps = (id: string) => new Set(Array.from({ length: 40 }, (_, i) => JSON.stringify(styleSweep(flavorById(id)!.recipe, seeded(i * 11 + 1)))));
+		expect([...sweeps('dnb-jungle')].sort()).toEqual(['{"sound":"boom"}', '{"sound":"both"}']);
+		expect([...sweeps('club-jersey')]).toEqual(['{"sound":"boom"}']);
+		expect([...sweeps('house-deep')]).toEqual(['{}']);
 		// (a drummer needs its three drums to play)
 		for (const f of FLAVORS.filter((x) => x.recipe.drummer)) expect(f.recipe.drums, f.id).toBeTruthy();
 	});
-	it('a bass that moves, and Pump, in the kinds the maintainer picked by ear (item 105)', () => {
+	it('a bass that moves, and Pump, in the kinds the maintainer picked by ear (items 105 and 113)', () => {
 		const moves = Object.fromEntries(FLAVORS.filter((f) => f.recipe.bass?.move).map((f) => [f.id, f.recipe.bass!.move!.sounds.join()]));
 		expect(moves).toEqual({
-			'dnb-liquid': 'churn', 'dnb-jungle': 'wobble', 'dnb-minimal': 'churn', 'club-dubstep': 'growl', 'club-dubstep-heavy': 'growl', 'club-garage-night': 'churn',
+			'dnb-liquid': 'churn', 'dnb-jungle': 'wobble', 'dnb-minimal': 'churn', 'club-dubstep': 'growl', 'club-dubstep-heavy': 'growl', 'club-garage-night': 'churn', 'game-boss': 'churn',
 		});
 		for (const f of FLAVORS) rolls(8, (r) => {
 			if (!f.recipe.bass) return;
@@ -532,7 +540,8 @@ describe('Round 3 (item 76): what items 68–75 made, in the rolls', () => {
 			if (m) expect([v.wave, m.speeds.includes(v.moveSpeed!), within(v.moveDepth!, m.depth)], f.id).toEqual(['saw', true, true]);
 		});
 		const amounts = Object.fromEntries(FLAVORS.filter((f) => f.recipe.pump).map((f) => [f.id, f.recipe.pump]));
-		expect(amounts).toEqual({ 'house-deep': [0.8, 0.9], 'techno-driving': [0.4, 0.5], 'trance-uplifting': [0.6, 0.7], 'trap-slowrave': [0.8, 0.9] });
+		expect(amounts).toEqual({ 'house-deep': [0.8, 0.9], 'techno-driving': [0.4, 0.5], 'trance-uplifting': [0.6, 0.7], 'trap-slowrave': [0.8, 0.9],
+			'trance-progressive': [0.65, 0.75], 'club-afro': [0.45, 0.55], 'synthwave-night': [0.55, 0.65] });
 		for (const f of FLAVORS) {
 			const p = stylePump(f.recipe, seeded(3));
 			expect(p.enabled, f.id).toBe(!!f.recipe.pump);
@@ -724,7 +733,7 @@ describe('Songs by ear (item 101)', () => {
 	it('some songs of five older kinds have a newer Drift sound, as it was heard: its own Motion, filter and Level', () => {
 		// (Garden: "doesn't ALWAYS have the same Particle effect on Drift"; Glass in a third of its songs)
 		const newer: Record<string, Record<string, number>> = { 'ambient-garden': { haze: 0.193, strings: 0.152 }, 'synthwave-outrun': { strum: 0.189 }, 'synthwave-sunset': { haze: 0.373 },
-			'pop-synthpop': { pump: 0.316 }, 'trap-drag': { tide: 0.236, reverse: 0.131 } };
+			'pop-synthpop': { pump: 0.316 }, 'trap-drag': { tide: 0.236, reverse: 0.131 }, 'daydream-gaze': { strum: 0.186 } }; // (Gaze's item 113's)
 		for (const [id, sounds] of Object.entries(newer)) {
 			const rc = flavorById(id)!.recipe.drift, count = new Map<string, number>();
 			expect(Object.fromEntries(Object.entries(rc.own!).map(([k, v]) => [k, v.level])), id).toEqual(sounds);

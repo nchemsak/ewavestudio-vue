@@ -32,8 +32,8 @@ import { bassPatternFrom, type BassStep } from '../machines/bassPresets';
 import type { DrumHit, DrumKitSlot } from '../machines/drumPresets';
 import { hitSynth, type MadeHit } from '../machines/madeHits';
 import { PUMP_DEFAULTS } from '../../audio/pump';
-import type { DrummerKit, DrummerStyle } from '../machines/drummer';
-import type { SweepSound } from '../machines/sweep';
+import type { DrummerKit, DrummerStyle, SoloWay } from '../machines/drummer';
+import type { SongSweep, SweepSound } from '../machines/sweep';
 import { DRUM_RANGES, type KitId } from '../../audio/drums';
 import type { DriftVoice } from '../../audio/drift';
 import type { MotionShape } from '../../audio/driftMotion';
@@ -568,8 +568,10 @@ export type StyleRecipe = {
 	// the intro sounds (item 87; else as any song's: partSounds.ts), the bold one only where it can
 	intro?: { chance: number; kinds?: readonly IntroKind[]; sounds?: readonly PartSoundRoll['intro'][] };
 	pump?: Range;             // Pump's Amount (item 105; else it's off): on the kick, in place of Drift's own Duck
-	drummer?: { style: DrummerStyle; kit: DrummerKit }; // a drummer plays its drums (item 106; else the machine)
-	sweep?: SweepSound;       // the song's sweep into its drop (item 106; else none)
+	// A drummer plays its drums (item 106; else the machine): `level`, its three drums' (item 113; else as loud as
+	// its style is), and `solos`, the drum solos some of its songs have one of (item 113: about one in three)
+	drummer?: { style: DrummerStyle; kit: DrummerKit; level?: number; solos?: readonly SoloWay[] };
+	sweep?: SweepSound | readonly SweepSound[]; // the song's sweep into its drop, or one of these (items 106 and 113; else none)
 	chop?: ChopRecipe;
 	soft?: boolean;           // nothing in its songs stops dead (item 90: no breaks)
 	handmade?: readonly HitRecipe[]; // item 90: its four drums, made of the Synth
@@ -581,6 +583,10 @@ export const styleScale = (rc: Pick<StyleRecipe, 'scale' | 'scales'>, r: Rng): K
 
 /** A song's Pump: the flavour's Amount, or off */
 export const stylePump = (rc: Pick<StyleRecipe, 'pump'>, r: Rng) => (rc.pump ? { enabled: true, amount: between(r, rc.pump, 0.05) } : { ...PUMP_DEFAULTS });
+
+/** A song's sweep: the flavour's, as every song's starts otherwise */
+export const styleSweep = (rc: Pick<StyleRecipe, 'sweep'>, r: Rng): Partial<SongSweep> =>
+	(!rc.sweep ? {} : { sound: typeof rc.sweep === 'string' ? rc.sweep : pick(r, rc.sweep) });
 
 // A whole recipe END
 
@@ -631,7 +637,7 @@ export function styleChopSong(rc: ChopRecipe, cut: ChopCut, chain: Chain, repeat
 		const p = partAt(i), q = next == null ? null : partAt(next);
 		const score = p?.energy === 'build' ? 5
 			: q?.energy === 'breakdown' && p?.energy !== 'breakdown' ? 4
-			: p?.energy === 'break' || q?.energy === 'break' ? 0
+			: p?.energy === 'break' || q?.energy === 'break' || p?.energy === 'solo' || q?.energy === 'solo' ? 0
 			: q?.energy === 'bridge' || q?.energy === 'ending' ? 3.5
 			: p?.energy === 'intro' && q?.energy !== 'intro' ? 3
 			: p?.fill && p.fill !== 'none' && (repeats[i] ?? 1) >= 2 ? 2

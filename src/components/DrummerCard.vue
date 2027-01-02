@@ -1,14 +1,15 @@
 <!-- src/components/DrummerCard.vue -->
 <!-- The drummer's card (item 106, look A of two mockups; docs/drums.md, "The drummer"), under the
      slots' cards while it plays: a picture of the bar it's playing (the pattern's hits filled, its own
-     outlined), its kit (Recorded, Made), and Busy, Room, Grit and Behind. Its style is the header's
-     stepper. `small` (the Simple view's and the phone's Sound page): a row, with the switch between the
+     outlined), its kit (Recorded, Made), a drum solo in the pattern showing (item 113), and
+     Busy, Room, Grit and Behind. Its style is the header's stepper. `small` (the Simple view's and the phone's Sound page): a row, with the switch between the
      machine and the drummer in front, and no picture. -->
 <template>
     <div v-if="small" class="dm-row" role="group" aria-label="Who plays">
         <PlayedBy small :on="d.on" @set="(on) => emit('played-by', on)" />
         <template v-if="d.on">
             <DrummerKitSwitch :kit="d.kit" :fetching="now.state === 'loading'" @pick="pickKit" />
+            <button type="button" class="hw-cap hw-cap-sm hw-led-left dm-solo" :class="{ 'hw-down': !!now.solo }" :aria-pressed="now.solo ? 'true' : 'false'" :title="soloTip" @click="emit('solo')">Drum solo</button>
             <div class="dm-knobs">
                 <span v-for="k in KNOBS" :key="k.key" class="dm-k"><Knob v-model="d[k.key]" v-bind="k.turn" hide-label size="mini" :label="k.name" :value-text="k.text(d[k.key])" /><i>{{ k.name }}</i></span>
             </div>
@@ -20,9 +21,10 @@
             <div class="dm-head">
                 <h3 class="pt-title">Drummer</h3>
                 <span class="dm-note" role="status">{{ note }}<span v-if="now.state === 'loading'" class="visually-hidden">. Fetching its drums</span></span>
+                <button type="button" class="hw-cap hw-cap-sm hw-led-left dm-solo" :class="{ 'hw-down': !!now.solo }" :aria-pressed="now.solo ? 'true' : 'false'" :title="soloTip" @click="emit('solo')">Drum solo</button>
                 <DrummerKitSwitch :kit="d.kit" :fetching="now.state === 'loading'" @pick="pickKit" />
             </div>
-            <div class="dm-screen" role="img" :aria-label="`What the drummer plays: ${added} of its own hits in this bar`" title="This bar as it's played: your pads filled, the drummer's own hits outlined">
+            <div class="dm-screen" role="img" :aria-label="`What the drummer plays: ${added} of its own hits in this bar`" :title="`This bar as it's played: ${now.solo ? 'the solo, all the drummer\'s own' : 'your pads filled, the drummer\'s own hits outlined'}`">
                 <svg viewBox="0 0 640 72" preserveAspectRatio="none" aria-hidden="true">
                     <rect v-if="now.step >= 0" class="dm-at" :x="now.step * 40" y="0" width="40" height="72" />
                     <template v-for="(row, r) in rows" :key="r">
@@ -56,7 +58,7 @@ import { DRUMMER_RANGES, type DrummerKit } from '../lib/machines/drummer';
 import type { Drums } from '../lib/machines/drums';
 
 const props = defineProps<{ drums: Drums; now: DrummerNow; hues: number[]; small?: boolean }>();
-const emit = defineEmits<{ 'played-by': [drummer: boolean] }>();
+const emit = defineEmits<{ 'played-by': [drummer: boolean]; solo: [] }>();
 const d = computed(() => props.drums.drummer);
 
 const pct = (v: number) => `${Math.round(v * 100)}%`, ms = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v)} ms`;
@@ -70,13 +72,15 @@ function pickKit(kit: DrummerKit) {
     d.value.kit = kit;
     count('tool/drummer_kit');
 }
-const note = computed(() => (props.now.state === 'failed' ? 'No drums without internet: the machine plays for now' : 'Your beat, plus fills'));
+const note = computed(() => (props.now.state === 'failed' ? 'No drums without internet: the machine plays for now' : props.now.solo ? 'Four bars of solo' : 'Your beat, plus fills'));
+// A drum solo in the pattern showing (item 113): which one, DrumSequencer says
+const soloTip = computed(() => (props.now.solo ? 'Drum solo: this pattern is one, in place of its beat. Press for the beat again' : 'Drum solo: four bars of one in this pattern, in place of its beat'));
 
 // The bar as it's played START
 const code = shallowRef<typeof import('../audio/drummer') | null>(null);
 watch(() => d.value.on && !props.small, async (on) => { if (on && !code.value) code.value = await import('../audio/drummer').catch(() => null); }, { immediate: true });
 const hits = computed(() => (code.value && d.value.on && !props.small ? code.value.drummerBar(props.drums.rows, props.drums.slots.map((s) => s.muted), props.drums.rows[0]?.steps.length ?? 16,
-    0, 15 / props.now.tempo, props.now.swing, props.now.bar, d.value, props.now.phrase) : []));
+    0, 15 / props.now.tempo, props.now.swing, props.now.bar, d.value, props.now.phrase, props.now.solo) : []));
 const ROWS = [{ name: 'Kick', y: 13, slot: 0, drums: ['kick'] }, { name: 'Snare', y: 36, slot: 1, drums: ['snare', 'rimshot', 'tom', 'hitom'] }, { name: 'Hats', y: 59, slot: 3, drums: ['closed', 'half', 'open', 'ride'] }];
 const rows = computed(() => ROWS.map((r) => ({
     name: r.name, y: r.y, hue: props.hues[r.slot] ?? 0,
@@ -123,6 +127,13 @@ const added = computed(() => hits.value.filter((h) => h.added).length);
     min-width: 0;
     font: 400 10.5px/13px var(--pt-font);
     color: var(--pt-muted);
+}
+
+.dm-solo {
+    flex: none;
+    padding: 6px 10px;
+    font: 700 11px/12px var(--pt-font);
+    white-space: nowrap;
 }
 
 .dm-screen {
@@ -205,7 +216,16 @@ const added = computed(() => hits.value.filter((h) => h.added).length);
     min-width: 0;
 }
 
-.dm-row button { min-height: 36px; }
 .dm-row .dm-knobs { margin-left: auto; }
 .dm-row .dm-k { min-width: 48px; }
+
+/* A small phone: closer together; under 655 px there's no room for the solo's key (a pad changed ends one) */
+@media (max-width: 699.98px) {
+    .dm-row { gap: 8px; }
+    .dm-row .dm-k { min-width: 44px; }
+}
+
+@media (max-width: 654.98px) {
+    .dm-row .dm-solo { display: none; }
+}
 </style>

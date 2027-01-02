@@ -21,9 +21,10 @@ const mod = (n: number, m: number) => ((n % m) + m) % m;
 // 'drop' (item 79): the main pattern's first bar after a build, in F (withDrop())
 // Item 90's (arrange.ts): a 'bridge' (another chord, softer, the beat thinner), a 'break' (one bar where the
 // band stops, the drums answer, the Synth runs or everybody plays one rhythm: `how`) and an 'ending' (the
-// chord struck once and left to ring)
-export type Energy = 'main' | 'answer' | 'lift' | 'breakdown' | 'build' | 'groove' | 'intro' | 'drop' | 'bridge' | 'break' | 'ending';
-export const ENERGIES: readonly Energy[] = ['main', 'answer', 'lift', 'breakdown', 'build', 'groove', 'intro', 'drop', 'bridge', 'break', 'ending'];
+// chord struck once and left to ring). Item 113's 'solo': the drummer's four bars, with the bass or alone (`how`:
+// 0, 1, as SOLO_WAYS in src/lib/machines/drummer.ts)
+export type Energy = 'main' | 'answer' | 'lift' | 'breakdown' | 'build' | 'groove' | 'intro' | 'drop' | 'bridge' | 'break' | 'ending' | 'solo';
+export const ENERGIES: readonly Energy[] = ['main', 'answer', 'lift', 'breakdown', 'build', 'groove', 'intro', 'drop', 'bridge', 'break', 'ending', 'solo'];
 
 /** What a part is in its song, where its energy doesn't say (item 90): for the pattern die's caption */
 export const SONG_ROLES = ['chorus', 'verse2', 'bridge', 'turn', 'break', 'interlude', 'ending', 'keychange'] as const;
@@ -314,6 +315,7 @@ export function placeName(p: SlotPart | null, opening = false): string {
 	if (p.energy === 'breakdown') return 'breakdown';
 	if (p.energy === 'build') return 'build';
 	if (p.energy === 'drop') return 'drop';
+	if (p.energy === 'solo') return 'drum solo';
 	return 'variation';
 }
 
