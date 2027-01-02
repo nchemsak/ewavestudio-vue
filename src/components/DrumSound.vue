@@ -92,10 +92,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Knob from './Knob.vue';
 import PillSwitch from './PillSwitch.vue';
 import Stairs from './Stairs.vue';
+// (with this page, not after it: a chunk of its own from item 106 to 120, its strip came a moment late and the four
+// cards over it jumped up to make room, the maintainer's note 2 after PR 239)
+import DrummerCard from './DrummerCard.vue';
 import type { DrummerNow } from './drummerNow';
 import { count } from '../lib/analytics';
 import { say } from '../lib/say';
@@ -108,8 +111,6 @@ import { drummerPart, knobsOf } from '../lib/machines/drummer';
 import { useDrumPictures } from '../composables/useDrumPictures';
 import { pageFloor } from '../lib/pageFloor';
 
-// (a chunk of its own, with its switches: item 106)
-const DrummerCard = defineAsyncComponent(() => import('./DrummerCard.vue'));
 const props = defineProps<{
     drums: Drums;
     kit: Record<KitId, SampleData> | null;

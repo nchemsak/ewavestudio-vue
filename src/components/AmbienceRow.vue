@@ -3,7 +3,7 @@
      the pattern keys, since each sound is on or off for the pattern showing: AMBIENCE, "in pattern
      A" in its colour, a key a sound (its picture, its light in the LEDs' colour while it's on; Thunder's only in a
      song that has it, item 118) and three knobs for all of them: Level, Near-Far and Breathe (item 94). DrumSequencer applies the changes; what they play is
-     src/audio/ambience.ts. The Simple view has its own strip of them (AmbienceStrip.vue). -->
+     src/audio/ambience.ts. The Simple view has a box of them on its FX page (AmbienceBox.vue). -->
 <template>
     <div class="amb-box">
     <div class="amb-row" role="group" :aria-label="`Ambient sounds in pattern ${name}`">

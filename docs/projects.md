@@ -74,7 +74,7 @@ notes, and docs/") lists the other files.
     'Saved' message next to it … that you can click to save … I don't want it to be an editable field"; look A of three): **a dot**
     (`.pc-dot`), green when the song is saved and yellow when it isn't, right after Undo and Redo, so **it's always in the same
     place**, then **the song's name** in plain words from its left edge (`.pc-song`, about 50 letters at 1280 px). Neither is pressed.
-    Save and Rename… are in the File menu. The dot's name for a screen reader, and its tooltip, is "Saved" or "Not saved". Item 110 had the
+    Save and Rename… are in the File menu, and under 720 px Undo and Redo too (item 120: docs/conventions.md, "Layout"). The dot's name for a screen reader, and its tooltip, is "Saved" or "Not saved". Item 110 had the
     name in the middle, a click making it a box, and the dot after it with a word that saved: the dot moved with the name's
     length, and the word was Claude's, against the note. Don't put a word beside it again.
   - A song with no name is "Unnamed song" in italics (`songName`: one called "Untitled" nobody saved is such a one), which also mended a

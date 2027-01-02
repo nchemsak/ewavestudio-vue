@@ -33,7 +33,7 @@ import Knob from '../Knob.vue';
 import KnobGroup from '../KnobGroup.vue';
 import { pumpRise } from '../../audio/pump';
 
-withDefaults(defineProps<{ layout?: 'pedal' | 'deck'; kick?: boolean }>(), { layout: 'pedal', kick: true });
+withDefaults(defineProps<{ layout?: 'pedal' | 'deck' | 'box'; kick?: boolean }>(), { layout: 'pedal', kick: true });
 const on = defineModel<boolean>('enabled', { required: true });
 const level = defineModel<number>('amount', { required: true });
 const turning = ref(false);

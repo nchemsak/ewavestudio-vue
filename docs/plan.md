@@ -808,6 +808,26 @@ Two more came with the picks: "the guitar helper is too large on simple view" (i
 that shows up in jungle songs that sounds silly": the walk, gone from drum and bass, which has two long lines of its own (docs/patterns.md, "The Song dice"). **The walk stays in the
 other styles' songs** (asked in PR 239, as they had named only jungle; the maintainer: "Keep the walk").
 
+Decided in the review after PR 239 (the maintainer's six notes, 2 January 2027; Claude's review page "Ephemeral Wave: your notes after PR 239", private to the
+maintainer: "FX page: B. Instead of Into the pedals: Synth FX. Phone view key: A. Room: After the Quest. Rooms: Cozy studio. Smaller synth setting: Yes. Start item 120."; the
+mockups, drawn in the app itself: `scripts/mockups-239/`). **Notes 1 to 5 are one item, 120** (PR 240); note 6 is item 121, after the Quest. Note by note:
+- **Note 1, the Simple view's FX page**: **B, six boxes alike**, the ambient sounds one of them, and **Synth FX** in place of "Into the pedals" (docs/play-view.md). Turned down: A, the
+  pedals as they were with wider bands (Claude's pick); C, one pedal large at a time; the words FX level and Effects.
+- **Note 2, the flash on Drums' Sound page**: a fault, and a test for it; no other page of the Simple view does it (watched frame by frame).
+- **Note 3, the Scale list cut off on a phone**: a fault; every list keeps clear of the foot now.
+- **Note 4, Play in the bottom row for good** in the Full view under 720 px.
+- **Note 5, the Phone view button**: **A, a small key in the top bar** with a phone on it. Turned down: B, in the File menu alone.
+- **Note 6, a room behind the app** ("like it's a piece of hardware sitting on a desk in a moody, cozy room"): yes, **after the Quest** (item 121), and it can wait for v3 if January runs short. One room, the
+  cozy studio with its window: the rain, the wind, the birds and the train that are playing are seen in it. Computers' Full view only, off until it's picked, a row of its own in the gear beside the themes, and a
+  setting under it that makes the synth smaller, so more of the room shows. Not now: the dungeon and the beach.
+
+Three came with the picks: **the top bar cleaned up** on a phone's Full view (Undo and Redo in the File menu, the guitar helper a show and hide in the gear: docs/conventions.md, "Layout");
+**"not the song's" gone** from under the pedals (docs/effects.md); and **the four knobs, Volume, Tempo, Swing and Feel** ("I don't like the spacing and arrangement of the 4 knobs … I
+also don't like their labels"): mockups for a computer, a tablet and a phone first, then an item of its own.
+
+Decided in item 120 (Claude's, in building it): the FX page is **three across and two down upright too**; **a phone has the short top bar whichever way it's held**, and with no foot sideways its Play stays at the
+top there; **JUST B's tip still names the pedals that aren't the song's**, as it shows only when it's pointed at.
+
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
 the Simple view; no words too small or too faint to read; the tour runs in all three views and can be

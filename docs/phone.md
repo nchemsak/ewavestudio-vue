@@ -177,14 +177,10 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     stay in the Full view, whose remembered choices it doesn't change (only bars and
     ending).
 - The Full view is remembered on that phone (`localStorage` `phone-layout` = `full`). A
-  "Phone view" button in the bottom-right corner (a pill in the accent, with a phone icon,
-  above everything: z-index 2500, over the pad numbers' 1000) (`App.vue`, on a phone only, while it shows
+  **key with a phone on it in the top bar**, beside the gear (`.pc-phone` in `ProjectControls.vue`, on a phone only, while it shows
   the Full view) brings phone mode back, and so does File → Phone view (PR 46: the
-  maintainer didn't find the File item alone). While it shows, `html.phone-back-on` gives the
-  page room under its frame, so the last cards scroll clear of the button, and puts every message
-  above it (item 88: docs/conventions.md, "Messages"). The "new version" notice had the same corner and
-  overlapped it, so item 74 (notes 1 and 1b) put that one at the top of the screen; the reminder to back up
-  still lay under it.
+  maintainer didn't find the File item alone). Item 120, the maintainer's note 5 after PR 239: "gets in the way and there's too much at the bottom of the screen now".
+  Until then it was a pill in the bottom-right corner, over the page, which the update notice and the reminder to back up each lay under once (items 74 and 88).
 - A phone or tablet whose screen turns off while playing stops, and its audio rests: see "The
   screen off" (item 74, note 2).
 - **A phone held upright** gets a page of its own over the app (`PhoneHint.vue`, from `App.vue`; since

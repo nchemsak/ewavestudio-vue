@@ -4,7 +4,9 @@
      difference"). The patterns A–F, from 1200 px, where the rail with its own is another part (Song): a
      key shows its pattern and plays it, as the rail's does, with a dot while it has pedals of its own.
      Then SONG | JUST B (SONG'S until item 109): whose pedals and mix the pattern showing plays. What's B's own is kept while it
-     plays the song's (a small ring on its key), so the two can be told apart by ear, back and forth. -->
+     plays the song's (a small ring on its key), so the two can be told apart by ear, back and forth.
+     On the Simple view's FX page (`simple`, item 120) the switch alone, in that view's look: Pedals for
+     Whole song | Just B (a key at the page's foot until then, item 73). -->
 <template>
     <div v-if="keys" class="pp-keys" role="group" aria-label="Patterns, from the pedals">
         <span class="pp-cap" aria-hidden="true">Pattern</span>
@@ -15,10 +17,11 @@
             <i v-if="own[i] || kept[i]" class="pp-mark" :class="{ kept: !own[i] }" aria-hidden="true"></i>
         </span>
     </div>
-    <div ref="root" class="pp-whose" role="radiogroup" aria-label="These pedals play in" :style="slotColour(current)" @keydown="onKey">
-        <button v-for="(just, i) in [false, true]" :key="i" type="button" role="radio" class="hw-cap hw-cap-sm hw-led-left pp-side" :class="{ 'hw-down': just === !!own[current], just }"
+    <div ref="root" class="pp-whose" :class="{ simple }" role="radiogroup" aria-label="These pedals play in" :style="slotColour(current)" @keydown="onKey">
+        <span v-if="simple" class="pp-for" aria-hidden="true">Pedals for</span>
+        <button v-for="(just, i) in [false, true]" :key="i" type="button" role="radio" class="pp-side" :class="[simple ? '' : 'hw-cap hw-cap-sm hw-led-left', { 'hw-down': just === !!own[current], just }]"
             :aria-checked="just === !!own[current] ? 'true' : 'false'" :tabindex="just === !!own[current] ? 0 : -1" :title="just ? justTip : songTip"
-            @click="emit('just', just)">{{ just ? `Just ${name}` : 'Song' }}</button>
+            @click="emit('just', just)">{{ just ? `Just ${name}` : simple ? 'Whole song' : 'Song' }}</button>
     </div>
 </template>
 
@@ -35,6 +38,7 @@ const props = defineProps<{
     own: boolean[];                              // which play their own pedals and mix
     kept: boolean[];                             // which have one that's put aside
     differ: string[];                            // the pedals that aren't as the song's: "Delay"
+    simple?: boolean;                            // the Simple view's switch
 }>();
 const emit = defineEmits<{ pick: [slot: number, now: boolean]; just: [on: boolean] }>();
 
@@ -151,5 +155,61 @@ function onKey(e: KeyboardEvent) {
 
 .pp-side.just {
     --hw-led: var(--slot);
+}
+
+/* The Simple view's, as its other switches (--c-*, --touch: .pv's, PhoneLayout.vue) */
+.pp-whose.simple {
+    justify-self: end;
+    align-items: center;
+    gap: 4px;
+    height: var(--touch);
+    margin: 0;
+    padding: 4px;
+    border-radius: var(--r-2);
+    background: var(--c-well);
+}
+
+.pp-for {
+    margin: 0 12px 0 10px;
+    font-size: var(--fs-2);
+    color: var(--c-muted);
+}
+
+.simple .pp-side {
+    height: 100%;
+    padding: 0 18px;
+    border: 0;
+    border-radius: calc(var(--r-2) - 3px);
+    background: var(--c-key);
+    box-shadow: var(--e-1);
+    color: var(--c-muted);
+    font: 700 14px var(--pt-font);
+    letter-spacing: .02em;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.simple .pp-side.hw-down {
+    color: var(--c-led);
+    background: color-mix(in oklab, var(--c-led) 22%, var(--c-panel));
+    box-shadow: inset 0 0 0 1.5px var(--c-led);
+}
+
+.theme-sunrise .simple .pp-side.hw-down {
+    color: #fff;
+    background: var(--c-led);
+    box-shadow: none;
+}
+
+.simple .pp-side:focus-visible {
+    outline: 2px solid var(--pt-ring);
+    outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+    .simple .pp-side.hw-down {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
 }
 </style>

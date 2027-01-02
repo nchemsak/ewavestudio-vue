@@ -205,7 +205,7 @@ src/components/
   PartBoxes.vue, TopCord.vue, InstrumentKeys.vue, CableBacks.vue, CordShape.vue  The Full view
                          from 1200 px: its four boxes and their cord, the top bar's, the instruments' keys
                          beside the pads (under 720 px along the window's foot), the backs of all four and their cables (docs/cables.md)
-  PedalPatterns.vue      The Pedals part's header: the patterns A–F, SONG | JUST B (docs/effects.md)
+  PedalPatterns.vue      The Pedals part's header: the patterns A–F, SONG | JUST B; the Simple view's "Pedals for" (docs/effects.md)
   modules/*.vue          The cards and pedals: Envelope, Filter, PitchEnv, Noise, FM, Unison,
                          LFOGroup, Delay, Drive, Reverb, Tape, Pump (the pedals a chunk, pedals.ts); PedalSwitch.vue (docs/synth.md,
                          docs/effects.md, docs/engine.md)
@@ -233,7 +233,7 @@ src/components/
                          ChopRow.vue, Chop's row under the machines (docs/effects.md, "Chop");
                          SongKeys.vue, SongSoundWindow.vue, CrashWindow.vue, SweepWindow.vue, the song's crash and
                          sweep, beside SONG (docs/patterns.md);
-                         AmbienceRow.vue and the Simple view's AmbienceStrip.vue, ambienceIcons.ts (docs/effects.md,
+                         AmbienceRow.vue and the Simple view's AmbienceBox.vue, ambienceIcons.ts (docs/effects.md,
                          "Ambient sounds")
   MelodyMaker.vue, MelodyModeSwitch.vue, RollPlayhead.vue, NoteBadge.vue, FallingNotes.vue
                          The Melody Maker (docs/melody-maker.md); FallingNotes is its screen's other
@@ -545,11 +545,19 @@ the drummer, Pump, sweeps, Churn and Strum in more kinds, picked by ear, and dru
 the review after PR 238"; `scripts/mockups-238/`), and two with the picks, were one item, 119, PR 239 (the Flip tab, the cable that stays, a flat telephone, the guitar
 helper's window in the Simple view, drum and bass's bass lines: docs/cables.md, docs/effects.md, docs/guitar.md, docs/patterns.md).
 
+**After PR 239, six notes** (Claude's review page "Ephemeral Wave: your notes after PR 239", 2 January 2027; the picks and each note: docs/plan.md, "Decided in
+the review after PR 239"; `scripts/mockups-239/`), and three with the picks, became items 120 to 122. Item 120 was PR 240 (the Simple view's FX page; the Full view on a
+phone: Play at its foot, its top bar, its lists: docs/play-view.md, docs/conventions.md, "Layout").
+
 Next, in this order (the last week of January is for faults only: what isn't in by then goes to v3):
 
+122. **The four knobs, Volume, Tempo, Swing and Feel** (with the picks after PR 239: "I don't like the spacing and arrangement … I also don't
+     like their labels"): mockups for the Full view on a computer, a tablet and a phone, the maintainer's pick, then building.
 114. **Help and the Quest** (note 8): help you can search, each answer with a Show me; eight levels in the Simple view that build a
      real song by hand, earning each dice; the two secret levels, Underwater level and Boss battle, last. Nothing locked
      outside the Quest.
+121. **The Room** (note 6 after PR 239): a cozy studio behind the synth, out of focus, in a computer's Full view; its window shows the ambient
+     sounds playing (rain, wind, birds, the train). Off until it's picked in the gear; a setting under it makes the synth smaller. v3 if January runs short.
 107. **Chopped voices** (note 14 after PR 224): a listening page first, made in the app itself; there's nothing to
      hear yet, and it's the hardest to make sound good.
 58. **Notes for coming back**: how to run, deploy and check the FTP certificate, tried once from the

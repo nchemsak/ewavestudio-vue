@@ -519,12 +519,9 @@ until then, as in most of these notes.
   the LEDs' colour, and the Level. B was a strip under the lo-fi pedal in the Effects card. The rail
   is 49 px taller with it (from 1200 px it's in the Song part's right side since item 83, 58 px tall
   since item 96); where it has 480 px or less the keys have a line of their own under the caption and the knobs (76 px tall; a chunk of its own, fetched at start). **The Simple view**
-  has them on its FX page (`AmbienceStrip.vue`, a chunk of its own), a sky-blue strip under the
-  lo-fi deck (muted in Dark and Analog, as the pedals are there), big pictures in colour and the level as Stairs, as the instruments' are, with the two knobs between (the strip's name stands on end where it's beside the Just A key). On a page
-  600 wide there are 5 px to spare: the knobs' words are 10 px there, not 11, since some machines (GitHub's
-  among them) draw each letter a whole number of pixels wide, and at 11 px the level stood 4 px out of the
-  strip. **On a page narrower than 574 px** (a tablet upright, item 118) eight keys fill the strip, each at least 44 px wide, and **"⋯"** at its end swaps them for the two
-  knobs and the level. The browser test sets the letters that way itself. **A phone
+  has them on its FX page (`AmbienceBox.vue`, a chunk of its own): **a box like the pedals'** since item 120 (docs/play-view.md, "FX since item 120"), big pictures in colour, four by two,
+  then the two knobs and the level as Stairs, as the instruments' are. Its light is lit when the pattern showing has one. Until then a strip under the lo-fi deck, where on a narrow page "⋯" swapped the
+  eight keys for the knobs; nothing is behind another key now. The browser test draws its words' letters a whole number of pixels wide, as some machines do (GitHub's among them). **A phone
   plays them but has no keys for them** ("Don't overload with options", item 62).
 - **When they come in**: at the bar line of the first bar whose pattern has the sound, over 0.6 s,
   and out at the first whose pattern hasn't; a pattern that has it after one that has it changes
@@ -578,7 +575,7 @@ until then, as in most of these notes.
   turned; off, it plays the song's again (one undo step each way), its own kept since item 102 (below). While
   the pattern showing has its own, a tag **B ONLY** over the rail's mixer (by STEPS) says so;
   a pattern key with its own has **a dot** of its colour at its top-left corner. The Simple
-  view: a **Just B** key under the lo-fi deck on the FX page, lit in the pattern's colour.
+  view: **Pedals for: Whole song | Just B** at the FX page's top right (item 120; a **Just B** key under the lo-fi deck until then).
   Phone mode: on the FX page, **SONG | JUST B** in the instrument switch's place (the instrument
   changes nothing there), the switch hidden under it so the bar keeps its size. Counted
   `song/own` when turned on. The other mockups: A, a ribbon (Song | B) on the Pedals card and
@@ -596,9 +593,8 @@ until then, as in most of these notes.
     threw it away, so the two could never be told apart by ear. Not kept when it's as the song's anyway. The Simple
     view's key and the phone's SONG | JUST B do the same. The engines don't know of it: a pattern whose own is put aside
     has none (`patterns.own`), so an older copy of the app plays such a song as it should.
-  - **"not the song's"** under each pedal that differs (`pedalsThatDiffer()`: on in one only, or on in both and set
-    otherwise; one that's off in both doesn't count, whatever its knobs say), in the pattern's colour. Under 1200 px it's
-    on the pedal's top edge. The pair's tip names them.
+  - **Nothing is written on the pedals themselves** (item 120; the maintainer after PR 239: "remove the notes that appear on the pedals page of "not the song's""). From item 102 until then
+    "not the song's" stood under each that differs (`pedalsThatDiffer()`: on in one only, or on in both and set otherwise). JUST B's tip still names them.
   - To start again from the song's pedals: Undo, or the song's settings by hand; nothing throws an own away but Roll a
     song, the Song dice and File → New. Copy and Evolve take what's put aside along.
   - Tests: "item 102: the patterns A to F in the Pedals header…"; `ownSoundState.test.ts`, "back and forth".

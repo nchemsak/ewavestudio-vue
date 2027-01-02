@@ -6,7 +6,7 @@
 // useLayer(open, el, close, { list }):
 // - Opened, the focus goes in: to the sheet itself, so nothing is ringed and no phone brings up its
 //   own keyboard; in a list to the row that's chosen (or, opened with no pointer, the first), and
-//   ↑ and ↓ go through the rows.
+//   ↑ and ↓ go through the rows. A list that would run past the page's foot or top opens the other way, or scrolls.
 // - Tab stays in, round its ends.
 // - Escape closes the one on top, wherever the focus is (a finger leaves it on the page).
 // - Closed, the focus goes back to the key that opened it, unless something else has it by then.
@@ -15,6 +15,7 @@
 // patterns: another truthy value), which stays one layer.
 import { nextTick, onBeforeUnmount, ref, watch, type WatchSource } from 'vue';
 import { lastPress } from '../lib/press';
+import { pageFloor } from '../lib/pageFloor';
 
 interface Layer { el: () => HTMLElement | null | undefined; close: () => void; list: boolean; back: (HTMLElement | null)[] }
 const layers: Layer[] = [];
@@ -30,6 +31,17 @@ const focused = () => {
 	const at = document.activeElement;
 	return at instanceof HTMLElement && at !== document.body ? at : null;
 };
+
+// Past the window's foot, or behind a small window's instruments (pageFloor()), where at the page's end no scrolling
+// showed the rest (the Scale list on a phone: item 120, the maintainer's note 3 after PR 239), or over its top: on the
+// side of its key with more room, no taller than that
+function intoSight(el: HTMLElement) {
+	const key = el.offsetParent?.getBoundingClientRect(), at = el.getBoundingClientRect(), floor = pageFloor();
+	if (!key || el.getAttribute('role') !== 'listbox' || getComputedStyle(el).position !== 'absolute' || (at.top >= 0 && at.bottom <= floor - 4)) return;
+	const over = key.top - 12, under = floor - key.bottom - 12, up = over > under, room = Math.max(120, Math.floor(up ? over : under));
+	Object.assign(el.style, up ? { top: 'auto', bottom: 'calc(100% + 4px)' } : { top: 'calc(100% + 4px)', bottom: 'auto' },
+		at.height > room ? { maxHeight: `${room}px`, overflowY: 'auto' } : {});
+}
 
 function onKey(e: KeyboardEvent) {
 	const top = layers[layers.length - 1];
@@ -70,6 +82,7 @@ export function useLayer(open: WatchSource<unknown>, el: Layer['el'], close: () 
 		await drawn();
 		const sheet = el();
 		if (!sheet || !layers.includes(layer)) return;
+		if (list) intoSight(sheet);
 		const at = focused();
 		if (at && sheet.contains(at)) return;
 		layer.back.push(at);

@@ -396,13 +396,13 @@ own, and on a phone Back up lay under the Phone view key.
 - **What a finger has just done is answered at once** (`AT_ONCE`, the first five), over a menu or a sheet too.
   The rest wait until menus, sheets and the quick tour are closed; the tour waits for any message.
 - **Where**: `.notice` (`_notices.scss`), the one box they all wear: at the foot, in the middle, 16 px up;
-  56 px more over the Phone view key (`html.phone-back-on`), and clear of the Simple view's bottom bar
+  clear of a small window's foot (`--foot-h`) and of the Simple view's bottom bar
   (`html.play-view-on`: 96 px, 164 upright). `words` is one that's only words (nothing in it to press).
 - **A new one** gets an id in `NOTICES` where it belongs, `useNotice()`, the class, and no place of its own.
   The ☰ menus' own lines (Saved in this browser only) aren't messages: they're part of the menu.
 - Tests: `useNotices.test.ts` (every pair, in either order; what shows over a menu), and "item 88: the
   messages come one at a time…" in six views: left unsaved, a new version, a link copied and the reminder, all
-  wanted at once: one there, on the page, its keys not covered, clear of the Phone view key and the bar.
+  wanted at once: one there, on the page, its keys not covered, clear of the foot and the bar.
 
 ## Knobs
 
@@ -511,9 +511,14 @@ own, and on a phone Back up lay under the Phone view key.
     on top of it all until then; it's **a fourth tab, Song**, teleported there as from 1200 px, so the page is 12 to 16 % shorter.
     - **The four instruments are along the window's foot**, always in sight (`.ds-foot`: `InstrumentKeys` with `foot`, a picture over a name, its LED
       turning it on and off; the pads' heading leaves out its own). In a window under 480 px tall they're 40 px, without the pictures.
-    - **Play joins them** once the transport's has gone over the window's top (`playAway`, as over the boxes from 1200 px), coming in from the edge as they make room.
-    - What opens near the foot keeps clear of it: `--foot-h` for the page's end, the messages and a phone's Phone view key; `pageFloor()`
-      (`src/lib/pageFloor.ts`) for the lists that open upwards, the guitar's window and the quick tour.
+    - **Play is there too, for good** (item 120, the maintainer's note 4 after PR 239: "permanently to the bottom row with the 4 instruments … and remove it from the top
+      section"), at the right, the page's only Play. The transport's line is then Loop | Song, Roll a song and REC, down to 320 px (`TransportKeys` with `no-play`). From item 112 until then it
+      joined them once the transport's had gone by. A phone held sideways in the Full view is wider than 720 px, so it has no foot and its Play is the transport's.
+    - **The top bar is File, the dot and the song's name, and the gear** (item 120: "clean up the top bar while you're doing this"), with a phone's Phone view key: **Undo and Redo are the File menu's
+      first line**, and **the guitar helper is shown and hidden by its switch in the gear** (Shown, Hidden), with no key of its own. A phone has this bar whichever way it's held (`smallBar`).
+    - What opens near the foot keeps clear of it: `--foot-h` for the page's end and the messages; `pageFloor()`
+      (`src/lib/pageFloor.ts`) for the guitar's window, the quick tour, and **every list** (`intoSight()` in `useLayer.ts`, item 120): one that would go under the foot, or over the page's top, goes to
+      the side of its key with more room, and scrolls if that's too little. The Scale list was cut off there (the maintainer's note 3 after PR 239).
   - Sound is three rows (item 117): the waves, six across with Sing, Sample and Random after them; Envelope, Pitch, Filter,
     Noise; FM, Unison, LFO. From 720 to 819 px the LFO has a line of its own; under 720 px the waves are four across and
     the cards two by two, Filter, Noise and the LFO the whole width.

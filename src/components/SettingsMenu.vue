@@ -25,15 +25,17 @@
                 <div class="sm-cap">MIDI Controller</div>
                 <div class="sm-note">This browser has no Web MIDI (Chrome and Edge have it).</div>
             </template>
-            <!-- Extras: off until someone wants them. The guitar helper (item 98): on, its key is in the top bar -->
+            <!-- Extras: off until someone wants them. The guitar helper (item 98): on, its key is in the top bar. In a small
+                 window, whose top bar has no room for one, its switch shows and hides it (item 120: "without the extra
+                 step of activating the button and then turning it on") -->
             <div class="sm-rule"></div>
             <div class="sm-cap">Extras</div>
             <div class="sm-extra">
                 <span id="sm-guitar">Guitar helper</span>
-                <button type="button" role="switch" class="hw-cap hw-led-left sm-on" :aria-checked="guitar.on ? 'true' : 'false'" aria-labelledby="sm-guitar"
-                    @click="setGuitar({ on: !guitar.on })">{{ guitar.on ? 'On' : 'Off' }}</button>
+                <button type="button" role="switch" class="hw-cap hw-led-left sm-on" :aria-checked="(small ? guitarOpen : guitar.on) ? 'true' : 'false'" aria-labelledby="sm-guitar"
+                    @click="small ? showGuitar(!guitarOpen) : setGuitar({ on: !guitar.on })">{{ small ? (guitarOpen ? 'Shown' : 'Hidden') : guitar.on ? 'On' : 'Off' }}</button>
             </div>
-            <div class="sm-note">{{ guitar.on ? 'The guitar in the top bar opens it.' : 'The song’s chords, and where your fingers go.' }}</div>
+            <div class="sm-note">{{ guitar.on && !small ? 'The guitar in the top bar opens it.' : 'The song’s chords, and where your fingers go.' }}</div>
             <!-- Under 576 px, where the logo and the top bar's "?" key are hidden: the way back to
                  the main site, and the About panel (item 56) -->
             <div class="sm-home">
@@ -57,8 +59,8 @@ import { guitar, setGuitar } from '../composables/useGuitar';
 
 // (a chunk of its own, fetched at start: the panel is closed then)
 const MidiToolbar = defineAsyncComponent(() => import('./MidiToolbar.vue'));
-defineProps<{ midi?: MidiInput }>();
-const emit = defineEmits<{ about: [] }>();
+defineProps<{ midi?: MidiInput; small?: boolean; guitarOpen?: boolean }>();
+const emit = defineEmits<{ about: []; guitar: [show: boolean] }>();
 
 const pwa = usePwa();
 const open = ref(false);
@@ -68,6 +70,12 @@ const panel = ref<HTMLElement | null>(null);
 // Learn mode works on the knobs under the panel: close it
 const learn = useMidiLearn();
 watch(() => learn.state.learning, (on) => { if (on) open.value = false; });
+
+// (shown, it's what's wanted in sight: the panel goes)
+function showGuitar(show: boolean) {
+    if (show) { setGuitar({ on: true }); open.value = false; }
+    emit('guitar', show);
+}
 
 // A click outside or Esc closes it; the keyboard goes in, and back to the gear (useLayer.ts)
 useLayer(open, () => panel.value, () => { open.value = false; });

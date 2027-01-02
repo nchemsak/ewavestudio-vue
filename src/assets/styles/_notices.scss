@@ -1,6 +1,6 @@
 // The app's messages (item 88, src/composables/useNotices.ts): one place for all of them, at the foot of the
-// page in its middle, one at a time. Clear of the keys at the page's edge: over a phone's Phone view key
-// (App.vue), and over the Simple view's bottom bar, whose tempo and patterns it covered; upright that bar is
+// page in its middle, one at a time. Clear of the keys at the page's edge: over a small window's instruments and Play, and over
+// the Simple view's bottom bar, whose tempo and patterns it covered; upright that bar is
 // two rows.
 .notice {
     --up: max(16px, env(safe-area-inset-bottom, 0px));
@@ -48,9 +48,6 @@ html.foot-on {
 
     .notice { --up: calc(var(--foot-h) + 12px); }
 }
-
-html.phone-back-on .notice { --up: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 56px); }
-html.phone-back-on.foot-on .notice { --up: calc(var(--foot-h) + 68px); }
 
 html.play-view-on .notice {
     --up: 96px;

@@ -3,7 +3,7 @@
      1): ten bars rising, lit up to the level; a tap on one sets it (the third, 30 %), a drag slides
      along them, left of the first silence; under them, unseen, a slider for the keys and screen
      readers: the arrows a stair up or down, Home and End. The rack's instruments (PhoneLayout.vue)
-     and the ambient sounds (AmbienceStrip.vue). `--stair-on` is a lit one's colour. -->
+     and the ambient sounds (AmbienceBox.vue). `--stair-on` is a lit one's colour. -->
 <template>
     <div class="pv-stairs" @pointerdown="down" @pointermove="move" @pointerup="drag = false" @pointercancel="drag = false">
         <span class="pv-stair-row" aria-hidden="true"><i v-for="k in STAIRS" :key="k" :class="{ lit: level >= (k - 0.5) / STAIRS }"
