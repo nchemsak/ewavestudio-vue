@@ -5,15 +5,16 @@
      turn. The side Play plays is lit; under each its pattern or its length, so the two read as a
      choice. Until then one key, "Song", lit or not, which never said what it was when it wasn't.
      In the Full view's transport (`desk`), the Simple view's foot and Song sheet (`simple`) and phone
-     mode beside A–F (`phone`). SONG is greyed out while the song has no cell filled. -->
+     mode beside A–F (`phone`). SONG is greyed out while the song has no cell filled, but on a phone, where
+     it opens the song to build it, as it does pressed again (item 112). -->
 <template>
     <div ref="root" class="ls" :class="`ls-${look}`" role="radiogroup" aria-label="What Play plays" @keydown="onKey">
         <button type="button" role="radio" class="ls-side" :class="{ on: !song }" :aria-checked="song ? 'false' : 'true'"
             :tabindex="song ? -1 : 0" :aria-label="`Loop ${pattern}`" :title="`Loop: pattern ${pattern}, over and over`"
             data-keeps-pad-settings data-keeps-brush @click="pick(false)"><b>Loop</b><small><span class="ls-word">pattern </span>{{ pattern }}</small></button>
         <button type="button" role="radio" class="ls-side" :class="{ on: song }" :aria-checked="song ? 'true' : 'false'"
-            :tabindex="song ? 0 : -1" :aria-label="bars ? `Song, ${bars} bars` : 'Song, none yet'" :title="songTip" :disabled="!bars"
-            data-keeps-pad-settings data-keeps-brush @click="pick(true)"><b>Song</b><small v-if="!bars">{{ look === 'desk' ? 'none yet' : '—' }}</small><small
+            :tabindex="song ? 0 : -1" :aria-label="songLabel" :title="songTip" :disabled="!bars && !builds"
+            data-keeps-pad-settings data-keeps-brush @click="builds && (song || !bars) ? emit('build') : pick(true)"><b>Song{{ builds ? '▾' : '' }}</b><small v-if="!bars">{{ look === 'desk' ? 'none yet' : builds ? 'new' : '—' }}</small><small
                 v-else-if="bar >= 0">{{ bar + 1 }}/{{ bars }}</small><small v-else>{{ bars }}<span class="ls-word"> bars</span></small></button>
     </div>
 </template>
@@ -30,11 +31,14 @@ const props = withDefaults(defineProps<{
     order?: string;    // its cells, in words: "A×4 B×4 C×2"
     look?: 'desk' | 'simple' | 'phone';
 }>(), { bar: -1, order: '', look: 'desk' });
-const emit = defineEmits<{ pick: [song: boolean] }>();
+const emit = defineEmits<{ pick: [song: boolean]; build: [] }>();
 
 const song = computed(() => props.on && props.bars > 0);
-const songTip = computed(() => (props.bars ? `Song: its cells in turn, ${props.bars} bars${props.order ? ` (${props.order})` : ''}`
-    : `Song: none yet. Roll a song makes one${props.look === 'phone' ? '' : ', or fill a cell'}`));
+// On a phone (item 112) SONG pressed when it's lit, or when there's none yet, opens the song, to build it
+const builds = computed(() => props.look === 'phone');
+const songTip = computed(() => (props.bars ? `Song: its cells in turn, ${props.bars} bars${props.order ? ` (${props.order})` : ''}${builds.value ? '. Press again to build it' : ''}`
+    : `Song: none yet. ${builds.value ? 'Press to build one, or roll one' : 'Roll a song makes one, or fill a cell'}`));
+const songLabel = computed(() => (props.bars ? `Song, ${props.bars} bars${builds.value && song.value ? ': build it' : ''}` : `Song, none yet${builds.value ? ': build one' : ''}`));
 
 function pick(to: boolean) {
     if (to !== song.value && (!to || props.bars)) emit('pick', to);

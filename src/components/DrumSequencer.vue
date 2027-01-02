@@ -220,7 +220,7 @@
 								v-model:depth="lfoDepth" :target="lfoTarget" @update:target="chooseLfoTarget" v-model:waveform="lfoWaveform"
 								v-model:division="lfoDivision"
 								v-model:retrigger="lfoRetrigger" v-model:bipolar="lfoBipolar" :depthMax="lfoDepthMax"
-								:steps="steps" color="#00BCD4">
+								:steps="steps" color="#00BCD4" :column="!playActive">
 								<!-- The Play view's: what the LFO moves, five keys, the one it moves shown moving (items 97, 103) -->
 								<template v-if="playActive" #targets="{ targets, target, pick, enabled }">
 									<LfoTiles :targets="targets" :target="target" :lfoView="lfoView" :enabled="enabled" :filterOn="filterEnabled" @pick="pick" />
@@ -2328,9 +2328,10 @@ const ownAside = ref<OwnSounds>(noOwnSounds()); // a pattern's own while it play
 // seconds; each is made the first time a pattern has it (src/audio/ambience.ts), ready for Play
 const slotAmbience = ref<SlotAmbience>(noAmbience(SLOT_NAMES.length));
 const ambientNow = computed(() => slotAmbience.value[currentSlot.value] ?? []);
-function toggleAmbientNow(sound: AmbientSound) {
-	slotAmbience.value = toggleAmbient(slotAmbience.value, currentSlot.value, sound);
-	const on = ambientNow.value.includes(sound);
+const toggleAmbientNow = (sound: AmbientSound) => toggleAmbientIn(currentSlot.value, sound);
+function toggleAmbientIn(slot: number, sound: AmbientSound) {
+	slotAmbience.value = toggleAmbient(slotAmbience.value, slot, sound);
+	const on = !!slotAmbience.value[slot]?.includes(sound);
 	hearAmbient(on ? sound : null);
 	if (on) count('tool/ambience');
 }
@@ -4122,6 +4123,16 @@ function copySlotTo(to: number, evolving = copyEvolve.value) {
 	count('song/copy');
 }
 
+// The same from any pattern to any other, the one showing (and playing) as it was: the phone's Song
+// sheet (item 112), where the letters are only the brush
+function copySlot(from: number, to: number) {
+	const at = currentSlot.value, byChain = slotByChain;
+	switchToSlot(from);
+	copySlotTo(to, false);
+	switchToSlot(at);
+	slotByChain = byChain;
+}
+
 // A pattern's ambient sounds (item 82) go with it where it's copied
 function copyAmbience(from: number, to: number) {
 	slotAmbience.value = slotAmbience.value.map((l, i) => (i === to ? [...slotAmbience.value[from]!] : l));
@@ -4830,6 +4841,10 @@ const phoneCtx = reactive({
 	pickSong: (on: boolean) => playSong(on),
 	paintCell: (i: number, slot: number | null) => paintChainCell(i, slot),
 	stepRepeat: (i: number) => setChainRepeat(i, false),
+	// The phone's Song sheet (item 112): a pattern into another, and any pattern's ambient sounds
+	copySlot,
+	ambience: slotAmbience,
+	toggleAmbience: toggleAmbientIn,
 	// The Play view's tap: a step turned on while stopped plays as it will (a beginner hears what a
 	// pad does); not while its machine or slot is muted
 	tapStep: (i: number, r: number) => {
@@ -6541,37 +6556,55 @@ useAudioRest(audioCtx, {
 	}
 }
 
-/* Mod: the desktop's LFO and Noise cards (PR 106) side by side, or one over the other on a
-   narrow phone (568 px: side by side, the LFO's screen and patch bay were squeezed) */
+/* Mod: the desktop's LFO and Noise cards (PR 106), one over the other, each as wide as the page and
+   the two filling it (item 112, way B of two mockups; side by side from 700 px until then, half the
+   page empty). The LFO as the Full view has it since item 117, its knobs and keys in a column at the
+   right; the knobs and the keys larger where there's room */
 .pl-mod {
+	--mod-knob: 44px;
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr);
 	gap: 8px;
-	align-items: stretch;
-	align-content: center;
 	height: 100%;
 }
 
-@media (max-width: 699.98px) {
-	.pl-mod {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 6px;
-	}
+@media (max-height: 340px) {
+	.pl-mod { gap: 6px; }
 }
+
+@media (min-height: 375px) {
+	.pl-mod { --mod-knob: 54px; }
+}
+
+.pl-mod:not(.pv-mod) > .module { min-height: 0; }
+.pl-mod:not(.pv-mod) :deep(:is(.pt-card, .pt-collapse-body, .gen-panel, .noise-inline, .knob-group, .noise-group, .knob-stack)) {
+	display: grid;
+	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+	flex: 1 1 auto;
+	height: 100%;
+	min-height: 0;
+	margin: 0;
+	box-sizing: border-box;
+}
+.pl-mod:not(.pv-mod) > .module.noise > .noise-tv-bg,
+.pl-mod:not(.pv-mod) > .module.noise > .noise-tv-bg > :deep(.pt-card) { min-height: 0; padding-block: 0; }
+.pl-mod:not(.pv-mod) :deep(.knob-wrapper) { width: var(--mod-knob) !important; }
+.pl-mod:not(.pv-mod) :deep(.has-column .lv-main) {
+	grid-template: "screen side" minmax(0, 1fr) "bay side" 48px / minmax(0, 1fr) calc(var(--mod-knob) * 2 + 64px);
+	padding: 8px 10px;
+}
+.pl-mod:not(.pv-mod) :deep(.lv-side) { flex-direction: row; gap: 8px; }
+.pl-mod:not(.pv-mod) :deep(.has-column .lk-key) { width: 38px; height: 34px; }
+.pl-mod:not(.pv-mod) :deep(.noise-main) { grid-template: minmax(0, 1fr) / auto minmax(0, 1fr); column-gap: 18px; height: 100%; padding-block: 6px; }
+.pl-mod:not(.pv-mod) :deep(.mask-col) { height: 100%; }
+.pl-mod:not(.pv-mod) :deep(.mask-stack) { display: grid; grid-template-rows: repeat(2, minmax(0, 46px)); align-content: center; gap: 6px; height: 100%; }
+.pl-mod:not(.pv-mod) :deep(.mask-stack .pt-btn) { height: 100%; font-size: 12px; }
 
 .pl-mod>.module {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
-}
-
-.pl-mod>.module.noise>.noise-tv-bg> :deep(.pt-card) {
-	padding-top: 8px;
-	padding-bottom: 14px;
-}
-
-.pl-mod>.module.noise :deep(.pt-collapse-body) {
-	margin-top: 0;
 }
 
 .pl-mod>.module.noise>.noise-tv-bg,

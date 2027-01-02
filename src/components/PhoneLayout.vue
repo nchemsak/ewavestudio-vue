@@ -203,8 +203,18 @@
 						<LevelMeter class="pl-smeter" :read="ctx.stripMeter" :active="ctx.viewActive" :label="`${ctx.strip.name} level meter`" />
 						<span class="pl-slv" aria-hidden="true">{{ Math.round(ctx.strip.level * 100) }}</span>
 					</div>
-					<!-- Sound and Pattern: step through the six, a tap on the name lists them, a dice -->
-					<div class="pl-pick pl-p-sound">
+					<!-- Phone mode (item 112): Sound and Pattern share a row, a tap on a name lists the six, and a dice
+						 in each. Until then Sound had the row, with arrows at its ends, and the pattern presets were in Edit -->
+					<div v-if="!play" class="pl-p-sound pl-halves">
+						<div v-for="h in halves" :key="h.id" class="pl-half">
+							<button type="button" class="pl-hname" aria-haspopup="dialog" :aria-label="`All ${h.id}s`" @click="list = h.id"><span class="pl-cap" aria-hidden="true">{{ h.id }} ▾</span><b>{{ h.name }}</b></button>
+							<button type="button" class="pl-dice" :aria-label="`Random ${h.id}`" :title="`Random ${h.id}`" @click="h.roll()">
+								<DiceFace :size="30" :rolls="h.rolls" :start="h.start" song />
+							</button>
+						</div>
+					</div>
+					<!-- The Play view's: step through the six, a tap on the name lists them, a dice -->
+					<div v-else class="pl-pick pl-p-sound">
 						<div class="pl-stepper" role="group" aria-label="Sound">
 							<button type="button" class="pl-arr" aria-label="Previous sound" @click="stepSound(-1)">◂</button>
 							<button type="button" class="pl-val" aria-label="All sounds" @click="list = 'sound'"><span class="pl-cap" aria-hidden="true">Sound</span>{{ soundName }}</button>
@@ -216,15 +226,15 @@
 					</div>
 					<!-- Phone mode (item 62, B of three mockups): the patterns A–F, a tap switching at the bar
 						 while playing, as the rail's, then Loop | Song: the pattern tapped over and over, or the
-						 whole song. The pattern presets are in Edit. The Play view has A–F along the bottom, and its
-						 presets here -->
+						 whole song, and SONG tapped again opens the song, to build it (item 112). The Play view has
+						 A–F along the bottom, and its pattern presets here -->
 					<div v-if="!play" class="pl-p-pattern pl-songrow">
 						<div class="pl-slots" role="radiogroup" aria-label="Pattern">
 							<button v-for="(n, i) in ctx.slotNames" :key="n" type="button" role="radio" class="pl-slot"
 								:class="{ on: ctx.currentSlot === i, queued: ctx.queuedSlot === i, empty: !ctx.slots[i]?.filled }" :aria-checked="ctx.currentSlot === i ? 'true' : 'false'"
 								:style="slotColour(Number(i))" :aria-label="`Pattern ${n}`" @click="ctx.chooseSlot(i)">{{ n }}</button>
 						</div>
-						<LoopSong look="phone" v-bind="loopSong" @pick="ctx.pickSong" />
+						<LoopSong look="phone" v-bind="loopSong" @pick="ctx.pickSong" @build="openSongSheet" />
 					</div>
 					<div v-else class="pl-pick pl-p-pattern">
 						<div class="pl-stepper" role="group" aria-label="Pattern">
@@ -253,9 +263,9 @@
 							<button type="button" aria-label="More swing" v-bind="hold(() => stepSwing(1))">+</button>
 						</div>
 						<!-- Edit (item 23): Oct, Note, Shift, Reverse and Loudness (Drift: Bars and Copy) in a sheet; in
-							 phone mode the pattern presets too (item 62) -->
+							 phone mode the way to the song too (item 112) -->
 						<button type="button" class="pl-mini pl-edit" aria-haspopup="dialog"
-							:title="`${play ? '' : 'Pattern presets, '}${drift ? 'bars and Copy' : 'octave, note, Shift, Reverse and loudness'}`" @click="list = 'edit'">Edit</button>
+							:title="`${drift ? 'Bars and Copy' : 'Octave, note, Shift, Reverse and loudness'}${play ? '' : ', and the song'}`" @click="list = 'edit'">Edit</button>
 					</div>
 					<!-- The Play view's box under Edit, the instrument's own: the Synth's waves (item 51, part 2;
 						 DrumSequencer's #padwaves), and since item 97 Bass's Saw, Square and Sub and a key for
@@ -341,9 +351,13 @@
 		<!-- The Song sheet (item 62, the brush: B of three mockups): a pattern picked above, then a cell
 			 tapped puts it there, or takes it out where it's there already; a cell held steps its ×N
 			 (×1, ×2, ×4, ×8). The pattern picked is only the brush: what plays doesn't change. Song,
-			 beside it, plays the song. The Simple view's; phone mode builds no song (Roll a song makes
-			 one) -->
-		<template v-if="songSheet">
+			 beside it, plays the song. The Simple view's; phone mode's is smaller, with Copy and the ambient
+			 sounds (PhoneSongSheet.vue, item 112) -->
+		<template v-if="songSheet && !play">
+			<div class="pl-scrim" @click="songSheet = false"></div>
+			<PhoneSongSheet :ctx="ctx" @close="songSheet = false" />
+		</template>
+		<template v-if="songSheet && play">
 			<div class="pl-scrim" @click="songSheet = false"></div>
 			<div class="pl-sheet pv-songsheet" role="dialog" aria-modal="true" aria-label="Build the song">
 				<div class="pl-ehead"><span class="pl-cap">Build the song</span>
@@ -384,22 +398,12 @@
 		<!-- Edit (the plan's item 23): what the Pads page had on a row of small buttons, in big ones.
 			 It stays open, for Oct or Shift pressed a few times; ✕ or a tap outside closes it -->
 		<div v-if="list === 'edit'" class="pl-sheet pl-editsheet" role="dialog" aria-modal="true" :aria-label="drift ? 'Edit the bars' : 'Edit the pattern'">
-			<!-- Phone mode's pattern presets (item 62): here, the Pads page's row being A–F and Song -->
+			<!-- Phone mode's has the way to the song too (item 112), in words: on the Pads page it's SONG pressed again -->
 			<div class="pl-ehead">
-				<div v-if="!play" class="pl-pick pl-epat">
-					<div class="pl-stepper" role="group" aria-label="Pattern">
-						<button type="button" class="pl-arr" aria-label="Previous pattern" @click="stepPattern(-1)">◂</button>
-						<button type="button" class="pl-val" aria-label="All patterns" @click="list = 'pattern'"><span class="pl-cap" aria-hidden="true">Pattern</span>{{ patternName }}</button>
-						<button type="button" class="pl-arr" aria-label="Next pattern" @click="stepPattern(1)">▸</button>
-					</div>
-					<button type="button" class="pl-dice" aria-label="Random pattern" title="Random pattern" @click="rollPattern(); patternRolls++">
-						<DiceFace :size="30" :rolls="patternRolls" :start="3" song />
-					</button>
-				</div>
-				<span v-else class="pl-cap">{{ drift ? 'Bars' : 'Octave and note' }}</span>
+				<span class="pl-cap">{{ drift ? 'Bars' : 'Octave and note' }}</span>
+				<button v-if="!play" type="button" class="pt-btn pl-build" aria-haspopup="dialog" @click="list = null; openSongSheet()">Build the song</button>
 				<button type="button" class="pl-icon" aria-label="Close" title="Close" @click="list = null">✕</button>
 			</div>
-			<span v-if="!play" class="pl-cap">{{ drift ? 'Bars' : 'Octave and note' }}</span>
 			<template v-if="drift">
 				<div class="pl-erow" role="radiogroup" aria-label="Drift bars">
 					<button v-for="n in [4, 8]" :key="n" type="button" role="radio" class="pt-btn"
@@ -543,6 +547,7 @@ import { TRIPLET_SWING, nextStop } from '../lib/knobDetents';
 import { feelText, SWING_STEPS, MIN_BPM, MAX_BPM } from '../lib/tempoKeys';
 import { useHoldRepeat } from '../composables/useHoldRepeat';
 import { useLayer } from '../composables/useLayer';
+import { useSongBrush } from '../composables/useSongBrush';
 import { arrowTo, isPlainClick } from '../lib/press';
 import { count } from '../lib/analytics';
 import { DRUM_RANGES, GHOST_VEL, everyBars } from '../audio/drums';
@@ -560,6 +565,7 @@ import { DRIFT_FOLLOW_LENGTH } from '../lib/machines/drift';
 // 800 kB limit: docs/checks.md)
 const TempoDial = defineAsyncComponent(() => import('./TempoDial.vue'));
 const SwingFeel = defineAsyncComponent(() => import('./SwingFeel.vue')); // (likewise)
+const PhoneSongSheet = defineAsyncComponent(() => import('./PhoneSongSheet.vue'));
 // Drift's pads too (item 83): fetched as this layout shows, so they're there before Drift is picked
 const loadDriftPhonePads = () => import('./DriftPhonePads.vue');
 const DriftPhonePads = defineAsyncComponent(loadDriftPhonePads);
@@ -759,41 +765,15 @@ onBeforeUnmount(() => { ctx.menuOpen = false; });
 const list = ref<null | 'sound' | 'pattern' | 'edit'>(null);
 
 const styleList = ref(false); // Roll a song's style list, open over the pads (StylePicker.vue)
-// The Song sheet (item 62): the brush starts as the pattern showing, each time it opens
+// The Song sheet (item 62): the brush (useSongBrush.ts) starts as the pattern showing, each time it
+// opens; phone mode's is a component of its own
 const songSheet = ref(false);
-const brushSlot = ref(0);
+const { brush: brushSlot, cellLabel, cellDown, cellUp, cellTap } = useSongBrush(ctx);
 function openSongSheet() {
 	brushSlot.value = ctx.currentSlot;
 	songSheet.value = true;
 	count('song/sheet');
 }
-const cellLabel = (i: number) => {
-	const c = ctx.chain[i];
-	return c == null ? `Cell ${i + 1}: empty` : `Cell ${i + 1}: pattern ${ctx.slotNames[c]}${(ctx.chainRepeats[i] ?? 1) > 1 ? ` ×${ctx.chainRepeats[i]}` : ''}`;
-};
-// A cell tapped: the brush's pattern there, or the cell emptied where it's there already. Held
-// (HOLD_MS, as a pad): its ×N, and the tap that ends the hold does nothing
-let cellTimer: ReturnType<typeof setTimeout> | null = null;
-let cellHeld = false;
-function cellDown(i: number) {
-	cellHeld = false;
-	cellUp();
-	cellTimer = setTimeout(() => {
-		cellTimer = null;
-		if (ctx.chain[i] == null) return;
-		cellHeld = true;
-		ctx.stepRepeat(i);
-	}, HOLD_MS);
-}
-function cellUp() {
-	if (cellTimer) clearTimeout(cellTimer);
-	cellTimer = null;
-}
-function cellTap(i: number) {
-	if (cellHeld) { cellHeld = false; return; }
-	ctx.paintCell(i, ctx.chain[i] === brushSlot.value ? null : brushSlot.value);
-}
-
 // Tempo and swing (item 72, note 17; src/lib/tempoKeys.ts): − / + run while held, the tempo's
 // number drags up or down and, tapped, opens the dial of common tempos; swing in 5 % steps
 const { hold, drag } = useHoldRepeat();
@@ -842,16 +822,15 @@ const soundName = computed(() => {
 	const p = ctx.presets.find((x: any) => x.id === ctx.activePresetId);
 	if (p) return p.label;
 	if (ctx.rolled('sound')) return 'Rolled';
-	return props.play ? '—' : 'Sound';
+	return '—';
 });
 const patternName = computed(() => {
 	const p = ctx.patterns.find((x: any) => x.id === ctx.activePatternId);
 	if (p) return p.label;
 	if (ctx.rolled('pattern')) return 'Rolled';
-	if (props.play && !drift.value) return '—';
 	// Drift's bars that aren't a progression: your own, or nothing held yet
 	if (drift.value) return (ctx.drift.chords as boolean[][]).slice(0, ctx.drift.length).some((r) => r.some(Boolean)) ? 'Own' : 'None';
-	return 'Pattern';
+	return '—';
 });
 function chooseSound(id: string) {
 	lastSound.value = ctx.presets.findIndex((p: any) => p.id === id);
@@ -875,6 +854,11 @@ function stepPattern(d: number) {
 }
 function rollSound() { ctx.randomSound(); }
 function rollPattern() { ctx.randomPattern(); }
+// Phone mode's row of the two (item 112)
+const halves = computed(() => [
+	{ id: 'sound' as const, name: soundName.value, rolls: soundRolls.value, start: undefined, roll: () => { rollSound(); soundRolls.value++; } },
+	{ id: 'pattern' as const, name: patternName.value, rolls: patternRolls.value, start: 3, roll: () => { rollPattern(); patternRolls.value++; } },
+]);
 
 // Pads: a tap turns a step on or off; a hold (400 ms) opens its note; a finger drawn across
 // pads paints them all the way the first one went (on, or off), as a drag does on the desktop.
@@ -1082,7 +1066,7 @@ function padLabel(i: number) {
 // back to what opened it (item 86; useLayer.ts). The dial has its own (TempoDial.vue)
 const root = ref<HTMLElement | null>(null);
 const sheet = (sel: string) => () => root.value?.querySelector<HTMLElement>(sel);
-useLayer(songSheet, sheet('.pv-songsheet'), () => { songSheet.value = false; });
+useLayer(() => props.play && songSheet.value, sheet('.pv-songsheet'), () => { songSheet.value = false; });
 useLayer(list, sheet('.pl-editsheet, .pl-list'), () => { list.value = null; });
 useLayer(() => held.value !== null, sheet('.pl-picker'), () => { held.value = null; });
 useLayer(() => ctx.menuOpen, sheet('.pl-menu'), () => { ctx.menuOpen = false; });
@@ -2529,12 +2513,15 @@ function hzText(hz: number) {
 .theme-sunrise .pl-slot.on { background: var(--slot); color: var(--slot-ink); box-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 0 10px color-mix(in oklch, var(--slot), transparent 45%); }
 .pl-slot.queued { box-shadow: 0 2px 0 rgba(0, 0, 0, .35), inset 0 0 0 2px var(--hw-led); }
 .pl-slot:active { transform: translateY(1px); }
-/* Edit's pattern presets (phone mode) */
-/* Edit's 44 px, as its other buttons (item 23): the arrows inside the stepper's 1 px border */
-.pl-epat { flex: 1; margin-right: 8px; height: 46px; }
-.pl-epat .pl-stepper { flex: 1; height: 46px; }
-.pl-epat .pl-arr { display: block; width: 44px; font-size: 16px; padding: 0; }
-.pl-epat .pl-dice { width: 46px; height: 46px; }
+/* Sound and Pattern, a half each (item 112): the name, which opens its list, and its dice in one box */
+.pl-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.pl-half { min-width: 0; height: var(--row); display: flex; align-items: center; border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 40%); border-radius: 10px; background: var(--pt-inset); }
+.pl-hname { flex: 1; min-width: 0; height: 100%; display: grid; align-content: center; justify-items: start; gap: 1px; padding: 0 0 0 9px; border: 0; background: none; color: var(--pt-text); font: 700 13px/1.1 var(--pt-font); text-align: left; }
+.pl-hname .pl-cap { white-space: nowrap; letter-spacing: .04em; }
+.pl-hname b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.pl-half .pl-dice { flex: none; width: 42px; height: 100%; }
+/* Edit's way to the song, a finger tall */
+.pl-build { margin-left: auto; margin-right: 8px; height: 44px; padding: 0 16px; }
 
 /* Small phones (an iPhone SE is 667 px wide sideways; the first one 568). Last in the file, so
    they win over the rules they change (until PR 73 they came first, and the 720 px ones never
