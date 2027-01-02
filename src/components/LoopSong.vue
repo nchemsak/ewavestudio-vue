@@ -131,6 +131,7 @@ function onKey(e: KeyboardEvent) {
 /* (a phone's, beside Roll a song and REC on one line: item 120) */
 @media (max-width: 399.98px) {
     .ls-desk { --ls-side: 56px; }
+    .ls-desk .ls-side:first-child .ls-word { display: none; }
 }
 
 @media (max-width: 359.98px) {

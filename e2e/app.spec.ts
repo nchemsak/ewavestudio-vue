@@ -5369,8 +5369,8 @@ test('item 50: the presets in their sections\' headers, on one line; the display
 		expect(t.display!.left, at).toBeGreaterThanOrEqual(t.card!.left);
 		expect(t.display!.right, at).toBeLessThanOrEqual(t.card!.right);
 		expect(t.display!.bottom, at).toBeLessThanOrEqual(t.card!.bottom);
-		// REC, Roll a song and Play in the same row (in the rail from 1200 px, items 32 to 83)
-		expect(t.keys, at).toEqual(['Record a take', 'Roll a song', 'Play']);
+		// REC, Roll a song and Play in the same row (in the rail from 1200 px, items 32 to 83; in a small window Play is at its foot, item 120)
+		expect(t.keys, at).toEqual(['Record a take', 'Roll a song', ...(width < 720 ? [] : ['Play'])]);
 		expect(t.railKeys, at).toBeNull();
 		if (width >= 1200) {
 			// After Swing; the row no taller than the knobs need
@@ -12927,7 +12927,7 @@ const tourCounted = (p: Page): Promise<string[]> => p.evaluate(() => (window as 
 // What each step's ring goes round, in each view, and what else is lit with it
 const ANY_PAD = '.padTEST, .pl-pad';
 const TOUR: Record<TourView, [title: string, control: string, area?: string][]> = {
-	full: [['Press Play', '.ds-transport .tk-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.ik-key[data-machine="drums"], .mr-row[data-machine="drums"]'], ['Roll a song', '.ds-transport .tk-songs'], ['Keep it', '.pc-file > .pc-btn', '.pc-toolbar'], ['Four more?', '.about-key, .sm-btn', '.pc-toolbar'],
+	full: [['Press Play', '.ds-transport .tk-play, .ds-foot .tk-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.ik-key[data-machine="drums"], .mr-row[data-machine="drums"]'], ['Roll a song', '.ds-transport .tk-songs'], ['Keep it', '.pc-file > .pc-btn', '.pc-toolbar'], ['Four more?', '.about-key, .sm-btn', '.pc-toolbar'],
 		['Change the sound', '.ds-sound-head .head-presets'], ['Step on a pedal', '.module.fx .footswitch'], ['Write a tune', '.ds-compose .mm-gen-bar'], ['Try pattern B', '.mr-slots .mr-slot']],
 	simple: [['Press Play', '.pv-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.pv-mcard[data-machine="drums"]'], ['Roll a song', '.pv-songs'], ['Keep it', '.pl-menukey'], ['Four more?', '.pl-menukey'],
 		['Change the sound', '.pl-p-sound'], ['Step on a pedal', '.pv-fx .footswitch'], ['Write a tune', '.pl-melody .mm-gen-bar'], ['Try pattern B', '.pv-slots .pv-slot']],
@@ -21765,7 +21765,7 @@ test('item 93: the logo at the top bar\'s left, in the colours of the theme, wit
 		await expect(home, `${width}`).toBeVisible({ visible: sun });
 		if (!sun) continue;
 		const logo = (await home.boundingBox())!, file = (await page.getByRole('button', { name: 'File ▾' }).boundingBox())!;
-		const title = (await songName(page).boundingBox())!, redo = (await page.getByRole('button', { name: 'Redo', exact: true }).boundingBox())!;
+		const title = (await songName(page).boundingBox())!, redo = width < 720 ? file : (await page.getByRole('button', { name: 'Redo', exact: true }).boundingBox())!; // (in the File menu there: item 120)
 		expect(logo.x + logo.width, `${width}`).toBeLessThanOrEqual(file.x);
 		expect(redo.x + redo.width, `${width}`).toBeLessThanOrEqual(title.x);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}`).toBe(true);
@@ -22461,14 +22461,16 @@ test('item 116: in the Full view it\'s a small window: nothing behind it moves, 
 	for (const [width, height] of [[1600, 900], [1280, 720], [820, 1180], [390, 844]]) {
 		await page.setViewportSize({ width, height });
 		const at = `${width} × ${height}`, tall = await page.evaluate(() => document.documentElement.scrollHeight);
-		await helperKey(page).click();
-		await expect(helperKey(page), at).toHaveAttribute('aria-expanded', 'true');
+		// (in a small window its switch in the settings shows and hides it: item 120)
+		const inGear = width < 720, turn = async (show: boolean) => { if (inGear) { await openSettings(page); await page.getByRole('switch', { name: 'Guitar helper' }).click(); if (!show) await page.keyboard.press('Escape'); } else await helperKey(page).click(); };
+		await turn(true);
+		if (!inGear) await expect(helperKey(page), at).toHaveAttribute('aria-expanded', 'true');
 		await guitarShows(page, 'Am', 'NextF');
 		for (const what of ['Play along', 'Chords']) { await guitarSwitch(page, what).click(); await fits(`${at}, ${what}`); }
 		expect(await page.evaluate(() => document.documentElement.scrollHeight), at).toBe(tall);
-		await helperKey(page).click();
+		await turn(false);
 		await expect(sheet, at).toHaveCount(0);
-		await expect(helperKey(page), at).toHaveAttribute('aria-expanded', 'false');
+		if (!inGear) await expect(helperKey(page), at).toHaveAttribute('aria-expanded', 'false');
 	}
 	// The app stays in use: a pad turned on by a click, Tab not kept in the window
 	await page.setViewportSize({ width: 1440, height: 900 });
