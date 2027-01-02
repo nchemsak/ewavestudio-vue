@@ -347,8 +347,8 @@ files.
     doesn't change what plays (a pattern picked would stop the song while it plays: the brush
     is only the brush). The cell playing is lit, those with the brush's pattern ringed. Each
     change is one undo step. ✕, Esc or a tap outside closes it. Counted as `song/sheet`. Like
-    the Full view's chain, the cells' Chop marks stay the Full view's. Phone mode has none: Roll
-    a song makes its songs (docs/phone.md, "Songs on a phone").
+    the Full view's chain, the cells' Chop marks stay the Full view's. The brush is
+    `useSongBrush.ts`, which **phone mode's smaller sheet** uses too (item 112: docs/phone.md, "Songs on a phone"; it had none until then).
   - **No ▶ on the cells** (item 99, the maintainer's note 8 after PR 220: "remove the Play buttons on the BUILD THE
     SONG popup...it's confusing"): a cell is only painted, cleared or held for its ×N, and its letter sits in its
     middle. The jump below is the Full view's alone now (docs/patterns.md, "The transport's display").

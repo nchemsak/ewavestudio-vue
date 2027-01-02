@@ -40,6 +40,7 @@ import { computed, ref } from 'vue';
 import Knob from './Knob.vue';
 import { AMBIENT_NAMES, ambientKeys, breatheWords, distanceWords, type AmbientSound, type SlotAmbience } from '../lib/machines/ambience';
 import { SLOT_NAMES, slotColour } from '../lib/patterns/slots';
+import { AMBIENCE_ICONS as ICONS } from './ambienceIcons';
 
 const props = defineProps<{ lists: SlotAmbience; slotIndex: number }>();
 const emit = defineEmits<{ (e: 'toggle', s: AmbientSound): void }>();
@@ -50,23 +51,6 @@ const on = computed(() => props.lists[props.slotIndex] ?? []);
 const name = computed(() => SLOT_NAMES[props.slotIndex]);
 const pct = computed(() => `${Math.round(level.value * 100)}%`);
 const turning = ref(''); // the knob being turned: its value over it
-
-// The pictures, drawn in one line each (and what's filled)
-const CLOUD = 'M9 18.5h14a4.8 4.8 0 0 0 .5-9.6A7 7 0 0 0 10 8a5.3 5.3 0 0 0-1 10.5z';
-const ICONS: Record<AmbientSound, { line: string; solid?: string }> = {
-    rain: { line: `${CLOUD}M11 22l-1.6 4.5M16.4 22l-1.6 4.5M21.8 22l-1.6 4.5` },
-    waves: { line: 'M2.5 12c2.6-4 5.4-4 8 0s5.4 4 8 0 5.4-4 8 0M2.5 18.5c2.6-4 5.4-4 8 0s5.4 4 8 0 5.4-4 8 0M2.5 25c2.6-4 5.4-4 8 0s5.4 4 8 0 5.4-4 8 0' },
-    crickets: {
-        line: 'M13.5 18.5L8 8.5 2.5 25.5M24.5 15c.6-4 2.6-6.5 5.5-7.5M12.5 21.5L11 26M18 21.500l1.800 4.500',
-        solid: 'M4.500 19.500C9 15.500 17 14.500 21.500 17c1.600.9 1.700 3.300 0 4.200-4.500 1.600-12 1.300-17-1.700zM21.500 17.600a2.500 2.500 0 1 0 5 0a2.500 2.500 0 1 0-5 0z',
-    },
-    wind: { line: 'M3 12h15.500a3.700 3.700 0 1 0-3.700-3.700M3 17h22a3.700 3.700 0 1 1-3.700 3.700M3 22h10.500a3 3 0 1 1-3 3' },
-    thunder: { line: CLOUD, solid: 'M17.500 14l-5 7.500h4l-2 7 7-9h-4.200l2.200-5.500z' },
-    coyotes: { line: 'M5.500 28.500c-1.500-7.500 2-13.500 6.500-18.500L11.500 4 16 7.500 25.500 2.500l.8 3.800-5 5c1.500 5 2.500 11 2 17.200h-3.600l-1-5.500c-1.300 1.700-1.900 3.500-1.900 5.500z', solid: 'M16.200 10.200a1.200 1.200 0 1 0 2.400 0a1.200 1.200 0 1 0-2.400 0zM2.500 7.500a2.800 2.800 0 1 0 5.600 0a2.800 2.800 0 1 0-5.600 0z' },
-    stream: { line: 'M19 3c0 6-13.500 6-13.500 12.500S19 22 19 29M26.500 3c0 8.500-13.500 8.500-13.500 12.500 0 3.500 13.500 4.500 13.500 13.500' },
-    birds: { line: 'M3 26.500h26M12 26.500v-3.500M16.500 26.500v-3.500M4 20.500c3-.3 4.500-2.500 5.500-5.500C10.800 10.500 14 7 18 7a5 5 0 0 1 5 4.500l4 1.300-4 1.800c0 5-4 8.400-9 8.400-3.500 0-6.500-.7-10-2.500zM11.500 16.500c2.500 1.500 5 1 7-1', solid: 'M18.300 11.200a1.200 1.200 0 1 0 2.400 0a1.200 1.200 0 1 0-2.400 0z' },
-    train: { line: 'M12.500 3.500L5 28.500M19.500 3.500L27 28.500M10 8.500h12M8.300 14.500h15.400M6.300 21h19.400M4.500 27h23' },
-};
 </script>
 
 <style scoped>

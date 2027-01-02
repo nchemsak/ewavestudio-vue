@@ -60,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, nextTick, onBeforeUnmount, ref, watch, type FunctionalComponent, type Ref } from 'vue';
+import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch, type FunctionalComponent, type Ref } from 'vue';
 import { plateSpelling } from '../audio/drift';
 import { arrowTo } from '../lib/press';
 import { count } from '../lib/analytics';
@@ -75,6 +75,7 @@ import { guitar, setGuitar } from '../composables/useGuitar';
 import { useLayer } from '../composables/useLayer';
 import GuitarIcon from './GuitarIcon.vue';
 import GuitarNeck from './GuitarNeck.vue';
+import { pageFloor } from '../lib/pageFloor';
 
 const props = defineProps<{
     open: boolean;
@@ -192,10 +193,13 @@ const settings = computed((): Switch[] => [
 // The window's place START
 const LEAST = { w: 360, h: 264 }, KEPT = 'guitar-window';
 const room = ref({ w: innerWidth, h: innerHeight });
-const measure = () => { room.value = { w: document.documentElement.clientWidth, h: innerHeight }; };
-addEventListener('resize', measure);
+const measure = () => { room.value = { w: document.documentElement.clientWidth, h: pageFloor() }; };
+// (and a frame later: a window just made small has the instruments along its foot only then)
+const measureSoon = () => { measure(); requestAnimationFrame(measure); };
+addEventListener('resize', measureSoon);
 watch(() => props.open, measure);
-onBeforeUnmount(() => removeEventListener('resize', measure));
+onMounted(measureSoon); // (open as it's first fetched)
+onBeforeUnmount(() => removeEventListener('resize', measureSoon));
 // Where it was put; until then at the app's right edge over the pads, and at the foot of a narrower page
 const put = ref<Box | null>(readBox(remembered(KEPT)));
 const box = computed(() => {

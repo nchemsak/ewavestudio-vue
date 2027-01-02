@@ -3403,8 +3403,14 @@ test('laid out like hardware: the pads\' piece, four boxes, the open part, their
 		const last = pedals[2];
 		const sideL = pedals[0].x - fx.left, sideR = fx.right - (last.x + last.width);
 		expect(Math.abs(sideL - sideR), `${at}: pedals centred`).toBeLessThanOrEqual(2);
-		// The arrow keys move between the tabs, round to the first
+		// The arrow keys move between the tabs, round to the first (past Song, a fourth under 720 px: item 112)
 		await page.keyboard.press('ArrowRight');
+		await expect(tab('Song'), at).toHaveCount(width < 720 ? 1 : 0);
+		if (width < 720) {
+			await expect(tab('Song')).toBeFocused();
+			await expect(page.locator('.ds-rail'), at).toBeVisible();
+			await page.keyboard.press('ArrowRight');
+		}
 		await expect(tab('Compose')).toBeFocused();
 		await expect(tab('Compose')).toHaveAttribute('aria-selected', 'true');
 		await expect(page.locator('.module.melody'), at).toBeVisible();
@@ -3453,7 +3459,8 @@ test('every control can be clicked, none drawn over by another, at every width, 
 			await showKey(page, machine).click();
 			for (const tab of tabs) {
 				if (tab) await page.getByRole('tab', { name: tab, exact: true }).click();
-				expect(await covered(), `${width} px, ${machine}${tab ? `, ${tab} tab` : ''}`).toEqual([]);
+				// (polled: Play slides into a small window's foot, item 112, and what's really covered stays so)
+				await expect.poll(covered, `${width} px, ${machine}${tab ? `, ${tab} tab` : ''}`).toEqual([]);
 			}
 		}
 		await showKey(page, 'Synth').click();
@@ -5366,11 +5373,9 @@ test('item 50: the presets in their sections\' headers, on one line; the display
 			expect(t.display!.left, at).toBeGreaterThan(t.swing!.right);
 			expect(t.card!.height, at).toBeLessThan(130);
 		} else {
-			// A row of its own in the card, with the keys: at the card's top beside the rail
-			// (720–1199 px, item 71's 9B: the empty band over Volume, Tempo and Swing closed), under
-			// the knobs on a phone's width
-			if (width >= 720) expect(t.display!.bottom, at).toBeLessThan(t.swing!.top);
-			else expect(t.display!.top, at).toBeGreaterThan(t.swing!.bottom);
+			// A row of its own at the card's top (beside the rail since item 71; on a phone's width, where
+			// it was under the knobs, since item 112)
+			expect(t.display!.bottom, at).toBeLessThan(t.swing!.top);
 			// Beside the rail (720–1199 px), the card as tall as the rail
 			if (width >= 720) expect(Math.abs(t.card!.height - t.rail!.height), at).toBeLessThanOrEqual(1);
 		}
@@ -9749,6 +9754,7 @@ test('Melody Maker: Generate is the card\'s last line, and the screen says to pr
 	expect(wide.k.y).toBeGreaterThan(wide.s.y + wide.s.height);
 	await page.setViewportSize({ width: 390, height: 1200 });
 	await openPart(page, 'Compose');
+	await expect(card.locator('.mm-kb .kb-white')).toHaveCount(7); // (the card fits itself to its width a frame later: one octave, then these lines)
 	const narrow = await at();
 	expect(narrow.g.y).toBeGreaterThan(narrow.r.y + narrow.r.height);
 	expect(narrow.r.y).toBeGreaterThan(narrow.k.y + narrow.k.height);
@@ -10070,6 +10076,13 @@ test.describe('Phone mode', () => {
 		return page.getByRole('dialog', { name: /^Edit the / });
 	};
 	const closeEdit = (page: Page) => page.getByRole('dialog', { name: /^Edit the / }).getByRole('button', { name: 'Close' }).click();
+	// A preset, from the list its name opens (item 112: Sound and Pattern share a row, without arrows)
+	const fromList = async (page: Page, kind: 'sound' | 'pattern', name: string) => {
+		const key = page.getByRole('button', { name: `All ${kind}s`, exact: true });
+		await key.click();
+		await page.getByRole('dialog', { name: kind === 'sound' ? 'Sounds' : 'Patterns' }).getByRole('button', { name }).click();
+		await expect(key).toContainText(name);
+	};
 	async function holdPad(page: Page, i: number) {
 		const box = (await phonePads(page).nth(i).boundingBox())!;
 		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -10121,9 +10134,9 @@ test.describe('Phone mode', () => {
 		await expect(phonePads(page).nth(0)).toHaveAttribute('aria-pressed', 'false');
 
 		// No Clear since PR 72 (☰ → Reset… clears): the row under Sound (A–F and Song since item 62)
-		// is laid out as the Sound row
+		// is as wide as the Sound and Pattern one (item 112)
 		await expect(page.getByRole('button', { name: 'Clear', exact: true })).toHaveCount(0);
-		const soundRow = (await page.getByRole('group', { name: 'Sound', exact: true }).locator('xpath=..').boundingBox())!;
+		const soundRow = (await page.locator('.pl-presets').boundingBox())!;
 		const patternRow = (await page.locator('.pl-songrow').boundingBox())!;
 		expect(patternRow.x).toBe(soundRow.x);
 		expect(patternRow.width).toBe(soundRow.width);
@@ -10492,9 +10505,9 @@ test.describe('Phone mode', () => {
 	// phone 320 px tall), a channel strip for the machine shown, Oct, Note, Shift, Reverse and Loudness
 	// in the Edit sheet; and the top bar doesn't move when the page changes
 	test('item 23: bigger controls, a channel strip per machine, the Edit sheet; the top bar stays put', async ({ page }) => {
-		// (the pattern presets in Edit since item 62, A–F and Song in their row: its own test)
-		const side = ['Previous sound', 'Next sound', 'Random sound', 'Tempo −1', 'Tempo +1', 'Less swing', 'More swing', 'Edit'];
-		// (the steppers' arrows are inside a 1 px border: 2 px less)
+		// (Sound and Pattern share a row since item 112, A–F and Song have one: their own tests)
+		const side = ['All sounds', 'Random sound', 'All patterns', 'Random pattern', 'Tempo −1', 'Tempo +1', 'Less swing', 'More swing', 'Edit'];
+		// (a name is inside a 1 px border: 2 px less)
 		for (const [w, h, min] of [[568, 320, 38], [683, 331, 42], [844, 390, 42]]) {
 			await page.setViewportSize({ width: w, height: h });
 			for (const name of side) {
@@ -10829,8 +10842,7 @@ test.describe('Phone mode', () => {
 	});
 
 	test('Reset in the menu asks first, then resets the pads (and the sound, if asked); Undo brings them back', async ({ page }) => {
-		await page.getByRole('button', { name: 'Next sound' }).click();
-		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText(PRESETS[0].label);
+		await fromList(page, 'sound', PRESETS[0].label);
 		for (const i of [0, 4, 8]) await phonePads(page).nth(i).click();
 		await (await edit(page)).getByRole('button', { name: 'Octave up' }).click();
 		await closeEdit(page);
@@ -10953,14 +10965,9 @@ test.describe('Phone mode', () => {
 		await page.keyboard.press('End');
 		await expect(cutoff).toHaveAttribute('aria-valuenow', '4000');
 
-		// The steppers are Bass's presets
-		await page.getByRole('button', { name: 'Next sound' }).click();
-		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText('Sub');
-		// (the pattern presets in Edit since item 62)
-		const ed = await edit(page);
-		await ed.getByRole('button', { name: 'Next pattern' }).click();
-		await expect(ed.getByRole('button', { name: 'All patterns' })).toContainText('Root');
-		await closeEdit(page);
+		// The lists are Bass's presets
+		await fromList(page, 'sound', 'Sub');
+		await fromList(page, 'pattern', 'Root');
 		await expect(phonePads(page).nth(0)).toHaveAttribute('aria-pressed', 'true');
 
 		// Sound: Bass's sound, and a Mix group with Level, Pedals and the meter
@@ -11054,18 +11061,13 @@ test.describe('Phone mode', () => {
 		await expect((await edit(page)).getByRole('button', { name: 'Octave up' })).toBeDisabled();
 		await closeEdit(page);
 
-		// The steppers are Drums' kits and patterns
+		// The lists are Drums' kits and patterns
 		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText('Kit');
 		// Sub (PR 135), then Deep, whose rows keep the factory sounds' names
-		await page.getByRole('button', { name: 'Next sound' }).click();
-		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText('Sub');
+		await fromList(page, 'sound', 'Sub');
 		await expect(row('Sub').locator('.pl-dcell')).toHaveCount(16);
-		await page.getByRole('button', { name: 'Next sound' }).click();
-		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText('Deep');
-		const ed = await edit(page);
-		await ed.getByRole('button', { name: 'Next pattern' }).click();
-		await expect(ed.getByRole('button', { name: 'All patterns' })).toContainText('Four');
-		await closeEdit(page);
+		await fromList(page, 'sound', 'Deep');
+		await fromList(page, 'pattern', 'Four');
 		await expect(row('Kick').locator('.pl-dcell[aria-pressed="true"]')).toHaveCount(4);
 		await page.waitForTimeout(SETTLED);
 
@@ -11182,15 +11184,13 @@ test.describe('Phone mode', () => {
 		expect(box.height).toBeGreaterThanOrEqual(100);
 		await expect(play.locator('.df-xy')).toBeVisible();
 		await expect(play.locator('.pl-macros').getByRole('slider')).toHaveCount(0);
-		await expect((await edit(page)).getByRole('button', { name: 'All patterns' })).toContainText('None');
-		await closeEdit(page);
+		await expect(page.getByRole('button', { name: 'All patterns' })).toContainText('None');
 		await expect(bar(1)).toContainText('tap a plate');
 
 		// Bar 1: A, C, E is Am; Copy puts it into bar 2 and picks it; one undo step
 		for (const n of ['A', 'C', 'E']) await plate(n).click();
 		await expect(bar(1)).toHaveAccessibleName('Bar 1: Am');
-		await expect((await edit(page)).getByRole('button', { name: 'All patterns' })).toContainText('Own');
-		await closeEdit(page);
+		await expect(page.getByRole('button', { name: 'All patterns' })).toContainText('Own');
 		await page.waitForTimeout(600);
 		const copy = (await edit(page)).getByRole('button', { name: 'Copy → 2' });
 		await copy.click();
@@ -11242,14 +11242,10 @@ test.describe('Phone mode', () => {
 		expect(data.drift.sound.spread).toBe(0.6);
 		expect(data.drift.length).toBe(8);
 
-		// The steppers are Drift's sounds and progressions; a progression picks bar 1
-		const ed = await edit(page);
-		await ed.getByRole('button', { name: 'Next pattern' }).click();
-		await expect(ed.getByRole('button', { name: 'All patterns' })).toContainText('Hold');
-		await closeEdit(page);
+		// The lists are Drift's sounds and progressions; a progression picks bar 1
+		await fromList(page, 'pattern', 'Hold');
 		await expect(bar(1)).toHaveAttribute('aria-checked', 'true');
-		await page.getByRole('button', { name: 'Next sound' }).click();
-		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText('Strings');
+		await fromList(page, 'sound', 'Strings');
 		// It plays, and the tiny pads outline the bar playing (on the other pages: the Pads page
 		// shows Roll a song in their place since item 62, the scope before it since item 22)
 		await page.getByRole('button', { name: 'Play', exact: true }).click();
@@ -11303,11 +11299,7 @@ test.describe('Phone mode', () => {
 		await machine.getByRole('radio', { name: 'Drift' }).click();
 		const play = page.locator('.pl-play');
 		// Rise: Am C Em G, neighbouring chords sharing two notes
-		const ed = await edit(page);
-		await ed.getByRole('button', { name: 'Next pattern' }).click();
-		await ed.getByRole('button', { name: 'Next pattern' }).click();
-		await expect(ed.getByRole('button', { name: 'All patterns' })).toContainText('Rise');
-		await closeEdit(page);
+		await fromList(page, 'pattern', 'Rise');
 		await page.waitForTimeout(600);
 		const rows = page.getByRole('radiogroup', { name: 'Drift rows' });
 		await expect(rows.getByRole('radio')).toHaveText(['STRIKE', 'OCT ↑']);
@@ -11324,8 +11316,7 @@ test.describe('Phone mode', () => {
 		await expect(strike(2)).toHaveAttribute('aria-pressed', 'true');
 		await expect(bar(2)).toHaveAccessibleName('Bar 2: C, struck');
 		await expect(bar(1).locator('.pdr-dots i.carry')).toHaveCount(0);
-		await expect((await edit(page)).getByRole('button', { name: 'All patterns' })).toContainText('Own');
-		await closeEdit(page);
+		await expect(page.getByRole('button', { name: 'All patterns' })).toContainText('Own');
 		await page.waitForTimeout(600);
 
 		// OCT ↑: a finger drawn along the strip lifts bars 2 to 4, one undo step
@@ -11401,36 +11392,33 @@ test.describe('Phone mode', () => {
 		await expect(phonePads(page).nth(2).locator('.pl-rat')).toHaveText('×3↑');
 	});
 
-	test('the steppers choose sounds and patterns; the dice roll them', async ({ page }) => {
-		await page.getByRole('button', { name: 'Next sound' }).click();
-		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText(PRESETS[0].label);
-		await page.getByRole('button', { name: 'Next sound' }).click();
-		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText(PRESETS[1].label);
+	test('item 112: Sound and Pattern, a name for the list and a dice each, without arrows; at once while playing', async ({ page }) => {
+		await expect(page.getByRole('button', { name: /^(Next|Previous) (sound|pattern)$/ })).toHaveCount(0);
+		await fromList(page, 'sound', PRESETS[0].label);
+		await fromList(page, 'sound', PRESETS[1].label);
 		// Rolled, as the desktop's (item 62; Random until then)
 		await page.getByRole('button', { name: 'Random sound' }).click();
 		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText('Rolled');
-
-		// The pattern presets are in Edit (item 62)
-		let ed = await edit(page);
-		await ed.getByRole('button', { name: 'Next pattern' }).click();
-		await expect(ed.getByRole('button', { name: 'All patterns' })).toContainText(PATTERNS[0].label);
+		await fromList(page, 'pattern', PATTERNS[0].label);
 		expect(await phonePads(page).evaluateAll((els) => els.filter((e) => e.getAttribute('aria-pressed') === 'true').length)).toBeGreaterThan(0);
-		await ed.getByRole('button', { name: 'Random pattern' }).click();
-		await expect(ed.getByRole('button', { name: 'All patterns' })).toContainText('Rolled');
-		// A tap on the name: all six
-		await ed.getByRole('button', { name: 'All patterns' }).click();
-		await page.getByRole('dialog', { name: 'Patterns' }).getByRole('button', { name: PATTERNS[3].label }).click();
-		await expect((await edit(page)).getByRole('button', { name: 'All patterns' })).toContainText(PATTERNS[3].label);
-		await closeEdit(page);
+		await page.getByRole('button', { name: 'Random pattern' }).click();
+		await expect(page.getByRole('button', { name: 'All patterns' })).toContainText('Rolled');
+		await fromList(page, 'pattern', PATTERNS[3].label);
 
 		// While playing, a pattern changes at once too
 		const before = await phonePads(page).evaluateAll((els) => els.map((e) => e.getAttribute('aria-pressed')).join());
 		await page.getByRole('button', { name: 'Play', exact: true }).click();
-		ed = await edit(page);
-		await ed.getByRole('button', { name: 'Next pattern' }).click();
-		await expect(ed.getByRole('button', { name: 'All patterns' })).toContainText(PATTERNS[4].label);
-		await closeEdit(page);
+		await fromList(page, 'pattern', PATTERNS[4].label);
 		expect(await phonePads(page).evaluateAll((els) => els.map((e) => e.getAttribute('aria-pressed')).join())).not.toBe(before);
+
+		// Side by side, a half each, at every phone size, and no word cut in the longest
+		for (const [w, height] of [[568, 320], [683, 331], [731, 331], [844, 390]]) {
+			await page.setViewportSize({ width: w, height });
+			const [a, b] = await page.locator('.pl-preset').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+			expect(Math.abs(a.width - b.width), `${w}`).toBeLessThan(1);
+			expect(a.top, `${w}`).toBe(b.top);
+			expect(await page.locator('.pl-preset').evaluateAll((els) => els.every((e) => e.scrollWidth <= e.clientWidth)), `${w}`).toBe(true);
+		}
 	});
 
 	test('the four knobs turn the desktop settings: Tone is Cutoff, Space turns the reverb on', async ({ page }) => {
@@ -11643,25 +11631,21 @@ test.describe('Phone mode', () => {
 	// Item 62 (B of three mockups, the maintainer: "simple, musical, fun"): Roll a song in the
 	// scope's place, the patterns A–F and Song on the Pads page, the pattern presets in Edit; the
 	// steppers say Rolled, as the desktop's
-	test('item 62: Roll a song, A–F and Song on a phone; the pattern presets in Edit', async ({ page }) => {
+	test('item 62: Roll a song, A–F and Song on a phone', async ({ page }) => {
 		const song = songSide(page);
 		const slot = (n: string) => page.getByRole('radiogroup', { name: 'Pattern' }).getByRole('radio', { name: `Pattern ${n}`, exact: true });
-		// No song yet: Song is greyed out; the six patterns, A showing
-		await expect(song).toBeDisabled();
+		// No song yet: Song says so (it opens the Song sheet, item 112: its own test); the six patterns, A showing
+		await expect(song).toContainText('new');
+		await expect(song).toHaveAttribute('aria-checked', 'false');
 		await expect(page.getByRole('radiogroup', { name: 'Pattern' }).getByRole('radio')).toHaveText(['A', 'B', 'C', 'D', 'E', 'F']);
 		await expect(slot('A')).toHaveAttribute('aria-checked', 'true');
 		// Roll a song where the scope was: a song, playing as the whole song
 		await expect(page.locator('.pl-scope')).toBeHidden();
 		await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
-		await expect(song).toBeEnabled();
 		await expect(song).toHaveAttribute('aria-checked', 'true');
-		await expect(song).toHaveAccessibleName(/^Song, \d+ bars$/);
+		await expect(song).toHaveAccessibleName(/^Song, \d+ bars: build it$/);
 		await expect(page.getByRole('button', { name: 'All sounds' })).toContainText('Rolled');
-		// The pattern presets are in Edit, and say Rolled too
-		await expect(page.getByRole('button', { name: 'All patterns' })).toHaveCount(0);
-		let sheet = await edit(page);
-		await expect(sheet.getByRole('button', { name: 'All patterns' })).toContainText('Rolled');
-		await closeEdit(page);
+		await expect(page.getByRole('button', { name: 'All patterns' })).toContainText('Rolled');
 		// Playing: where the song is; a pattern tapped loops it (Loop lit), Song goes back to the song
 		await page.getByRole('button', { name: 'Play', exact: true }).click();
 		await expect(song).toContainText(/\d+\/\d+/);
@@ -11673,13 +11657,6 @@ test.describe('Phone mode', () => {
 		await expect(song).toHaveAttribute('aria-checked', 'true');
 		expect(await page.evaluate(() => (window as any).__counted)).toContain('song/chain');
 		await page.getByRole('button', { name: 'Stop', exact: true }).click();
-		// A preset from Edit's Pattern stepper
-		sheet = await edit(page);
-		await sheet.getByRole('button', { name: 'Next pattern' }).click();
-		await expect(sheet.getByRole('button', { name: 'All patterns' })).toContainText(PATTERNS[0].label);
-		await closeEdit(page);
-		// No building on a phone: no Song sheet
-		await expect(page.locator('.pv-cells')).toHaveCount(0);
 		// Each phone size: the row's keys a finger's size, the Edit sheet and the style's list on the
 		// screen, nothing scrolling
 		for (const [w, h] of [[568, 320], [683, 331], [731, 331], [844, 390]]) {
@@ -11700,6 +11677,103 @@ test.describe('Phone mode', () => {
 			expect(list.y + list.height, `style list at ${w}`).toBeLessThanOrEqual(h);
 			await page.keyboard.press('Escape');
 			expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1), `${w}`).toBe(true);
+		}
+	});
+
+	// Item 112: a song built on a phone, in a smaller version of the Simple view's Song sheet
+	test('item 112: on a phone, SONG pressed again opens the Song sheet: a brush, copy and ambient sounds; fits every size, and saved', async ({ page }) => {
+		const song = songSide(page);
+		await phonePads(page).nth(0).click();
+		await song.click(); // (none yet: it opens at once)
+		const sheet = page.getByRole('dialog', { name: 'Build the song' });
+		await expect(sheet).toBeVisible();
+		await expect(sheet).toContainText('empty');
+		const cell = (i: number) => sheet.locator('.ps-cell').nth(i);
+		const letter = (n: string) => sheet.getByRole('radio', { name: `Pattern ${n}`, exact: true });
+		await expect(letter('A')).toHaveAttribute('aria-checked', 'true');
+		// The song begun is what Play plays from then on
+		await cell(0).click();
+		await expect(cell(0)).toHaveAccessibleName('Cell 1: pattern A');
+		await expect(sheet.locator('.ps-title')).toContainText('1 bar');
+		// Held: ×2, and the hold's tap doesn't take it out
+		const at = (await cell(0).boundingBox())!;
+		await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+		await page.mouse.down();
+		await page.waitForTimeout(600);
+		await page.mouse.up();
+		await expect(cell(0)).toHaveAccessibleName('Cell 1: pattern A ×2');
+		// Copy A to C: the letters wait, the copy is the brush, and A still shows
+		await sheet.getByRole('button', { name: 'Copy A to…' }).click();
+		await sheet.getByRole('radio', { name: 'Copy A to C' }).click();
+		await expect(sheet.locator('.ps-how')).toHaveText('C is now the same as A.');
+		await expect(spoken(page)).toHaveText('C is now the same as A.');
+		await expect(letter('C')).toHaveAttribute('aria-checked', 'true');
+		await cell(1).click();
+		await expect(cell(1)).toHaveAccessibleName('Cell 2: pattern C');
+		// Changed your mind: Cancel leaves everything as it was
+		await sheet.getByRole('button', { name: 'Copy C to…' }).click();
+		await sheet.getByRole('button', { name: 'Cancel' }).click();
+		await expect(sheet.getByRole('button', { name: 'Copy C to…' })).toBeVisible();
+		// Rain in C alone
+		await sheet.getByRole('button', { name: 'Rain in pattern C' }).click();
+		await expect(sheet.getByRole('button', { name: 'Rain in pattern C' })).toHaveAttribute('aria-pressed', 'true');
+		await letter('A').click();
+		await expect(sheet.getByRole('button', { name: 'Rain in pattern A' })).toHaveAttribute('aria-pressed', 'false');
+		// On the screen at every phone size, nothing scrolling or cut, each thing a finger's size
+		for (const [w, h] of [[568, 320], [683, 331], [731, 331], [844, 390]]) {
+			await page.setViewportSize({ width: w, height: h });
+			const bad = await sheet.evaluate((el) => {
+				const out: string[] = [];
+				if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) out.push('scrolls');
+				for (const b of el.querySelectorAll('button')) {
+					const r = b.getBoundingClientRect(), name = b.getAttribute('aria-label') ?? b.textContent;
+					if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) out.push(`${name} is off the screen`);
+					if (r.width < 36 || r.height < 36) out.push(`${name} is ${Math.round(r.width)} × ${Math.round(r.height)}`);
+					if (b.scrollWidth > b.clientWidth + 1) out.push(`${name} is cut`);
+				}
+				return out;
+			});
+			expect(bad, `${w} × ${h}`).toEqual([]);
+		}
+		await sheet.getByRole('button', { name: 'Close' }).click();
+		await expect(sheet).toBeHidden();
+		await expect(song).toHaveAttribute('aria-checked', 'true');
+		await expect(song).toHaveAccessibleName('Song, 3 bars: build it');
+		// Lit, it opens again; and Edit has a way to it
+		await song.click();
+		await expect(sheet).toBeVisible();
+		await page.keyboard.press('Escape');
+		await (await edit(page)).getByRole('button', { name: 'Build the song' }).click();
+		await expect(sheet).toBeVisible();
+		await expect(page.getByRole('dialog', { name: /^Edit the / })).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await page.waitForTimeout(SETTLED);
+		const download = page.waitForEvent('download');
+		await page.getByRole('button', { name: 'Menu', exact: true }).click();
+		await page.getByRole('dialog', { name: 'Menu' }).getByRole('button', { name: 'Download this song' }).click();
+		const d = JSON.parse(readFileSync(await (await download).path(), 'utf8')).data;
+		expect(d.patterns.chain.slice(0, 3)).toEqual([0, 2, null]);
+		expect(d.patterns.chainRepeats.slice(0, 2)).toEqual([2, 1]);
+		expect(d.patterns.ambience[2]).toEqual(['rain']);
+		expect(d.patterns.ambience[0] ?? []).toEqual([]);
+	});
+
+	// Item 112, B of the mockups: "Right now it's just the LFO and Noise side by side with lots of empty space"
+	test("item 112: the phone's Mod page is the LFO over Noise, each the page's width, and they fill it", async ({ page }) => {
+		await page.getByRole('tab', { name: 'Mod' }).click();
+		for (const [w, h] of [[568, 320], [683, 331], [731, 331], [844, 390]]) {
+			await page.setViewportSize({ width: w, height: h });
+			const m = await page.locator('section[aria-label="Mod"]').evaluate((el) => {
+				const r = (e: Element) => { const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, width: b.width }; };
+				return { page: r(el), lfo: r(el.querySelector('.module.mod')!), noise: r(el.querySelector('.module.noise')!), scrolls: el.scrollHeight > el.clientHeight + 1,
+					out: [...el.querySelectorAll('button, [role="slider"], [role="switch"]')].filter((b) => { const q = b.getBoundingClientRect(), c = b.closest('.module')!.getBoundingClientRect(); return q.width && (q.right > c.right + 1 || q.bottom > c.bottom + 1 || q.left < c.left - 1); }).length };
+			});
+			const at = `${w} × ${h}`;
+			expect(m.noise.top, at).toBeGreaterThanOrEqual(m.lfo.bottom);
+			expect(Math.abs(m.lfo.width - m.noise.width), at).toBeLessThan(1);
+			expect(m.lfo.width, at).toBeGreaterThan(w - 60);
+			expect(m.noise.bottom - m.lfo.top, `${at}: fills the page`).toBeGreaterThan((m.page.bottom - m.page.top) * .9);
+			expect([m.scrolls, m.out], at).toEqual([false, 0]);
 		}
 	});
 
@@ -12872,7 +12946,7 @@ const TOUR: Record<TourView, [title: string, control: string, area?: string][]> 
 	simple: [['Press Play', '.pv-play'], ['Tap a pad', ANY_PAD], ['Try the drums', '.pv-mcard[data-machine="drums"]'], ['Roll a song', '.pv-songs'], ['Keep it', '.pl-menukey'], ['Four more?', '.pl-menukey'],
 		['Change the sound', '.pl-p-sound'], ['Step on a pedal', '.pl-fx .footswitch'], ['Write a tune', '.pl-melody .mm-gen-bar'], ['Try pattern B', '.pv-slots .pv-slot']],
 	phone: [['Press Play', '.pl-go'], ['Tap a pad', ANY_PAD], ['Try the drums', '.pl-mkey[data-machine="drums"]'], ['Roll a song', '.pl-songs'], ['Keep it', '.pl-menukey'], ['Four more?', '.pl-menukey'],
-		['Change the sound', '.pl-p-sound'], ['Step on a pedal', '.pl-fx .footswitch'], ['Write a tune', '.pl-melody .mm-gen-bar'], ['Try pattern B', '.pl-slots .pl-slot']],
+		['Change the sound', '.pl-preset[data-kind="sound"]'], ['Step on a pedal', '.pl-fx .footswitch'], ['Write a tune', '.pl-melody .mm-gen-bar'], ['Try pattern B', '.pl-slots .pl-slot']],
 };
 // The key that goes on from the step at `i`: the sixth card asks, the last is the ninth step
 const tourNext = (i: number) => (i === 5 ? 'Show me' : i === 9 ? 'Done' : 'Next');
@@ -20119,6 +20193,150 @@ test('item 83: a back opens in sight in a low window, the page moving just enoug
 	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
 	expect(await lightIn(page, '.cb [data-cord="speakers"]', 1500)).toBe(0);
 	await expect(back.locator('.cb-cords .cord').first()).toBeAttached();
+});
+
+// Item 112 (the maintainer's notes 3 and 4 after PR 234; B and A of the mockups)
+// (one song, the same each run)
+async function openWithSong(page: Page) {
+	await page.addInitScript(() => { let s = 1120; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; });
+	await page.goto('./');
+	await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
+	await expect(page.locator('.sd-strip .sd-part').first()).toBeAttached();
+}
+test('item 112: a small window: the transport, the pads, then four tabs, Song among them; the instruments at its foot, and Play with them once it has gone by', async ({ page }) => {
+	await openWithSong(page);
+	const top = (sel: string) => page.locator(sel).evaluate((el) => el.getBoundingClientRect().top + scrollY);
+	const foot = page.locator('.ds-foot');
+	for (const [width, height] of [[390, 844], [320, 640], [600, 900], [719, 900]]) {
+		await page.setViewportSize({ width, height });
+		const at = `${width} px`;
+		await page.evaluate(() => window.scrollTo(0, 0));
+		const order = [await top('.ds-transport .sd'), await top('.ds-transport .tk-play'), await top('.ds-transport .tk-songs'), await top('.transport-knobs'), await top('.ds-steps'), await top('.ds-tabs')];
+		expect(order, at).toEqual([...order].sort((a, b) => a - b));
+		expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at}: no sideways scroll`).toBe(true);
+		await expect(page.getByRole('tablist', { name: 'Panels' }).getByRole('tab'), at).toHaveText(['Compose', 'Sound', 'Pedals', 'Song']);
+		// The four, a finger's size, on the window's foot, and none of Play yet
+		const f = (await foot.boundingBox())!;
+		expect([Math.round(f.y + f.height), f.x, Math.round(f.width)], at).toEqual([height, 0, width]);
+		for (const k of await foot.locator('.ik-key').all()) { const b = (await k.boundingBox())!; expect(b.width, at).toBeGreaterThanOrEqual(60); expect(b.height, at).toBeGreaterThanOrEqual(44); }
+		await expect(foot.locator('.tk-play'), at).toHaveCount(0);
+		// Down the page Play joins them, beside the last of them, and the page ends over them
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		// (a second Play, for a finger: hidden from a screen reader and the Tab key, as the one over the boxes)
+		const play = foot.locator('.tk-play');
+		await expect(play, at).toBeVisible();
+		await expect.poll(async () => { const p = (await play.boundingBox())!, d = (await foot.locator('.ik-key').last().boundingBox())!; return p.x >= d.x + d.width && p.x + p.width <= width; }, { message: at }).toBe(true);
+		const sound = (await page.locator('.ds-sound').boundingBox())!;
+		expect(sound.y + sound.height, `${at}: the last card over the foot`).toBeLessThanOrEqual(f.y);
+	}
+	// An instrument picked there, and turned off, wherever the page is
+	await page.setViewportSize({ width: 390, height: 844 });
+	await foot.getByRole('button', { name: 'Show Bass' }).click();
+	await expect(page.getByRole('heading', { name: 'Bass step sequencer' })).toBeAttached();
+	await foot.getByRole('switch', { name: 'Bass on' }).click();
+	await expect(foot.getByRole('switch', { name: 'Bass on' })).toHaveAttribute('aria-checked', 'false');
+	await foot.locator('.tk-play').click();
+	await expect(foot.locator('.tk-play')).toHaveAttribute('aria-label', 'Stop');
+	await expect.poll(() => notesPlayed(page)).toBeGreaterThan(0);
+	await foot.locator('.tk-play').click();
+	await expect(foot.locator('.tk-play')).toHaveAttribute('aria-label', 'Play');
+	// The Song tab: the rail, and nothing else; the arrows go round the four
+	const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+	await expect(page.locator('.ds-rail')).toBeHidden();
+	await tab('Sound').focus();
+	await page.keyboard.press('End');
+	await expect(tab('Song')).toBeFocused();
+	await expect(tab('Song')).toHaveAttribute('aria-selected', 'true');
+	await expect(page.locator('#song-panel')).toBeVisible();
+	await expect(page.locator('.ds-sound')).toBeHidden();
+	expect(await top('.ds-rail')).toBeGreaterThan(await top('.ds-tabs'));
+	await page.keyboard.press('Home');
+	await expect(tab('Compose')).toHaveAttribute('aria-selected', 'true');
+	await expect(page.locator('.ds-rail')).toBeHidden();
+	// Wider, the rail is back beside the transport and the foot is gone
+	await tab('Song').click();
+	await page.setViewportSize({ width: 820, height: 900 });
+	await expect(foot).toHaveCount(0);
+	await expect(page.locator('.ds-rail')).toBeVisible();
+	await expect(tab('Song')).toHaveCount(0);
+	await expect(tab('Compose')).toHaveAttribute('aria-selected', 'true');
+});
+
+test('item 112: in a small window a message, the lists and the quick tour keep clear of the foot', async ({ page, browser }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const footTop = () => page.locator('.ds-foot').evaluate((el) => el.getBoundingClientRect().top);
+	// Cut's list opens upwards where the foot is in its way
+	await page.getByRole('tab', { name: 'Song', exact: true }).click();
+	const cut = page.locator('.chop-box button[aria-haspopup]').first();
+	await cut.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().bottom - (innerHeight - 110)));
+	await cut.click();
+	const list = (await page.getByRole('listbox').boundingBox())!;
+	expect(list.y + list.height).toBeLessThanOrEqual(await footTop());
+	await page.keyboard.press('Escape');
+	// Roll a song's styles are over it where they're longer than the room
+	await page.setViewportSize({ width: 390, height: 600 });
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await page.getByRole('button', { name: /^Style: / }).click();
+	expect(await page.getByRole('option', { name: 'Underwater level' }).evaluate((el) => { const r = el.getBoundingClientRect(); return r.bottom > innerHeight || el.contains(document.elementFromPoint(r.left + 20, r.top + r.height / 2)); })).toBe(true);
+	await page.keyboard.press('Escape');
+	// The guitar helper's window, as it opens (also where a wide window has just been made small)
+	await page.setViewportSize({ width: 640, height: 800 });
+	await openSettings(page);
+	await page.getByRole('switch', { name: 'Guitar helper' }).click();
+	await page.keyboard.press('Escape');
+	await helperKey(page).click();
+	const clear = async () => { const r = (await page.locator('.gh-win').boundingBox())!; return Math.round(await footTop() - r.y - r.height); };
+	await expect.poll(clear).toBe(8);
+	await page.setViewportSize({ width: 900, height: 800 });
+	await expect(page.locator('.ds-foot')).toHaveCount(0);
+	await page.setViewportSize({ width: 640, height: 800 });
+	await expect.poll(clear).toBe(8);
+	await page.keyboard.press('Escape');
+	// The tour's drums are the foot's, pattern B's in the Song tab
+	const p = await newcomer(browser, 'full', [390, 844], { kept: { 'phone-layout': 'full' } });
+	await tourLit(p, 'Press Play');
+	await tourKey(p, 'Next').click();
+	await tourLit(p, 'Tap a pad');
+	await tourKey(p, 'Next').click();
+	await tourLit(p, 'Try the drums');
+	await p.locator('.ds-foot').getByRole('button', { name: 'Show Drums' }).click();
+	await tourLit(p, 'Roll a song');
+	await tourKey(p, 'Next').click();
+	await tourLit(p, 'Keep it');
+	await tourKey(p, 'Next').click();
+	await tourKey(p, 'Show me').click();
+	for (const title of ['Change the sound', 'Step on a pedal', 'Write a tune']) { await tourLit(p, title); await tourKey(p, 'Next').click(); }
+	await tourLit(p, 'Try pattern');
+	await expect(p.getByRole('tab', { name: 'Song', exact: true })).toHaveAttribute('aria-selected', 'true');
+	await p.context().close();
+});
+
+test("item 112: a tablet's transport: larger knobs two by two, two even rows of keys, the song's parts lettered; the card ends where the rail does", async ({ page }) => {
+	await openWithSong(page);
+	for (const width of [720, 768, 820, 1024, 1120, 1199]) {
+		await page.setViewportSize({ width, height: 1000 });
+		const at = `${width} px`;
+		const m = await page.evaluate(() => {
+			const r = (e: Element) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
+			const row = document.querySelector('.transport-row')!, q = (sel: string) => r(row.querySelector(sel)!);
+			const inner = [...row.querySelectorAll('.stepper-value, .stepper-btn, .tap-btn, .knob-label, .knob-dial')].map(r), box = r(row);
+			const parts = [...row.querySelectorAll('.sd-part')].map((e) => ({ w: e.getBoundingClientRect().width, letter: (e.querySelector('.sd-letter') as HTMLElement).offsetWidth > 0, size: parseFloat(getComputedStyle(e).fontSize) }));
+			return { card: r(document.querySelector('.ds-transport')!), rail: r(document.querySelector('.ds-rail')!), dials: [...row.querySelectorAll('.knob-dial')].map(r),
+				ls: q('.ls'), songs: q('.tk-songs'), rec: q('.tk-rec'), play: q('.tk-play'), box, out: inner.filter((b) => b.r > box.r + 1 || b.l < box.l - 1).length, parts };
+		});
+		expect(Math.abs(m.card.b - m.rail.b), `${at}: one line at the foot`).toBeLessThanOrEqual(1);
+		expect(m.out, `${at}: nothing past the card`).toBe(0);
+		const [v, t, s, f] = m.dials;
+		expect(Math.min(...m.dials.map((d) => d.w)), at).toBeGreaterThanOrEqual(70);
+		expect([v.t === t.t, s.t === f.t, v.l === s.l, t.l === f.l, s.t > v.b - 1], `${at}: two by two`).toEqual([true, true, true, true, true]);
+		// The keys: the two rows the same width, Play the widest
+		expect([Math.round(m.ls.l), Math.round(m.songs.r)], at).toEqual([Math.round(m.rec.l), Math.round(m.play.r)]);
+		expect(m.play.w, at).toBeGreaterThan(Math.max(m.ls.w, m.songs.w, m.rec.w));
+		expect(m.rec.t, at).toBeGreaterThan(m.ls.b);
+		// A letter where a part is wide enough for one, whole
+		expect(m.parts.some((q) => q.letter), at).toBe(true);
+		for (const q of m.parts) { if (q.letter) expect(q.w, at).toBeGreaterThan(12); expect(q.size, at).toBeGreaterThanOrEqual(10); }
+	}
 });
 
 // Item 102 (the maintainer's note 1A after PR 224: "sometimes makes the entire screen vibrate"): with scroll bars

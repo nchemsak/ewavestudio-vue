@@ -385,6 +385,35 @@ const bar = computed(() => props.playing && props.step === 0);
     }
 }
 
+/* A tablet's (item 112, way A of three mockups): one grid of four, two even rows, Loop | Song and Roll a
+   song over REC and Play, the widest */
+@media (min-width: 720px) and (max-width: 1199.98px) {
+    .tk:not(.alone) {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 13px 9px;
+    }
+
+    .tk:not(.alone) .tk-plays { display: contents; }
+    .tk:not(.alone) :slotted(.ls) { grid-area: 1 / 1 / 2 / 3; --ls-side: 50%; }
+    .tk:not(.alone) .tk-songs { grid-area: 1 / 3 / 2 / 5; }
+    .tk:not(.alone) .tk-rec { grid-area: 2 / 1 / 3 / 2; width: auto; }
+    .tk:not(.alone) .tk-play { grid-area: 2 / 2 / 3 / 5; }
+}
+
+/* A small window's (item 112): Loop | Song, Play and REC on one line, Roll a song under them */
+@media (max-width: 719.98px) {
+    .tk:not(.alone) .tk-plays { order: -1; }
+    .tk:not(.alone) .tk-songs { order: 1; flex: 1 1 100%; }
+    .tk:not(.alone) .tk-plays { flex: 1 1 0; }
+}
+
+@media (max-width: 359.98px) {
+    .tk:not(.alone) { gap: 9px; }
+    .tk:not(.alone) .tk-play { min-width: 60px; padding: 0; }
+    .tk:not(.alone) .tk-play .tk-word { display: none; }
+}
+
 @keyframes tk-blink {
     50% {
         opacity: .25;

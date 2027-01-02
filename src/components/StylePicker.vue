@@ -27,6 +27,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { ANY_STYLE, STYLES, styleById } from '../lib/styles/styles';
 import type { Rolled } from '../lib/styles/rolled';
 import { useLayer } from '../composables/useLayer';
+import { pageFloor } from '../lib/pageFloor';
 
 const props = defineProps<{
     modelValue: string; // a style's id, or 'any'
@@ -53,7 +54,8 @@ const LIST_PX = 330;
 function toggle() {
     if (open.value) { close(); return; }
     const r = root.value?.getBoundingClientRect();
-    up.value = !!r && window.innerHeight - r.bottom < LIST_PX && r.top > window.innerHeight - r.bottom;
+    const below = r ? pageFloor() - r.bottom : 0;
+    up.value = !!r && below < LIST_PX && r.top > below;
     start.value = false;
     open.value = true;
     nextTick(() => { if ((list.value?.getBoundingClientRect().left ?? 0) < 8) start.value = true; });

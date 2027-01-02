@@ -272,7 +272,8 @@ song, the patterns A–F and a Song key, on the Pads page, and nothing else of t
 off the phone, not to be offered again as missing: building the chain (A's Song page and C's
 song strip, which could build, weren't picked), Copy and Evolve, the Song dice, the pattern die,
 Every on the pads (CLAUDE.md had it "coming with" item 62), Chop's controls and the chain's Chop
-marks, and the master switch. A rolled song still plays all of them. **The Simple view builds
+marks, and the master switch. A rolled song still plays all of them. (Item 112 gave the phone a way to build a song, and Copy, at the
+maintainer's ask.) **The Simple view builds
 songs with a brush** (B of three ways: tapping a cell through A … F, as the Full view's, and
 adding to the end with a ⌫ were the others); the Song dice, Copy and Evolve and the Chop marks
 stay the Full view's there too.
@@ -775,6 +776,11 @@ Decided in item 118 (Claude's, in building it): **thunder's key shows only in a 
 so each of the eight keys stays as large as a finger; **Roll a song uses the four new sounds** where they were heard to fit (Float, Trip hop, Dream, Garden), and no thunder; **the train's
 wheels go half as often over 130 BPM**; **a file is no louder than the kit's Kick**, as the maintainer asked of new sounds before, and the one it replaces in a slot stays in the list until it's deleted
 there; **the capo is still worked out from the usual shapes**, as the small ones leave nothing for it to make easier.
+
+Decided in item 112 (Claude's, in building it): **the phone's Song sheet has one row of letters**, for the brush and for where a copy goes (the mockup had two);
+**it opens from SONG pressed again and from Edit**; **copying a pattern doesn't change what plays**; **its ambient sounds are all eight** (the mockup was from before item 118, with
+five); **the Simple view's sheet stays as it is**. In a small window **Play is at the foot only while the transport's is out of sight**, and **it still opens on the Sound tab**.
+On a tablet **the song's strip keeps its room with no song**, so rolling one moves nothing.
 
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and

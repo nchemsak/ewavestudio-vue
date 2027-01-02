@@ -89,7 +89,8 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   clock") and its controls are out of the keyboard's way.
 - The boxes are a tab list (`role="tablist"`, "Parts"): the arrow keys, Home and End open a part.
 - **Under 1200 px** there are no boxes and no cables: the same pieces as before with gaps between
-  them (22 px, 18 under 720), as in A, and the tabs with the part they show are one piece.
+  them (22 px, 18 under 720), as in A, and the tabs with the part they show are one piece. Under 720 px Song is a tab too, and the
+  instruments' keys are along the window's foot (item 112: docs/conventions.md, "Layout").
 - **Phone mode and the Simple view didn't change**: every page of both was compared pixel by pixel
   with the build before, at five sizes.
 - A box is no place for the first-Generate hint: it shows when Compose is opened.

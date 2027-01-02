@@ -21,6 +21,8 @@
      56"; clicked again, the jump is taken back.
      Item 92 (the maintainer's note 6 after PR 214): what Roll a song made stays under KEY, in the
      LEDs' colour ("Daydream · Gaze"), for as long as the song does.
+     Item 112 (way A of three mockups, the maintainer's note 4 after PR 234): on a tablet, larger, the strip
+     tall enough to have each part's letter on it, where there's room.
      Item 102 (note 8 after PR 224: "Deep sea" beside "Underwater · Lagoon"): both names for every kind,
      as BAR and TIME take only the room their numbers need; on a display too narrow for the longest, the
      second name for every kind. -->
@@ -52,7 +54,7 @@
                 :class="{ now: p.cell === chainCell, lift: p.cell === aimed, next: p.cell === next }"
                 :style="[slotColour(p.slot), { left: `${p.from * 100}%`, width: `calc(${p.bars * 100}% - 2px)` }]"
                 :tabindex="p.cell === tabCell ? 0 : -1" :aria-label="partLabel(p)" :aria-pressed="p.cell === next ? 'true' : 'false'"
-                @focus="onFocus($event, p.cell)" @blur="focused = null" @click.stop="emit('jump', p.cell)">{{ p.cell === aimed ? letter(p.slot) : '' }}</button>
+                @focus="onFocus($event, p.cell)" @blur="focused = null" @click.stop="emit('jump', p.cell)"><span class="sd-letter" :class="{ slim: p.bars < .045 }">{{ letter(p.slot) }}</span></button>
             <b v-if="songBar >= 0" class="sd-head" :style="{ left: `${headAt * 100}%` }"></b>
             <span v-if="aimedPart" class="sd-tip" aria-hidden="true"
                 :style="{ left: `clamp(52px, ${(aimedPart.from + aimedPart.bars / 2) * 100}%, calc(100% - 52px))` }">{{ tipText }}</span>
@@ -282,28 +284,6 @@ const clock = clockText;
     }
 }
 
-@media (min-width: 720px) and (max-width: 1199.98px) {
-    /* (where there's room for them and both names under KEY) */
-    @container sd (min-width: 387px) {
-        .sd-bar {
-            width: 108px;
-        }
-
-        .sd-v {
-            font-size: 34px;
-        }
-
-        .sd-key {
-            font-size: 28px;
-            line-height: 34px;
-        }
-
-        .sd-key.long {
-            font-size: 20px;
-        }
-    }
-}
-
 /* The song's parts (item 70): a strip along the foot, each in its pattern's colour, dim, the one
    playing lit; a white mark where the song is */
 .sd-strip {
@@ -359,6 +339,15 @@ const clock = clockText;
     outline: none;
 }
 
+/* Its letter: on a part aimed at, and on a tablet's wide strip (below) */
+.sd-letter {
+    display: none;
+}
+
+.sd-part.lift .sd-letter {
+    display: block;
+}
+
 .sd-strip:focus-within .sd-part:focus-visible {
     box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4a90ff;
 }
@@ -392,5 +381,108 @@ const clock = clockText;
     border-radius: 1px;
     background: #fff;
     pointer-events: none;
+}
+
+/* A tablet's (item 112): larger numbers where there's room for them and both names under KEY, and the
+   strip tall enough for its letters. Its groove is there while there's no song too, so the card's pieces stay
+   where they are */
+@media (min-width: 720px) and (max-width: 1199.98px) {
+    .sd {
+        gap: 13px;
+        padding: 12px 12px 45px;
+    }
+
+    .sd-v {
+        font-size: 29px;
+    }
+
+    .sd-key {
+        font-size: 24px;
+        line-height: 29px;
+    }
+
+    .sd-key.long {
+        font-size: 18px;
+    }
+
+    .sd-k {
+        font-size: 11px;
+    }
+
+    .sd-sub:not(.sd-roll) {
+        font-size: 12px;
+    }
+
+    @container sd (min-width: 344px) {
+        .sd-v {
+            font-size: 33px;
+        }
+
+        .sd-key {
+            font-size: 27px;
+            line-height: 33px;
+        }
+
+        .sd-key.long {
+            font-size: 20px;
+        }
+    }
+
+    .sd-strip,
+    .sd::after {
+        bottom: 12px;
+        height: 22px;
+    }
+
+    .sd::after {
+        content: "";
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        border-radius: 4px;
+        background: rgb(255 255 255 / .035);
+        pointer-events: none;
+    }
+
+    .sd-part {
+        z-index: 1;
+        border-radius: 4px;
+        font-size: 11px;
+        color: rgb(255 255 255 / .88);
+    }
+
+    .sd-part:not(.lift) .sd-letter:not(.slim) {
+        display: block;
+    }
+
+    .sd-part.now,
+    .sd-part.lift {
+        color: #0c1118;
+    }
+
+    .sd-part.lift {
+        top: -5px;
+        bottom: -4px;
+        min-width: 16px;
+        border-radius: 5px;
+    }
+
+    .sd-tip {
+        bottom: 30px;
+    }
+
+    .sd-head {
+        height: 26px;
+    }
+}
+
+@media (min-width: 900px) and (max-width: 1199.98px) {
+    .sd {
+        gap: 24px;
+    }
+
+    .sd-roll {
+        font-size: 12px;
+    }
 }
 </style>

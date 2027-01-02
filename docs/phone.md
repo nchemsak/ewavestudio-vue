@@ -40,8 +40,8 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     At its top **the machine's channel strip**, the same on every machine (`.pl-strip`; the
     rail's row, `phoneCtx.strip`): its name with an LED, a tap turning it on or off ("Synth
     on", as the rail's), a **Level** slider ("Bass level", the rail's Level) and its meter
-    (`LevelMeter`) and the level as a number; one undo step each. Then the Sound stepper (◂ name ▸ steps through the six, the
-    caption small above the name, a tap on the name lists them, a dice beside it (the die,
+    (`LevelMeter`) and the level as a number; one undo step each. Then **Sound and Pattern, a half of the row each** (item 112, below: "Sound and Pattern share a row"), each a name and a dice; until then the Sound stepper alone (◂ name ▸ stepped through the six, the
+    caption small above the name, a tap on the name listed them, a dice beside it (the die,
     30 px, since item 50, see "The die"; the desktop's headers work this way now); the name
     reads **Rolled** after its die or Roll a song while the sound is still what was rolled, as
     the desktop's (item 62; "Random", and only after its own die, until then); the Pattern
@@ -54,7 +54,7 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     down and, tapped, opens the dial of common tempos, its head beside it on a phone: see docs/play-view.md,
     "The Simple view, round 2"; since item 87 the swing's number is a key too, which opens **Swing and
     feel**, a slider each: docs/engine.md, "Feel") and **Edit**: a sheet ("Edit the pattern", `.pl-editsheet`; item 23)
-    with **the Pattern stepper** and its die at its top (item 62), **Octave and note** ↓ / ↑ (every pad, as Pattern Tools' arrows; ▾ Note / Note ▴, one note
+    with **Build the song** in its heading (item 112, below; the Pattern stepper and its die were at its top from item 62 until then), **Octave and note** ↓ / ↑ (every pad, as Pattern Tools' arrows; ▾ Note / Note ▴, one note
     of the scale, since item 87), **Move** (◂ Shift, ⇄ Reverse,
     Shift ▸) and **Loudness** (Humanize until item 87; PR 73: Pattern Tools' velocity shapes, Peaks … Even (Reset until item 96), from
     `src/lib/patterns/velocityShapes.ts`, which Pattern Tools uses too; one undo step; its six
@@ -118,9 +118,11 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
       24 px FM and Unison keys. Until PR 106: SAMPLE and REC buttons, and FM and Unison as a
       button and one knob each (no ratio, Detune or Spread).
     - **Mod** (PR 73): Drift's Motion and Pulse while Drift is shown (item 24, see "The Drift
-      machine"); greyed out on Bass and Drums; else the desktop's **LFO card** (ribbon, screen, patch bay, RETRIG) and
-      **Noise card** with its ribbon (`noise-tv-bg`), side by side from 700 px, one over the
-      other below (at 568 px side by side squeezed the LFO's screen and bay). Until PR 106 the
+      machine"); greyed out on Bass and Drums; else the desktop's **LFO card** (ribbon, screen, patch bay, RETRIG) **over its Noise card** with its ribbon (`noise-tv-bg`), each the page's
+      width, and the two fill the page (item 112, B of the mockups in `scripts/mockups-229/`; the maintainer's note 6 after PR 229: "Right now it's just the LFO and
+      Noise side by side with lots of empty space above and below them"): the LFO three fifths of its height, its knobs and waves in a column beside the
+      screen (`LFOGroup`'s `column`, as in the Full view), Noise's six keys as tall as the card. The knobs are 44 px (54 from 700 px wide). Until then side by side from 700 px, one
+      over the other below. Until PR 106 the
       classic LFO card (the power tile, its five targets on a line) and Noise with an ON pill.
       Noise was a switch and a knob on Sound until PR 73; the LFO wasn't on the phone at all.
     - **FX**: the pedals, **five across since item 105** (Pump the fourth, narrower, Amount its one knob; 5 px between them under 720
@@ -233,10 +235,25 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     playing ("12/44") or its length ("44"). SONG is greyed out with no song yet (its title says
     Roll a song makes one). Each side 36 × 38 px, each pattern's key at least 34 × 26 px, at 568 × 320.
     What was rolled is in the style's list (▾), at the end of its style's row: the keys have no room for it.
-  - **The Pattern stepper moved into Edit** (its top row, with its die), to make the room; the
-    Sound stepper stays on the page. Both names say Rolled, as the desktop's.
-  - **Left off the phone** (agreed in the pick: "3 yes"): building a song (Roll a song makes
-    one; a song made on a tablet or computer plays), Copy and Evolve, the Song dice, the pattern
+  - **The Pattern stepper moved into Edit** (its top row, with its die), to make the room, and came back in
+    item 112. Both names say Rolled, as the desktop's.
+  - **Sound and Pattern share a row** (item 112; the maintainer's note 3 after PR 229: "In phone mode, we lost the preset for pattern
+    presets that was near the sound preset … Is there enough room to add that back?"). A half each (`.pl-presets`, `.pl-preset`): a tap on
+    the name ("SOUND ▾" over it) opens its list, and a dice makes a new one. No arrows: with them a half left the names no room, and the list
+    is a tap away. A name that's neither a preset's nor rolled reads "—".
+  - **The Song sheet** (item 112, `PhoneSongSheet.vue`, a chunk of its own; the maintainer's note 10 after PR 229: "without overwhelming the phone view
+    with too many options, we want it easy to use on a phone, but still able to create songs"). It was the one thing the phone had no way to do. **A smaller
+    version of the Simple view's**, over the whole screen: the patterns A–F (the brush), the 16 cells in two rows of eight, each in its
+    pattern's colour with its ×N, and how long the song is ("48 bars · 1:27"). A tap puts the brush's pattern in a cell or takes it out, a hold steps ×1, ×2, ×4, ×8:
+    `useSongBrush.ts`, shared with the Simple view's sheet (docs/play-view.md, "The Song sheet").
+    - **It opens from SONG pressed again** (`LoopSong`'s `phone` look: "Song ▾" while it's lit, or while there's no song yet, when it reads "new"; it was
+      greyed out until then), and from **Build the song** in Edit's heading, for who looks there first.
+    - **Copy A to…**: the letters at the top then wait for the one it goes to, and the copy is the brush, ready to put in the song. What plays
+      doesn't change. One row of letters for both jobs (the mockup had a second one), as two rows alike asked which was which.
+    - **Ambience in A**: the eight ambient sounds as keys, on or off in the pattern picked (docs/effects.md, "Ambient sounds").
+    - **A song begun in an empty chain turns SONG on**, so Play plays it.
+    - Chop, the crash and the sweeps are left out, and still play.
+  - **Left off the phone** (agreed in the pick: "3 yes"; building a song and Copy were on this list until item 112): Evolve, the Song dice, the pattern
     die on the slot's key, Every on the pads, Chop's controls and the chain's Chop marks (a
     rolled song still chops where it was rolled to), and the master switch. Turned down for the
     phone in docs/plan.md, "Decided in item 62".
@@ -244,5 +261,6 @@ update it in the same PR. CLAUDE.md ("These notes, and docs/") lists the other f
     on and the Song key (roomy, but Roll a song two taps from the pads and no A–F on the Pads
     page); C, a strip under the pads on the Pads page with a bar of the song's cells, each as
     wide as it is long, opening a Song sheet (the pads shorter, the Pattern stepper in Edit too).
-  - Test: `item 62: Roll a song, A–F and Song on a phone; the pattern presets in Edit` (the four
-    sizes: no scrolling, the keys' sizes, the Edit sheet and the style's list on the screen).
+  - Tests: `item 62: Roll a song, A–F and Song on a phone` (the four
+    sizes: no scrolling, the keys' sizes, the Edit sheet and the style's list on the screen); `item 112: on a phone…`
+    (the shared row, the Song sheet built, copied and saved, the Mod page filled).

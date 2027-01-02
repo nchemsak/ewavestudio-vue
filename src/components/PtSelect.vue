@@ -32,6 +32,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
+import { pageFloor } from '../lib/pageFloor';
 
 type Opt = { label: string; value: string | number; disabled?: boolean };
 
@@ -92,7 +93,7 @@ function updateMenuPosition() {
         const menuW = el.offsetWidth;
 
         // If it would overflow the bottom of the viewport, open above
-        const viewportBottom = window.innerHeight - 8;
+        const viewportBottom = pageFloor() - 8;
         if (top + menuH > viewportBottom) {
             top = rect.top - gap - menuH;
             if (top < 8) top = 8; // clamp

@@ -220,7 +220,7 @@
 								v-model:depth="lfoDepth" :target="lfoTarget" @update:target="chooseLfoTarget" v-model:waveform="lfoWaveform"
 								v-model:division="lfoDivision"
 								v-model:retrigger="lfoRetrigger" v-model:bipolar="lfoBipolar" :depthMax="lfoDepthMax"
-								:steps="steps" color="#00BCD4">
+								:steps="steps" color="#00BCD4" :column="!playActive">
 								<!-- The Play view's: what the LFO moves, five keys, the one it moves shown moving (items 97, 103) -->
 								<template v-if="playActive" #targets="{ targets, target, pick, enabled }">
 									<LfoTiles :targets="targets" :target="target" :lfoView="lfoView" :enabled="enabled" :filterOn="filterEnabled" @pick="pick" />
@@ -375,7 +375,9 @@
 			 that one part, the page's width: Compose, Sound, the pedals or Song (the machine rail). All
 			 four turn round at once to their backs, where the cables are (CableBacks.vue).
 			 Under 1200 px: the transport, the rail beside it, the pads, then Compose, Sound and Pedals
-			 as tabs. `data-tab` says which part shows, `data-cables` whether the backs do. -->
+			 as tabs. Under 720 px (item 112): the transport, the pads, then the tabs, the rail one of them
+			 (Song), and the instruments at the window's foot. `data-tab` says which part shows,
+			 `data-cables` whether the backs do. -->
 		<div v-show="!phoneActive" ref="gridEl" class="ds-grid" :data-tab="openPart" :data-cables="wideFull ? (turned ? 'all' : 'off') : undefined" :data-turning="turning ? '' : undefined">
 
 			<TopCord v-if="wideFull" :clock="cableClock" />
@@ -383,9 +385,10 @@
 				 then a row per machine (its LED mutes it, its level is the lane's volume, its steps in
 				 their colours), Chop, the ambient sounds, the patterns and the chain. From 1200 px it's
 				 the Song part: moved to the parts' place, so the keyboard comes to it after the boxes
-				 (its target is there at every width, and changes with it, as the top bar's does) -->
-			<Teleport defer :to="wideFull ? '#song-place' : 'body'" :disabled="!wideFull">
-			<MachineRail v-if="synthInstrument" class="ds-rail" :song="wideFull" :inert="turned || undefined" :analyser="analyser" :stereo="stereoScope" :sampleRate="audioCtx.sampleRate"
+				 (its target is there at every width, and changes with it, as the top bar's does). Under 720 px
+				 it's the Song tab's, in the same place -->
+			<Teleport defer :to="wideFull || small ? '#song-place' : 'body'" :disabled="!(wideFull || small)">
+			<MachineRail v-if="synthInstrument" class="ds-rail" :song="wideFull" :tab="small" :inert="turned || undefined" :analyser="analyser" :stereo="stereoScope" :sampleRate="audioCtx.sampleRate"
 				:active="viewSource.active" :machines="railMachines" :chosen="machine"
 				:currentStep="currentStep" :playing="isPlaying" :project="projectShown" @toggle-mute="onRailMute" @update:level="onRailLevel"
 				@update:pedals="onRailPedals" :meter="machineLevel"
@@ -504,13 +507,13 @@
 				<div class="pt-subheader step-sequencer-subheader">
 					<div class="channel-caption d-flex align-items-center gap-2">
 						<!-- (from 1200 px the instruments' keys beside the pads have the LED and the picture) -->
-						<button v-if="!wideFull" type="button" class="mute-dot" :class="{ muted: machineMuted }"
+						<button v-if="!wideFull && !small" type="button" class="mute-dot" :class="{ muted: machineMuted }"
 							@click="onRailMute(machine)" role="switch" :aria-checked="machineMuted ? 'false' : 'true'" :aria-label="`${machineName} on`"
 							:title="`Turn ${machineName} ${machineMuted ? 'on' : 'off'}`"></button>
 						<!-- The instrument shown, a place of its own (item 71, way B of three mockups): named
 							 big in its colour (--mc, _themes.scss) with its picture, as in the Simple view. Its
 							 room is fixed, so the presets never move from one instrument to the next -->
-						<h2 class="pt-title ds-head"><MachinePicture v-if="!wideFull" :machine="machine" class="ds-head-pic" /><b>{{ machineName }}</b><span
+						<h2 class="pt-title ds-head"><MachinePicture v-if="!wideFull && !small" :machine="machine" class="ds-head-pic" /><b>{{ machineName }}</b><span
 							class="visually-hidden"> step sequencer</span></h2>
 						<!-- The machine's Pattern presets (item 50): a stepper and its dice -->
 						<PresetStepper :key="`pattern-${machine}`" class="head-presets" kind="pattern" :machine="machineName"
@@ -605,11 +608,11 @@
 				</div>
 			</section>
 
-			<!-- Tabs (under 1200 px): which of Sound, Pedals and Compose shows -->
+			<!-- Tabs (under 1200 px): which of Compose, Sound and Pedals shows, and under 720 px Song -->
 			<div class="ds-tabs" role="tablist" aria-label="Panels" @keydown="onTabKeydown">
-				<button v-for="t in PANEL_TABS" :key="t.id" :id="`tab-${t.id}`" type="button" role="tab" class="ds-tab"
-					:class="{ on: activeTab === t.id }" :aria-selected="activeTab === t.id"
-					:aria-controls="t.panel" :tabindex="activeTab === t.id ? 0 : -1" @click="activeTab = t.id">
+				<button v-for="t in panelTabs" :key="t.id" :id="`tab-${t.id}`" type="button" role="tab" class="ds-tab"
+					:class="{ on: openPart === t.id }" :aria-selected="openPart === t.id"
+					:aria-controls="t.panel" :tabindex="openPart === t.id ? 0 : -1" @click="openThePart(t.id)">
 					{{ t.label }}
 				</button>
 			</div>
@@ -620,7 +623,7 @@
 				:level="levelNow" :active="viewSource.active" :clock="cableClock" @open="openBox" @all="showBacks(!cables)" />
 			<!-- Play again, at the gap's left end, while the page has moved down past the transport's;
 				 and the way back up to the pads -->
-			<div v-if="playAway" class="ds-play">
+			<div v-if="wideFull && playAway" class="ds-play">
 				<TransportKeys play-only :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" />
 				<button type="button" class="hw-cap ds-up" title="Back up to the pads" @click="upToThePads"><span aria-hidden="true">↑ </span>Pads</button>
 			</div>
@@ -886,6 +889,13 @@
 
 			<!-- The backs, once they've been asked for: all four, with the cables between them -->
 			<CableBacks v-if="backsUsed" :open="turned" :state="cableState" :clock="cableClock" :hits="playsAt" @patch="patch" />
+			<!-- A small window's foot (item 112): the four instruments, always in sight, and Play beside them
+				 while the transport's has gone over the window's top -->
+			<div v-if="small" class="ds-foot" :class="{ 'with-play': playAway }">
+				<InstrumentKeys foot :machines="railMachines" :chosen="machine" :meter="meterOf" :active="viewSource.active"
+					@choose="chooseMachine" @toggle-mute="onRailMute" />
+				<div class="ds-foot-play"><TransportKeys v-if="playAway" play-only :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" /></div>
+			</div>
 			<!-- LAYOUT END -->
 		</div>
 		<!-- A share link's project just opened, or work left unsaved (ShareNotice.vue) -->
@@ -1876,25 +1886,27 @@ const allClosed = computed(() => collapseIds.every(id => collapsibleState[id] ==
 // Panel tabs START
 // Under 1200 px, Compose, Sound and Pedals are tabs under the Step Sequencer, in the boxes' order
 // (item 96); the grid's data-tab says which shows. From 1200 px they're three of the four boxes, with Song (PARTS AND
-// CABLES, below). Not saved.
+// CABLES, below), which is a tab too under 720 px (item 112: a column of everything else until then). Not saved.
 type PanelTab = 'sound' | 'fx' | 'compose';
-const PANEL_TABS: { id: PanelTab; label: string; panel: string }[] = [
+const PANEL_TABS: { id: PartId; label: string; panel: string }[] = [
 	{ id: 'compose', label: 'Compose', panel: 'compose-panel' },
 	{ id: 'sound', label: 'Sound', panel: 'sound-panel' },
 	{ id: 'fx', label: 'Pedals', panel: 'effects-panel' },
 ];
+const SONG_TAB = { id: 'song' as const, label: 'Song', panel: 'song-panel' };
+const panelTabs = computed(() => (small.value ? [...PANEL_TABS, SONG_TAB] : PANEL_TABS));
 const activeTab = ref<PanelTab>('sound');
 
 // Left/Right (and Home/End) move between the tabs, as in any tab list
 function onTabKeydown(e: KeyboardEvent) {
-	const i = PANEL_TABS.findIndex(t => t.id === activeTab.value);
-	const next = e.key === 'ArrowRight' ? (i + 1) % PANEL_TABS.length
-		: e.key === 'ArrowLeft' ? (i + PANEL_TABS.length - 1) % PANEL_TABS.length
-			: e.key === 'Home' ? 0 : e.key === 'End' ? PANEL_TABS.length - 1 : -1;
+	const tabs = panelTabs.value, i = tabs.findIndex(t => t.id === openPart.value);
+	const next = e.key === 'ArrowRight' ? (i + 1) % tabs.length
+		: e.key === 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length
+			: e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
 	if (next < 0) return;
 	e.preventDefault();
-	activeTab.value = PANEL_TABS[next].id;
-	nextTick(() => document.getElementById(`tab-${PANEL_TABS[next].id}`)?.focus());
+	openThePart(tabs[next].id);
+	nextTick(() => document.getElementById(`tab-${tabs[next].id}`)?.focus());
 }
 // Panel tabs END
 
@@ -2328,9 +2340,10 @@ const ownAside = ref<OwnSounds>(noOwnSounds()); // a pattern's own while it play
 // seconds; each is made the first time a pattern has it (src/audio/ambience.ts), ready for Play
 const slotAmbience = ref<SlotAmbience>(noAmbience(SLOT_NAMES.length));
 const ambientNow = computed(() => slotAmbience.value[currentSlot.value] ?? []);
-function toggleAmbientNow(sound: AmbientSound) {
-	slotAmbience.value = toggleAmbient(slotAmbience.value, currentSlot.value, sound);
-	const on = ambientNow.value.includes(sound);
+const toggleAmbientNow = (sound: AmbientSound) => toggleAmbientIn(currentSlot.value, sound);
+function toggleAmbientIn(slot: number, sound: AmbientSound) {
+	slotAmbience.value = toggleAmbient(slotAmbience.value, slot, sound);
+	const on = !!slotAmbience.value[slot]?.includes(sound);
 	hearAmbient(on ? sound : null);
 	if (on) count('tool/ambience');
 }
@@ -3404,6 +3417,7 @@ const projectControls = ref<InstanceType<typeof ProjectControls> | null>(null); 
 // "Project_120bpm_Amin_take1.wav". Play and REC sit in the rail from 1200 px, in the transport
 // card under it.
 const wideLayout = useMediaQuery('(min-width: 1200px)');
+const smallLayout = useMediaQuery('(max-width: 719.98px)');
 const styleList = ref(false); // Roll a song's style list, open over the pads
 let takeCount = 0;
 const takeSaved = ref('');
@@ -4122,6 +4136,16 @@ function copySlotTo(to: number, evolving = copyEvolve.value) {
 	count('song/copy');
 }
 
+// The same from any pattern to any other, the one showing (and playing) as it was: the phone's Song
+// sheet (item 112), where the letters are only the brush
+function copySlot(from: number, to: number) {
+	const at = currentSlot.value, byChain = slotByChain;
+	switchToSlot(from);
+	copySlotTo(to, false);
+	switchToSlot(at);
+	slotByChain = byChain;
+}
+
 // A pattern's ambient sounds (item 82) go with it where it's copied
 function copyAmbience(from: number, to: number) {
 	slotAmbience.value = slotAmbience.value.map((l, i) => (i === to ? [...slotAmbience.value[from]!] : l));
@@ -4830,6 +4854,10 @@ const phoneCtx = reactive({
 	pickSong: (on: boolean) => playSong(on),
 	paintCell: (i: number, slot: number | null) => paintChainCell(i, slot),
 	stepRepeat: (i: number) => setChainRepeat(i, false),
+	// The phone's Song sheet (item 112): a pattern into another, and any pattern's ambient sounds
+	copySlot,
+	ambience: slotAmbience,
+	toggleAmbience: toggleAmbientIn,
 	// The Play view's tap: a step turned on while stopped plays as it will (a beginner hears what a
 	// pad does); not while its machine or slot is muted
 	tapStep: (i: number, r: number) => {
@@ -4847,11 +4875,16 @@ const phoneCtx = reactive({
 // PARTS AND CABLES START
 // The Full view in pieces (item 83; docs/cables.md). From 1200 px one part at a time is open under
 // the pads, by its box (PartBoxes.vue): Compose, Sound, the pedals or Song (the machine rail).
-// `activeTab` is the part open, as it's the tab picked in a narrower window; Song has no tab (the
-// rail is always in sight there), so it's a flag of its own. Not saved.
+// `activeTab` is the part open, as it's the tab picked in a narrower window; Song, which has no tab from
+// 720 px (the rail is always in sight there), is a flag of its own. Not saved.
 const wideFull = computed(() => wideLayout.value && !phoneActive.value);
+// The Full view in a small window (item 112, way B of two mockups): the instruments at its foot, always in
+// sight, so the page's pieces can follow one another down it (_notices.scss and App.vue keep clear of them)
+const small = computed(() => smallLayout.value && !phoneActive.value);
+watch(small, (on) => document.documentElement.classList.toggle('foot-on', on), { immediate: true });
+onBeforeUnmount(() => document.documentElement.classList.remove('foot-on'));
 const songOpen = ref(false);
-const openPart = computed<PartId>(() => (songOpen.value && wideFull.value ? 'song' : activeTab.value));
+const openPart = computed<PartId>(() => (songOpen.value && (wideFull.value || small.value) ? 'song' : activeTab.value));
 function openThePart(part: PartId) {
 	count(`part/${part === 'fx' ? 'pedals' : part}`);
 	songOpen.value = part === 'song';
@@ -4926,7 +4959,8 @@ async function showThePart() {
 }
 const glide = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' as const : 'smooth' as const);
 // That can leave the transport over the window's top, and Play with it: a second Play shows in the
-// gap over the boxes meanwhile, and a key back up to the pads (item 85)
+// gap over the boxes meanwhile, and a key back up to the pads (item 85). In a small window it's beside the
+// instruments at the foot (item 112)
 function upToThePads(e: MouseEvent) {
 	window.scrollTo({ top: 0, behavior: glide() });
 	// (the key goes once Play is back: the keyboard goes on to the instrument's own key)
@@ -4937,13 +4971,13 @@ let playSeen: IntersectionObserver | undefined;
 function watchPlay() {
 	playSeen?.disconnect();
 	playAway.value = false;
-	const key = wideFull.value && gridEl.value?.querySelector('.ds-transport .tk-play');
+	const key = (wideFull.value || small.value) && gridEl.value?.querySelector('.ds-transport .tk-play');
 	if (!key) return;
 	playSeen = new IntersectionObserver((seen) => { playAway.value = seen[seen.length - 1].intersectionRatio < 0.6; }, { threshold: 0.6 });
 	playSeen.observe(key);
 }
 onMounted(watchPlay);
-watch(wideFull, watchPlay, { flush: 'post' });
+watch([wideFull, small], watchPlay, { flush: 'post' });
 onBeforeUnmount(() => playSeen?.disconnect());
 
 // What the boxes show
@@ -5193,8 +5227,9 @@ useAudioRest(audioCtx, {
 /* LAYOUT START
    In pieces since item 83 (see the template's LAYOUT comment; docs/cables.md, and docs/conventions.md,
    "Layout"). From 1200 px: the pads' piece across the page, four boxes under it, and the one part
-   that's open. Under 1200 px: the rail beside the transport, the steps across, then the tabs (Sound,
-   Pedals, Compose) and the one they show. Under 720 px (phones) everything is one column. Inside
+   that's open. Under 1200 px: the rail beside the transport, the steps across, then the tabs (Compose,
+   Sound, Pedals) and the one they show. Under 720 px everything is one column, the rail a fourth tab and
+   the instruments along the window's foot (item 112). Inside
    Sound each row is filled edge to edge, and a card stretched taller than its controls keeps them
    centred. */
 
@@ -5949,31 +5984,176 @@ useAudioRest(audioCtx, {
 		grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
 	}
 
-	.ds-transport {
-		justify-content: stretch;
-	}
-
+	/* Item 112 (way A of three mockups; the maintainer's note 4 after PR 234): the knobs two by two, larger,
+	   each with its name and its number beside it, in what the display and the keys leave; the keys two even
+	   rows (TransportKeys.vue), the song's parts lettered (SongDisplay.vue) */
 	.transport-row {
 		flex: 1;
-		align-content: space-between;
-		justify-content: space-evenly;
+		display: grid;
+		grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+		gap: 11px;
 	}
 
 	.transport-display {
 		order: -1;
 	}
+
+	.transport-knobs {
+		--dial: 72px;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(max-content, 1fr));
+		align-content: space-evenly;
+		gap: 6px;
+	}
+
+	.transport-knobs :is(.knob-wrap, .tempo-wrap) {
+		display: block;
+		height: var(--dial);
+	}
+
+	.transport-knobs :deep(.knob-wrapper) {
+		width: max-content;
+		display: grid;
+		grid-template-columns: var(--dial) auto;
+		column-gap: 8px;
+		height: 100%;
+	}
+
+	.transport-knobs :deep(.knob-dial) {
+		grid-area: 1 / 1;
+		width: var(--dial);
+	}
+
+	.transport-knobs :deep(.knob-label) {
+		grid-area: 1 / 2;
+		padding-top: calc(var(--dial) * .5 - 30px);
+		font-size: 13px;
+		line-height: 18px;
+		text-align: left;
+	}
+
+	.transport-knobs :is(.knob-wrap > .stepper-value, .tempo-stepper) {
+		position: absolute;
+		left: calc(var(--dial) + 8px);
+		top: calc(var(--dial) * .5 - 6px);
+		margin: 0;
+	}
+
+	.transport-knobs .stepper-value {
+		font-size: 15px;
+		padding-block: 3px;
+	}
+
+	/* (the cell as wide as what's beside its dial, which is laid over it) */
+	.transport-knobs .knob-wrap { min-width: calc(var(--dial) + 64px); }
+	.transport-knobs .tempo-wrap { min-width: calc(var(--dial) + 118px); }
+	.transport-knobs .tempo-stepper { gap: 4px; }
+	.transport-knobs .tempo-stepper .stepper-value { min-width: 44px; padding-inline: 4px; }
+	.transport-knobs .stepper-btn { height: 25px; }
+
+	.transport-knobs .tap-btn {
+		top: calc(var(--dial) * .5 - 31px);
+		right: auto;
+		left: calc(var(--dial) + 64px);
+		padding: 4px 6px;
+	}
 }
 
-/* Phones: one column, the screen on top */
+@media (min-width: 800px) and (max-width: 1199.98px) {
+	.transport-knobs { --dial: 85px; }
+}
+
+/* (the widest: the rail beside it is lower, its ambient sounds on one line, and nothing gets taller) */
+@media (min-width: 1120px) and (max-width: 1199.98px) {
+	.transport-row { gap: 8px; }
+	.transport-knobs { --dial: 70px; gap: 3px; }
+}
+
+/* A small window (item 112, way B of two mockups, the maintainer's note 3 after PR 234): one column,
+   where the song is and Play first, then the pads, then the tabs, the rail one of them (Song: on top of
+   everything until then). The instruments are along its foot, whichever part is in sight */
 @media (max-width: 719.98px) {
 	.ds-grid {
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-areas:
-			"rail"
 			"transport"
 			"steps"
 			"tabs"
 			"panel";
+		padding-bottom: calc(var(--foot-h) + 4px);
+	}
+
+	.in-pieces .ds-rail {
+		grid-area: panel;
+		margin-top: calc(-1 * var(--piece-gap));
+		padding-top: 12px;
+		border-top: 0;
+		border-radius: 0 0 var(--piece-r) var(--piece-r);
+	}
+
+	.ds-grid:not([data-tab="song"]) .ds-rail {
+		display: none;
+	}
+
+	/* (the smallest phones: nothing past the window's edge) */
+	@media (max-width: 399.98px) {
+		.transport-knobs { width: 100%; justify-content: space-between; gap: 0; }
+	}
+
+	@media (max-width: 359.98px) {
+		.transport-knobs :deep(.knob-medium) { width: 50px; }
+		.transport-knobs .tempo-stepper { gap: 2px; }
+	}
+
+	/* (its keys at the foot show its picture and say it's muted) */
+	.ds-steps .ds-head {
+		min-width: 86px;
+	}
+
+	/* (Roll a song's list of styles, over the foot) */
+	.in-pieces .ds-transport.list-open { z-index: 1001; }
+
+	.transport-display {
+		order: -2;
+	}
+
+	.transport-right {
+		order: -1;
+	}
+
+	.ds-foot {
+		position: fixed;
+		z-index: 1000; /* (over the pads' numbers, under the menus: 1001) */
+		left: 0;
+		right: 0;
+		bottom: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 0;
+		padding: 8px max(12px, env(safe-area-inset-right, 0px)) calc(9px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+		border-top: 1px solid var(--piece-edge);
+		background: var(--pt-surface-1);
+		box-shadow: inset 0 1px 0 var(--piece-hi), 0 -8px 20px rgb(0 0 0 / .4);
+		transition: grid-template-columns .2s ease-out;
+	}
+
+	.ds-foot.with-play {
+		grid-template-columns: minmax(0, 1fr) 81px;
+	}
+
+	/* (it comes in from the window's edge as the others make room) */
+	.ds-foot-play :deep(.tk-play) {
+		width: 73px;
+		height: 51px;
+		margin-left: 8px;
+		border-radius: 12px;
+	}
+
+	@media (max-height: 479.98px) {
+		.ds-foot-play :deep(.tk-play) { height: 35px; }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.ds-foot { transition: none; }
 	}
 
 	.drum-sequencer {
@@ -6015,7 +6195,7 @@ useAudioRest(audioCtx, {
 	}
 
 	.ds-tab {
-		padding: 12px 6px;
+		padding: 12px 4px;
 		font-size: .72rem;
 		letter-spacing: .06em;
 	}
@@ -6541,37 +6721,55 @@ useAudioRest(audioCtx, {
 	}
 }
 
-/* Mod: the desktop's LFO and Noise cards (PR 106) side by side, or one over the other on a
-   narrow phone (568 px: side by side, the LFO's screen and patch bay were squeezed) */
+/* Mod: the desktop's LFO and Noise cards (PR 106), one over the other, each as wide as the page and
+   the two filling it (item 112, way B of two mockups; side by side from 700 px until then, half the
+   page empty). The LFO as the Full view has it since item 117, its knobs and keys in a column at the
+   right; the knobs and the keys larger where there's room */
 .pl-mod {
+	--mod-knob: 44px;
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr);
 	gap: 8px;
-	align-items: stretch;
-	align-content: center;
 	height: 100%;
 }
 
-@media (max-width: 699.98px) {
-	.pl-mod {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 6px;
-	}
+@media (max-height: 340px) {
+	.pl-mod { gap: 6px; }
 }
+
+@media (min-height: 375px) {
+	.pl-mod { --mod-knob: 54px; }
+}
+
+.pl-mod:not(.pv-mod) > .module { min-height: 0; }
+.pl-mod:not(.pv-mod) :deep(:is(.pt-card, .pt-collapse-body, .gen-panel, .noise-inline, .knob-group, .noise-group, .knob-stack)) {
+	display: grid;
+	grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+	flex: 1 1 auto;
+	height: 100%;
+	min-height: 0;
+	margin: 0;
+	box-sizing: border-box;
+}
+.pl-mod:not(.pv-mod) > .module.noise > .noise-tv-bg,
+.pl-mod:not(.pv-mod) > .module.noise > .noise-tv-bg > :deep(.pt-card) { min-height: 0; padding-block: 0; }
+.pl-mod:not(.pv-mod) :deep(.knob-wrapper) { width: var(--mod-knob) !important; }
+.pl-mod:not(.pv-mod) :deep(.has-column .lv-main) {
+	grid-template: "screen side" minmax(0, 1fr) "bay side" 48px / minmax(0, 1fr) calc(var(--mod-knob) * 2 + 64px);
+	padding: 8px 10px;
+}
+.pl-mod:not(.pv-mod) :deep(.lv-side) { flex-direction: row; gap: 8px; }
+.pl-mod:not(.pv-mod) :deep(.has-column .lk-key) { width: 38px; height: 34px; }
+.pl-mod:not(.pv-mod) :deep(.noise-main) { grid-template: minmax(0, 1fr) / auto minmax(0, 1fr); column-gap: 18px; height: 100%; padding-block: 6px; }
+.pl-mod:not(.pv-mod) :deep(.mask-col) { height: 100%; }
+.pl-mod:not(.pv-mod) :deep(.mask-stack) { display: grid; grid-template-rows: repeat(2, minmax(0, 46px)); align-content: center; gap: 6px; height: 100%; }
+.pl-mod:not(.pv-mod) :deep(.mask-stack .pt-btn) { height: 100%; font-size: 12px; }
 
 .pl-mod>.module {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
-}
-
-.pl-mod>.module.noise>.noise-tv-bg> :deep(.pt-card) {
-	padding-top: 8px;
-	padding-bottom: 14px;
-}
-
-.pl-mod>.module.noise :deep(.pt-collapse-body) {
-	margin-top: 0;
 }
 
 .pl-mod>.module.noise>.noise-tv-bg,

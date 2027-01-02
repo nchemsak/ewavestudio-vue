@@ -134,8 +134,8 @@ lists the other files.
   machines' rows over the two screens at the left; Chop, the ambient sounds and the chain at the right. Closed, it isn't drawn and its screens rest. Until then it stood beside the
   transport and the Step Sequencer there, always in sight, so its machines' names and LEDs are also
   **four keys beside the pads** (`InstrumentKeys.vue`; "Show Bass", "Bass on", each with its picture
-  and its meter), in sight whichever part is open. Under 1200 px it is where it was, and those keys
-  aren't there.
+  and its meter), in sight whichever part is open. From 720 to 1199 px it is where it was, and those keys
+  aren't there. **Under 720 px it's the Song tab's** (`tab`, item 112), laid out as it was, and the four keys are along the window's foot (docs/conventions.md, "Layout").
 - **Room in the Song part** (item 96, the maintainer's note 2 after PR 217: "add more spacing to Song area
   for items: Level, Pedals, Steps", and for Cut, Fill, Every and Depth, whose words sat on strips 9 px tall):
   the part has the top line every part has (docs/conventions.md, "Layout"), **Mixer** at the left with its
@@ -285,11 +285,12 @@ lists the other files.
   5 px lip, sinking while held; Play stays down while playing (3 px). **They're in the transport's
   row, at its right end, at every width** (REC 50 × 58 px, Play 128 × 58 with its word, ▶ PLAY /
   ■ STOP), and since item 92 **Loop | Song** right before Play (`TransportKeys`' `plays` slot: docs/patterns.md,
-  "Loop | Song"); under 1200 px the keys fill the card's width, on two lines where one isn't enough. From PR 149 until item 83 they were the rail's last row from 1200 px, Play a long key
+  "Loop | Song"); under 1200 px the keys fill the card's width: **from 720 px two even
+  rows on one grid** (item 112), Loop | Song and Roll a song over REC and Play, the widest; under 720 px Loop | Song, Play and REC, then Roll a song under them (on two lines where one wasn't enough until then). From PR 149 until item 83 they were the rail's last row from 1200 px, Play a long key
   under the chain (`long`, MachineRail's `transport` slot, both gone): the rail is a part that can be
   closed since, and Play has to be there whichever part is open. (Where the page has moved down past
   it to show a part, in a window lower than the page, a second Play shows over the boxes: "The Full view
-  in pieces".) Play's green LED (top
+  in pieces"; in a small window beside the instruments at the foot, item 112.) Play's green LED (top
   left) blinks on each beat's step (`currentStep % 4 === 0`, as the pads light: up to 100 ms
   early); REC's red LED blinks while armed (steady with `prefers-reduced-motion`) and stays lit
   while recording, and REC reads **REC**, **ARMED** or the take's time (`0:42`). While

@@ -244,7 +244,8 @@ Item 106 reached 799.9 kB and split off **Chop's row** (`ChopRow.vue`, fetched a
 files of 1.6 MB, fetched on first use. The main chunk is 790.8 kB.
 Item 110 (the File menu and the top bar) made it 794.2 kB, item 111 (Pattern Tools, Drift's picture, the guitar's strip) 793.7,
 item 116 794.8, item 117 797.8 (the cord over the pads is a chunk of its own, `TopCord.vue`), item 118 795.2 (the ambient sounds' row is its own chunk, `AmbienceRow.vue`, fetched at
-start, its place kept until it's here; a file's reader too, `drumFile.ts`, fetched with the first file).
+start, its place kept until it's here; a file's reader too, `drumFile.ts`, fetched with the first file), item 112 797.4 (the phone's Song sheet is a
+chunk of its own, 4 kB, `PhoneSongSheet.vue`).
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works
