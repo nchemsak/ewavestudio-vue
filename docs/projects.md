@@ -145,8 +145,9 @@ notes, and docs/") lists the other files.
 - **Albums** (item 84, the maintainer's note 1 after PR 206: "Be able to assign songs to 3 different
   project albums that can be named. This will also help with save file management"; the designer's
   sketch on that review's page). Three labels: a save is in one of them or in none. Over every Open
-  list, **All** and a key for each album with its cover (its picture: below), its name and how
-  many saves are in it (`AlbumBar.vue`). A key shows that album alone, with its name under the keys, to
+  list, **All** and a key for each album with its cover (its picture: below) and its name
+  (`AlbumBar.vue`; how many saves are in each, until item 119: "just leave the icon image and the name inside those 3 buttons", the maintainer's note 2 after PR 238. The
+  heading under them still says it, and a screen reader hears it on the key). A key shows that album alone, with its name under the keys, to
   change: Enter or a click elsewhere keeps it, Escape doesn't, an empty one is "Album 1" again (40
   characters at most). Stars, ★ Starred and the search box work inside it.
   - **The list opens where it was left** (item 115, the maintainer's note 5 after PR 232): on the album, or All, last shown, in every view

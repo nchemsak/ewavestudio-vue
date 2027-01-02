@@ -1,0 +1,11 @@
+const L = require('./shots.cjs'), S = process.env.OUT ?? ".";
+(async () => { const X = await L.start();
+	const flip = async (k, w, h, name, part = /Pedals/) => { const p = await X.open(w, h, `flip,cord,${k}`);
+		await p.getByRole('tab', { name: part }).first().click(); await p.waitForTimeout(900); if (h > 900) await p.evaluate(() => scrollTo(0, 400)); await p.waitForTimeout(500); await p.screenshot({ path: `${S}/f-${name}.png` });
+		await p.locator('.flip').click(); await p.waitForTimeout(1700); await p.screenshot({ path: `${S}/b-${name}.png` }); await p.close(); };
+	const tel = async (m) => { const p = await X.open(1440, 900, m, 3); await p.getByRole('tab', { name: /Pedals/ }).first().click(); await p.waitForTimeout(500);
+		const t = p.locator('.tape-pedal'); await t.scrollIntoViewIfNeeded(); await t.screenshot({ path: `${S}/t-${m}-dis.png` }); await p.locator('.tape-pedal .footswitch').click(); await p.mouse.move(5, 5); await p.waitForTimeout(400); await t.screenshot({ path: `${S}/t-${m}-off.png` });
+		await p.getByRole('switch', { name: 'Phone line' }).click(); await p.mouse.move(5, 5); await p.waitForTimeout(600); await t.screenshot({ path: `${S}/t-${m}-on.png` }); await p.close(); };
+	const jobs = [() => flip('a1', 1440, 1000, 'a1'), () => flip('b1', 1440, 1000, 'b1'), () => flip('c1', 1440, 1000, 'c1'), () => flip('a1', 1280, 720, 'a1s', /Sound/), () => tel('-'), () => tel('f1'), () => tel('f2'), () => tel('f3')];
+	await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await jobs.shift()(); }));
+	await X.b.close(); })().catch((e) => { console.log(String(e).slice(0, 400)); process.exit(1); });

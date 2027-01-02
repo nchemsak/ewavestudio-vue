@@ -68,7 +68,7 @@ src/components/
   PhoneHint.vue          A phone held upright: the logo and the app's name, Play, "turn it sideways" and
                          the Full view's key (item 85; App.vue's own until then; see "Phone mode")
   PartBoxes.vue          The Full view's four boxes, Compose, Sound, Pedals and Song, the cord to the
-                         open one and the All cables key (item 83; docs/cables.md)
+                         open one and the Flip tab (items 83 and 119; docs/cables.md)
   InstrumentKeys.vue     The four instruments' keys beside the pads in the Full view, from 1200 px, and along a small window's foot (`foot`):
                          a picture, a name, a LED and a meter each (item 83)
   CableBacks.vue         The four parts' backs and the cables between them, all at once (a
@@ -190,7 +190,7 @@ src/components/
   GuitarStrip.vue        The Waveforms card's guitar: Sing; Howl and Clear in a song that has them (docs/guitar.md)
   GuitarHelper.vue, GuitarNeck.vue, GuitarIcon.vue  The guitar helper (item 98, off until it's turned on): the
                          chord now and the next over a guitar's neck, a chunk of its own, a small window to
-                         drag in the Full view, the whole screen in the small ones; its neck; its
+                         drag in the Full and Simple views, the whole screen on a phone; its neck; its
                          key's picture (docs/guitar.md, "The guitar helper")
   TopCord.vue            The Full view's cord from the top bar into the pads' piece (docs/cables.md)
   SampleTile.vue         The Waveforms card's Sample, a key among the waves (`tile`) or a strip: REC, the recording to pick, its tick
@@ -504,7 +504,7 @@ scripts/audition-bass-105/  Item 105's listening page (a bass that moves, Pump),
                          basses are against their songs (README.md, the steps)
 scripts/audition-notes-224/, mockups-224/  The review page after PR 224: its sounds (guitars, cymbals,
                          Downtempo, Drum circle, what the genres lack) and its pictures (README.md, the steps)
-scripts/mockups-229/, mockups-232/  The pictures on the review pages after PRs 229 and 232 (README.md, the steps)
+scripts/mockups-229/, mockups-232/, mockups-238/  The pictures on the review pages after PRs 229, 232 and 238 (README.md, the steps)
 .github/workflows/deploy-studio2.yml  Builds `main` and uploads it to /studio2/ (see Deploy)
 .github/workflows/checks.yml  Type check, unit tests and browser tests (every PR, every deploy)
 src/**/*.test.ts         Unit tests (Vitest; vitest.config.js)

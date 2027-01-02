@@ -1,5 +1,5 @@
 <!-- src/components/CableBacks.vue -->
-<!-- The backs of the Full view's four parts, "All cables" (the plan's items 83 and 89): four plates in the
+<!-- The backs of the Full view's four parts, which the Flip tab turns round (the plan's items 83, 89 and 119): four plates in the
      boxes' places, in the order the sound travels, with the cables between them. What's on them, and which
      of the front's switches each cable or key is, is src/lib/cables.ts; the front is PartBoxes.vue and
      DrumSequencer. docs/cables.md.
@@ -12,9 +12,9 @@
      A chunk of its own, fetched as the Full view shows. -->
 <template>
     <div ref="box" class="cb" :class="{ holding: held }" :inert="!open" @click.capture="swallow">
-        <p class="cb-tape">Pull a plug and put it where you want it. Black cables stay.</p>
         <section v-for="(p, i) in back.plates" :key="p.id" class="cb-plate" :class="`is-${p.id}`" :style="{ '--i': i }" role="group" :aria-label="`The back of ${p.name}`">
             <i v-for="k in 4" :key="k" class="cb-screw" aria-hidden="true"></i>
+            <i class="cb-nut" aria-hidden="true"></i>
             <div class="cb-top" aria-hidden="true"><span class="cb-name">{{ p.name }}</span><i class="cb-vents"></i></div>
 
             <div v-for="(row, r) in p.rows" :key="r" class="cb-row">
@@ -283,6 +283,11 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
     z-index: 4;
 }
 
+/* (the boxes', so the cord from the pads is in the same place) */
+@media (max-width: 1320px) {
+    .cb { gap: 12px; }
+}
+
 :not([data-turning]) > .cb { display: none; }
 .cb-plate, .cb-loose { pointer-events: auto; }
 /* THE PLACES END */
@@ -337,6 +342,19 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
 .cb-screw:nth-of-type(3) { bottom: 12px; left: 12px; transform: rotate(110deg); }
 .cb-screw:nth-of-type(4) { bottom: 12px; right: 12px; transform: rotate(20deg); }
 
+/* The socket the cord from the pads stays in, as on the box it's the back of (PartBoxes' .parts-jack) */
+.cb-nut {
+    position: absolute;
+    left: 50%;
+    top: -7px;
+    width: 26px;
+    height: 7px;
+    margin-left: -13px;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(90deg, #5d6270, #e6e9f0 40%, #9aa0ae 60%, #4b4f5c);
+    box-shadow: 0 -1px 0 rgb(0 0 0 / .4);
+}
+
 /* Along the top: the name and the vents */
 .cb-top {
     position: absolute;
@@ -363,36 +381,6 @@ onBeforeUnmount(() => { ro?.disconnect(); removeEventListener('resize', onSize);
     border-radius: 3px;
     background: repeating-linear-gradient(90deg, #0b0c11 0 5px, transparent 5px 11px);
     opacity: .85;
-}
-
-/* A label of embossed tape, in the gap over them, by the key that turned them round */
-.cb-tape {
-    position: absolute;
-    right: 146px;
-    bottom: calc(100% + 33px);
-    margin: 0;
-    padding: 5px 9px;
-    border-radius: 2px;
-    background: linear-gradient(color-mix(in oklab, var(--back-metal), black 30%), color-mix(in oklab, var(--back-metal), black 58%));
-    box-shadow: 0 1px 2px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .1);
-    font: 700 11px/1 var(--pt-font);
-    letter-spacing: .04em;
-    white-space: nowrap;
-    color: #f1efe6;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity .15s, visibility 0s .15s;
-}
-
-/* (a low window's gap is lower: DrumSequencer's --parts-gap) */
-@media (max-height: 719.98px) {
-    .cb-tape { bottom: calc(100% + 21px); }
-}
-
-[data-cables="all"] > .cb > .cb-tape {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity .2s .5s, visibility 0s .5s;
 }
 
 /* One of paper: what a loose plug means, or where the one in hand fits */

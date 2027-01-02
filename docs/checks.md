@@ -245,7 +245,8 @@ files of 1.6 MB, fetched on first use. The main chunk is 790.8 kB.
 Item 110 (the File menu and the top bar) made it 794.2 kB, item 111 (Pattern Tools, Drift's picture, the guitar's strip) 793.7,
 item 116 794.8, item 117 797.8 (the cord over the pads is a chunk of its own, `TopCord.vue`), item 118 795.2 (the ambient sounds' row is its own chunk, `AmbienceRow.vue`, fetched at
 start, its place kept until it's here; a file's reader too, `drumFile.ts`, fetched with the first file), item 112 797.4 (the phone's Song sheet is a
-chunk of its own, 4 kB, `PhoneSongSheet.vue`), item 113 799.5 (the solos are in the drummer's chunk, the recipes in theirs): **the next item has to split something off**.
+chunk of its own, 4 kB, `PhoneSongSheet.vue`), item 113 799.5 (the solos are in the drummer's chunk, the recipes in theirs). Item 119 reached 799.98 and split off
+**the drum pads** (`DrumPads.vue`, 6 kB and 8 kB of CSS: fetched at start, beside Drift's, so they're there before Drums is picked): 794.1 kB.
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works
@@ -287,9 +288,9 @@ first visit):
 9. **The Sample strip's Record**: the browser asks for the microphone; the sound lands on the
    pads.
 10. **Themes**: Analog, Sunrise and Synthwave look right (the gear, or the ☰ menu's foot).
-11. **The cables** (the Full view, in a window at least 1200 px wide): All cables turns the four parts
+11. **The cables** (the Full view, in a window at least 1200 px wide): Flip, at the open part's right edge, turns the four parts
     round; a plug dragged to another socket it fits, one dropped in a wrong socket (it swings back) and
-    one on bare metal (it hangs loose, with a label), then clicked in again; All cables, back to the fronts.
+    one on bare metal (it hangs loose, with a label), then clicked in again; Flip, back to the fronts.
 12. **About** (the "?" key, the gear under 576 px, or the ☰ menu): it opens and closes; Copy
     copies the address; the Support link opens Ko-fi in a new tab.
 13. **Install**, where the browser has it (below), and open the installed app; turn off the

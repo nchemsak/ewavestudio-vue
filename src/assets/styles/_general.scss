@@ -27,7 +27,7 @@ body {
     /* allows it to grow beyond viewport */
 }
 
-/* While the Full view's pieces turn round, and with All cables on, what sticks out of the page past its
+/* While the Full view's pieces turn round, and with the backs showing, what sticks out of the page past its
    side or its end doesn't make it scroll: a piece turning is up to 51 px taller, so scroll bars came
    and went (item 102). What opens over the page is on the body, or well inside it */
 #app:has(.ds-grid[data-turning]) {

@@ -38,7 +38,12 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   - **The pads' piece**: Volume, Tempo and Swing, the display, and REC, Roll a song and Play in one
     row; under it the four instruments' keys down the left, and the pads of the one picked.
   - A gap of 92 px (56 in a low window: below), where a cord in the theme's own colour (`--cord-front`, below) hangs from the pads' piece to the open
-    box, in the backs' rubber (item 89). The **All cables** key is at its right end, where the cord never comes.
+    box, in the backs' rubber (item 89), whichever way round the parts are (item 119).
+  - **The Flip tab** (item 119, A of three in `scripts/mockups-238/`; the maintainer's note 1 after PR 238: "eliminate the "All cables" button and
+    instead move it the side as a tab that says something like "turn over" or "flip over" or just "flip""; B was a rack's metal handle, C a pull of
+    cloth): on the open part's right edge, half-way down it, an LED, a turning arrow and FLIP down it. In a window under 1400 px wide, where
+    only 16 px are left beside the parts, it lies half over the edge, in the part's own margin and over no control (a test at seven widths, with
+    scroll bars that take room). Its tip has the words that lay over the backs: what can be pulled. On a laptop it's in sight once a part is, a little later than the key was.
   - **Four boxes** (`PartBoxes.vue`), 82 px tall: **Compose** (Pattern Tools, Melody Maker), **Sound**
     (the instrument's), **Pedals** and **Song** (the machine rail: mixer, scope and spectrogram, Chop,
     the ambient sounds, patterns A–F and the chain). Each has a picture of its part, live: a keyboard
@@ -47,8 +52,8 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
     `Mixer · 40 bars`).
   - **One order, front and back** (item 96, the maintainer's note 2 after PR 217): you write it, shape it,
     send it through the pedals, then mix it into a song. The boxes began with Song until then, and the
-    backs, which stand in the order the sound travels, with Compose: a part changed places as All cables
-    turned it round. Under 1200 px the tabs have the same order (Compose, Sound, Pedals).
+    backs, which stand in the order the sound travels, with Compose: a part changed places as it
+    turned round. Under 1200 px the tabs have the same order (Compose, Sound, Pedals).
   - **The one part that's open**, the page's width, joined to its box. Sound is open at first.
 - **One part at a time** is what makes it less to look at: 145 to 196 controls on show, where the
   view had 305, and a page 1042 to 1186 px tall instead of 1410. Nothing was taken away.
@@ -59,8 +64,8 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
 - **The open box clicked again stays on its front** (item 85), and only brings its part into sight. It
   turned the part round until then, and every box opened after that on its back: on a laptop, where the
   open part is under the window's edge, that's what a newcomer's first click on Sound did. A box opens
-  its part's front (`openBox()`), and since item 89 a part has no other side of its own: only **All
-  cables** turns anything round.
+  its part's front (`openBox()`), and since item 89 a part has no other side of its own: only the **Flip
+  tab** turns anything round.
 - **The page moves down by itself** when what a click opens ends under the window's edge (a laptop's
   window is about 720 px tall), just enough to show it, the boxes still in sight. In the mockups a
   click there seemed to do nothing.
@@ -68,8 +73,7 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   (`--parts-gap` in `DrumSequencer.vue`'s LAYOUT, which the boxes and the backs read), and the top bar's
   margins 22 px less, so **the boxes' pictures and names are in sight** under the pads as the app opens
   (at 1366 × 657 and 1280 × 640 only their top edges were: nothing said there was more). The cord hangs
-  less there, thinner, with smaller plugs (`LOW` beside `TALL` in `PartBoxes.vue`), and All cables' key
-  is 34 px tall.
+  less there, thinner, with smaller plugs (`LOW` beside `TALL` in `PartBoxes.vue`).
 - **Play stays in reach.** In a window under about 1000 px tall that leaves the transport over the
   window's top, so **a second, smaller Play** shows meanwhile at the left end of the gap over the boxes
   (`playAway`, an IntersectionObserver on the transport's; `TransportKeys` with `play-only`), clear of
@@ -102,9 +106,15 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   a place measured before that is one it was passing.
 
 ## The backs and their cables
-- **One way round** (item 89): the **All cables** key turns all four parts round at once, in the boxes'
+- **One way round** (item 89): the **Flip tab** (the All cables key until item 119) turns all four parts round at once, in the boxes'
   places, with the cables that run between them, and turns them back. The pads and Play stay at the front,
   so what a cable does is heard at once.
+- **The cord from the pads stays** (item 119, the maintainer's note 4 after PR 238: "Show the cable that connects the middle section to the bottom
+  section even when the All cables mode is enabled … right now it disappears when it's flipped around"): the parts turn round under it, and it's in
+  the same socket before, after and meanwhile. Each back has that socket on its top edge (`.cb-nut`, where the box's `.parts-jack` is; `PartBoxes`
+  measures the box's own place, not where it's drawn, as that turns), so it also says which part is open. It gets lighter on the beat there too, and can't be pulled: it isn't a switch.
+- **No words over them** (the same round: "remove the message that says "Pull a plug a put in where you want it. Black cables stay.""): a strip of
+  embossed tape until item 119. They're the Flip tab's tip, and a socket's own says what it does.
 - **What item 89 changed, and why** (the maintainer's notes 2 and 3 after PR 211, drawn on the review page
   and picked there; until then each part had a back of its own as well, the page's width, opened by its box's
   "See the back" or a magnifier on its plate):
@@ -208,14 +218,14 @@ docs/conventions.md, "Layout". CLAUDE.md ("These notes, and docs/") lists the ot
   the cords, and the light since item 109 is one stroke a cable where the sand was hundreds of grains. Safari has no filters inside an `<svg>` either.
 - **For a screen reader or a keyboard**: each socket that does something is a button, named by what's true
   when it's in ("The LFO moves Pitch"), pressed when it is, as is each key ("Reverb is on"); Tab goes in the
-  order the sound travels. The loose plugs, the labels and the tape are for the eye and the mouse: the
+  order the sound travels. The loose plugs and the labels are for the eye and the mouse: the
   sockets say the same.
 - **A new switch on the front** needs nothing here. To give it a place, first ask what it is: something that's
   on or off is a key (`key: true`), something that goes somewhere is a cable, with a hang of its own. Then a
   `Jack` with an `Act` in `cables.ts`, its case in `patch()`, its state in `cableState` and `PatchState`.
   `cables.test.ts` then checks that it's down when a cable ends in it.
 - Tests: `src/lib/cables.test.ts`, `cord.test.ts` and `cordLight.test.ts`; the "item 83: …" and "item 89: …" tests in
-  `e2e/app.spec.ts` (All cables by click, by hand and by keyboard, heard, and against the saved project; a plug
+  `e2e/app.spec.ts` (Flip by click, by hand and by keyboard, the front's cord in its socket either way round, heard, and against the saved project; a plug
   dropped where it doesn't fit; no cable moving but the one switched; the light, read off its canvas; the front's colour in each theme ("item 109: the front's cable…"); a low window; reduced
   motion; no name over its key), and "item 85: a laptop's window…" (the boxes' names, their second click,
-  ↑ Pads); `scripts/webkit-check.mjs` turns them round in Safari's engine.
+  ↑ Pads), "item 119: the Flip tab…" (over nothing, never past the window); `scripts/webkit-check.mjs` turns them round in Safari's engine.

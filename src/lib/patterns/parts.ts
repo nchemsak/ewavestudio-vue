@@ -254,6 +254,7 @@ export function bassLine(a: BassTrack, line: BassLine, key: PartKey, range: [num
 	const [min, max] = range;
 	let root = nearestPc(key.chord[0], a.pitches[first], min, max);
 	if (root * 2 > max && root / 2 >= min) root /= 2; // room for its octave
+	if (line === 'deep' || line === 'climb') return longLine(a, line, key, root * 2 ** (-5 / 12) < min ? root * 2 : root);
 	const up = (semis: number) => foldIntoRange(root * 2 ** (semis / 12), min, max);
 	const iv = (pc: number) => mod(pc - key.chord[0], 12);
 	const third = iv(key.chord[1] ?? key.chord[0] + 4), fifth = iv(key.chord[2] ?? key.chord[0] + 7);
@@ -275,6 +276,32 @@ export function bassLine(a: BassTrack, line: BassLine, key: PartKey, range: [num
 		t.steps[at] = true; t.velocities[at] = asLoud(v, loud); t.pitches[at] = up(s);
 	}
 	if (line === 'tresillo') t.accents[0] = true;
+	return t;
+}
+
+/** Drum and bass's (item 119): a few long notes under the break, none on beat 2. `deep`: the root held, struck
+ * again before beat 3, then the chord's 7th just below it; `climb`: the root for half the bar, then from
+ * the 5th below it up through the 7th, sliding, to the next bar's root */
+function longLine(a: BassTrack, line: 'deep' | 'climb', key: PartKey, root: number): BassTrack {
+	const n = a.steps.length, loud = loudness(a);
+	// The 7th: the scale's note under the root. A major 7th's would lean into it: the 5th then
+	const at = key.steps.findIndex((s) => mod(key.rootPc + s, 12) === key.chord[0]);
+	const below = at < 0 ? -2 : -mod(key.steps[at]! - key.steps[mod(at - 1, key.steps.length)]!, 12);
+	const seventh = below === -1 ? -5 : below;
+	const held: [number, number, number, number][] = // from, to (not in it), semitones, velocity
+		line === 'deep' ? [[0, 6, 0, 1], [6, 8, 0, 0.8], [10, 16, seventh, 0.95]] : [[0, 8, 0, 1], [8, 11, -5, 0.9], [11, 15, seventh === -5 ? -3 : seventh, 0.85]];
+	const t: BassTrack = {
+		machine: 'bass', steps: Array(n).fill(false), velocities: Array(n).fill(loud), pitches: Array(n).fill(root),
+		accents: Array(n).fill(false), slides: Array(n).fill(false), ties: Array(n).fill(false),
+	};
+	const step = (x: number) => Math.round((x * n) / 16);
+	held.forEach(([from, to, semis, vel], k) => {
+		for (let i = step(from); i < step(to); i++) {
+			t.steps[i] = true; t.velocities[i] = asLoud(vel, loud); t.pitches[i] = root * 2 ** (semis / 12);
+			t.ties[i] = i < step(to) - 1;
+		}
+		if (line === 'climb' && k === 1) t.slides[step(to) - 1] = true; // (into the 7th)
+	});
 	return t;
 }
 

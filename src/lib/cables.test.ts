@@ -33,7 +33,7 @@ const states: [string, PatchState][] = MACHINE_IDS.flatMap((chosen): [string, Pa
 ]);
 const backs = states.map(([name, s]): [string, Back] => [name, allBacks(s)]);
 
-describe('All cables, the four backs (items 83 and 89)', () => {
+describe('Flipped, the four backs (items 83, 89 and 119)', () => {
 	it('the plates stand in the order the sound travels', () => {
 		expect(allBacks(state()).plates.map((p) => p.id)).toEqual(['compose', 'sound', 'fx', 'song']);
 	});

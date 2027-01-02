@@ -10,6 +10,7 @@ import type { KitId } from '../../audio/drums';
 import { ALL_STYLES, flavorsOf, styleById, STYLES, type StyleName } from './styles';
 import type { AmbientRecipe } from '../patterns/songAmbience';
 import { SONG_OWNS, SOON, type SongLayoutRecipe } from '../patterns/songParts';
+import type { BassLine } from '../patterns/partKinds';
 
 export * from './roll';
 export { OPENINGS } from './openings';
@@ -39,6 +40,9 @@ const WASH: SynthRecipe['reverb'] = { chance: 1, mix: [0.42, 0.5], decay: [2.6, 
 const LONG_NOTE = { attack: [2, 4], decay: [1200, 1600], cutoff: [10000, 12000], res: [0.5, 0.7] } satisfies Partial<SynthRecipe>;
 const SHORT_SONG: SongLayoutRecipe = { speeds: [[2, 2, 2, 2], [2, 2, 2], [2, 2], [2, 1]], bars: [22, 34] };
 const LONG_CHORDS: SongLayoutRecipe = { speeds: [[4, 4, 4, 4], [4, 4, 4], [4, 4]], bars: [44, 64] };
+// Drum and bass's own new bass lines (item 119): "some sort of bass pattern that shows up in jungle songs that sounds
+// silly" was the walk any style's song could have, root, 3rd, 5th, 6th, 5th on the beats
+const LONG_LINES: readonly BassLine[] = ['deep', 'climb'];
 // Slipstream's and Undertow's bass (item 94): one long, very low note at a time
 const DEEP_BASS = { waves: ['saw'], sub: [0.9, 1], cutoff: [80, 150], res: [0, 0.1], env: [0, 0.4], decay: [1800, 2000], accent: [0.1, 0.3], slide: [140, 240] } satisfies Partial<BassRecipe>;
 
@@ -265,7 +269,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 	'dnb-liquid': { description: 'Liquid drum and bass: a fast two-step break, a long, wide bass that churns slowly, soft keys and strings over it.',
 		recipe: {
 			drummer: { style: 'rolling', kit: 'recorded', solos: ['open'] }, // (item 106, the maintainer's picks by ear, here and below; the solos item 113's)
-			tempo: [170, 176], swing: [0, 0], scale: 'dorian', forms: ['four', 'canon', 'climax', 'two'],
+			tempo: [170, 176], swing: [0, 0], scale: 'dorian', lines: LONG_LINES, forms: ['four', 'canon', 'climax', 'two'],
 			synth: { waves: ['sine', 'organ', 'glass'], decay: [300, 700], cutoff: [1500, 4000], res: [0.5, 1],
 				reverb: { chance: 1, mix: [0.25, 0.35], decay: [2, 3] },
 				delay: { chance: 0.7, divisions: ['1/8.', '1/4'], mix: [0.2, 0.3], pingPong: 0.6 },
@@ -299,7 +303,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		recipe: {
 			drummer: { style: 'breaks', kit: 'recorded', solos: ['open', 'round'] },
 			sweep: ['both', 'boom'], // (item 113, by ear, here and below)
-			tempo: [160, 168], swing: [0, 0], scale: 'dorian', forms: ['two', 'four', 'call'],
+			tempo: [160, 168], swing: [0, 0], scale: 'dorian', lines: LONG_LINES, forms: ['two', 'four', 'call'],
 			synth: { waves: ['organ', 'hollow'], decay: [100, 220], cutoff: [1500, 4000], res: [0.5, 1.5],
 				reverb: { chance: 0.8, mix: [0.2, 0.3], decay: [1.5, 2.5] },
 				delay: { chance: 0.8, divisions: ['1/8.', '1/4'], mix: [0.25, 0.35] } },
@@ -957,7 +961,7 @@ export const RECIPES: Readonly<Record<string, FlavorRecipe>> = {
 		} },
 	'dnb-minimal': { description: 'Minimal: a rim for a snare, a rolling, churning bass, one short stab echoing across a lot of empty space.',
 		recipe: {
-			tempo: [172, 176], swing: [0, 0], scale: 'naturalMinor', scales: ['dorian'], forms: ['repeat'],
+			tempo: [172, 176], swing: [0, 0], scale: 'naturalMinor', scales: ['dorian'], lines: LONG_LINES, forms: ['repeat'],
 			synth: { waves: ['hollow', 'organ', 'square'], attack: [1, 2], decay: [140, 280], cutoff: [1800, 4500], res: [0.8, 2],
 				delay: { chance: 1, divisions: ['1/8.', '1/4'], mix: [0.3, 0.4], pingPong: 1 },
 				reverb: { chance: 1, mix: [0.12, 0.2], decay: [1.2, 2] } },
@@ -1871,6 +1875,7 @@ export function mashUp(r: () => number): FlavorRecipe {
 	};
 	const drums = take('drums'), bass = take('bass'), synth = take('synth'), drift = take('drift');
 	const { tempo, swing, feel, chop, intro, layout } = drums.recipe, { scale, scales, forms, synth: sound, synthPattern } = synth.recipe;
+	const lines = bass.recipe.lines;
 	const keeps = SONG_OWNS.filter((x) => ({ beat: drums, bass, tune: synth })[x].recipe.keeps?.includes(x));
 	// One trim for the three (each flavour's own keeps its parts level with one another, not with another's)
 	const db = [drums, bass, synth].reduce((a, f) => a + (LEVEL_DB[f.id] ?? 0), 0) / 3 + LEVEL_DB[MASH_UP]!;
@@ -1879,7 +1884,7 @@ export function mashUp(r: () => number): FlavorRecipe {
 	return {
 		description: 'Mash-up: the drums, the bass, the synth and Drift each from a different style, in one key.',
 		from: { drums: drums.name, bass: bass.name, synth: synth.name, drift: drift.name },
-		recipe: { tempo, swing, feel, chop, intro, layout, keeps, scale, scales, forms, synth: sound, synthPattern: level(synthPattern, synth),
+		recipe: { tempo, swing, feel, chop, intro, layout, keeps, ...(lines ? { lines } : {}), scale, scales, forms, synth: sound, synthPattern: level(synthPattern, synth),
 			bass: level(bass.recipe.bass!, bass), drums: level(drums.recipe.drums!, drums),
 			drift: { ...drift.recipe.drift, chance: 1, level: drift.recipe.drift.level ?? 0.3 }, ambient: drift.recipe.ambient },
 	};

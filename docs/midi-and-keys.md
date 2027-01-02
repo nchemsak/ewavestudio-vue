@@ -60,7 +60,7 @@ Read it before changing MIDI, MIDI learn or a shortcut, and update it in the sam
 - 1–4 picked the big screen's view until PR 108, which removed the screen (see "The views").
 - Under 1200 px, the Compose / Sound / Pedals tabs are one Tab stop: Left/Right (Home/End)
   move between them (`onTabKeydown` in `DrumSequencer.vue`). From 1200 px the four boxes (Compose,
-  Sound, Pedals, Song) are too; All cables, the next stop, turns them round to their backs, whose
+  Sound, Pedals, Song) are too; the Flip tab, the next stop, turns them round to their backs, whose
   sockets are buttons (items 83 and 89; docs/cables.md).
 - Shift+click on a pattern slot (A–F; E and F since item 70): at once while playing too (PR 109).
   Shift+click on a chain cell steps it back (F, E, D, C, B, A, empty; PR 110).

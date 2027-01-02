@@ -791,6 +791,23 @@ Pump in Sunset, Synth-pop and Hyperpop; the Wind by itself in any of the five; G
 the solo round the kit in Fuzz and Liquid. **Claude's, in building it**: a solo is **a pattern of its own**, so it's seen and can be moved, copied or taken out; **Drum solo is a key on the drummer's card**, so a
 song built by hand can have one; **a pad changed ends it**; Noir and Gaze, new to the drummer, have solos as Trip hop and Fuzz do; Dream pop, whose kit is the made one, has none.
 
+Decided in the review after PR 238 (the maintainer's seven notes, 2 January 2027; Claude's review page "Ephemeral Wave: your notes after PR 238", private to the
+maintainer, two choices: "for the phone redesign, I think I like B the most, but I don't like the button and metal nut that surrounds the phone. Can we try that phone logo just
+flat on the pedal without the circle and nut border? Flip tab: A. Telephone: B. Start item 119."; the mockups, drawn in the app itself: `scripts/mockups-238/`). **All of it is one item, 119**, before
+Help and the Quest. Note by note:
+- **Note 1, a tab at the side instead of All cables**: **A, a tab made like the other keys**, called Flip: the shortest, and still right for turning back. Turned down: B, a studio rack's
+  metal handle; C, a pull of stitched cloth in the cable's color (docs/cables.md).
+- **Note 2, the numbers beside the albums' names**: out, and All's with them, so the four keys match; an album's heading still says "9 of 10 songs".
+- **Note 3, the patterns listed in Export audio**: out; the line with the length stays.
+- **Note 4, the cable between the pads and the parts stays** while they're turned round, in the same socket. It can't be pulled.
+- **Note 5, the lo-fi pedal's telephone**: B's drawing alone, printed flat, no key and no nut. Turned down: A, the handset in a slot (Claude's pick); C, the whole telephone on a screwed plate.
+- **Note 5, the second one, the message over the cables**: out; its words are the Flip tab's tip.
+- **Note 6, the wrong notes in Falling notes**: a fault of Claude's since item 116, and a test for it (docs/melody-maker.md).
+
+Two more came with the picks: "the guitar helper is too large on simple view" (it's the small window there too, in the corner over the transport: docs/guitar.md), and "some sort of bass pattern
+that shows up in jungle songs that sounds silly": the walk, gone from drum and bass, which has two long lines of its own (docs/patterns.md, "The Song dice"). **The walk stays in the
+other styles' songs** (asked in PR 239, as they had named only jungle; the maintainer: "Keep the walk").
+
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and
 the Simple view; no words too small or too faint to read; the tour runs in all three views and can be

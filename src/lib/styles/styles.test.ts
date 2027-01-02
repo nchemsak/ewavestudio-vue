@@ -13,7 +13,8 @@ import { DRUM_RANGES, KIT_IDS } from '../../audio/drums';
 import { DRIFT_RANGES } from '../../audio/drift';
 import { GUITAR_WAVES } from '../../audio/guitar';
 import { DRIFT_SOUNDS } from '../machines/driftPresets';
-import { SONG_FORMS, STYLE_ONLY_FORMS, isMinorScale, rollSong, songForms } from '../patterns/song';
+import { SONG_FORMS, STYLE_ONLY_FORMS, isMinorScale, remakePart, rollSong, songForms } from '../patterns/song';
+import { part, slotPartsFrom } from '../patterns/songParts';
 import { SCALES } from '../melody/theory';
 
 // A seeded roll (mulberry32)
@@ -550,6 +551,25 @@ describe('Round 3 (item 76): what items 68–75 made, in the rolls', () => {
 				expect(f.recipe.drums, f.id).toBeTruthy(); // it needs a kick
 			}
 		}
+	});
+
+	it("drum and bass's songs have its own new bass lines, long notes, not the other styles' (item 119)", () => {
+		for (const id of ['dnb-liquid', 'dnb-jungle', 'dnb-minimal']) {
+			const rc = RECIPES[id]!.recipe, lines = new Set<string>();
+			expect(rc.lines, id).toEqual(['deep', 'climb']);
+			for (let seed = 1; seed <= 150; seed++) {
+				const plan = rollSong('dorian', seeded(seed), { forms: rc.forms, lines: rc.lines, arrange: true, changing: true });
+				for (const p of plan.parts) if (p?.bassLine) lines.add(p.bassLine);
+				const again = remakePart(part(4, 'main'), seeded(seed), { lines: rc.lines });
+				if (again.bassLine) lines.add(again.bassLine);
+			}
+			expect([...lines].sort(), id).toEqual(['climb', 'deep']);
+		}
+		// saved with the slot's place, for the pattern die
+		expect(slotPartsFrom([{ ...part(4, 'main'), bassLine: 'deep' }])[0]?.bassLine).toBe('deep');
+		// A style without a list has the four it had
+		const others = new Set(Array.from({ length: 300 }, (_, i) => rollSong('dorian', seeded(i + 1), { arrange: true })).flatMap((p) => p.parts.flatMap((x) => (x?.bassLine ? [x.bassLine] : []))));
+		expect([...others].sort()).toEqual(['octaves', 'offbeat', 'tresillo', 'walk']);
 	});
 
 	it('Chop in a style: on in some rolls, off in the others', () => {

@@ -1,6 +1,7 @@
 <!-- components/albums/AlbumBar.vue -->
 <!-- The three albums over an Open list (item 84, the maintainer's note 1 after PR 206): All, and a key
-     for each with its cover, name and how many saves are in it; the one chosen has its picture and its
+     for each with its cover and its name (how many saves are in it is said in its heading, and to a screen
+     reader: item 119); the one chosen has its picture and its
      name under them, to change (the picture since item 100: pressed, the fourteen there are to pick
      from). All has a heading of the same height (item 115), so the songs start in the same place in all
      four, and an album's says how many of its ten it has. ProjectControls holds the choice, the names and
@@ -8,10 +9,10 @@
 <template>
     <div class="al-bar">
         <div class="al-keys" role="group" aria-label="Albums">
-            <button type="button" class="al-key al-all hw-cap" :aria-pressed="!album" @click.stop="choose(0)">All <small>{{ saves.length }}</small></button>
+            <button type="button" class="al-key al-all hw-cap" :aria-pressed="!album" @click.stop="choose(0)">All</button>
             <button v-for="n in ALBUMS" :key="n" type="button" class="al-key hw-cap" :aria-pressed="album === n"
                 :aria-label="`${names[n - 1]}, ${songs(n)}`" :title="names[n - 1]" @click.stop="choose(n)">
-                <AlbumCover :cover="covers[n - 1]" /><span class="al-name">{{ names[n - 1] }}</span><small v-if="count(n)">{{ count(n) }}</small>
+                <AlbumCover :cover="covers[n - 1]" /><span class="al-name">{{ names[n - 1] }}</span>
             </button>
         </div>
         <div v-if="album" class="al-head">
@@ -122,7 +123,6 @@ function choosePicture(c: Cover) {
     color: var(--hw-led, #6fe3b4);
 }
 
-.al-key small,
 .al-count {
     font-size: .9em;
     font-weight: 400;
@@ -340,13 +340,9 @@ function choosePicture(c: Cover) {
         font-size: .92em;
         line-height: 1.2;
     }
-
-    .al-key:not(.al-all) small {
-        display: none;
-    }
 }
 
-/* A phone's: covers alone with their numbers, and the chosen one's name on one line */
+/* A phone's: covers alone, and the chosen one's name on one line */
 @container (max-width: 330px) {
     .al-name {
         display: none;
@@ -358,10 +354,6 @@ function choosePicture(c: Cover) {
         flex-direction: row;
         padding: 0 4px;
         gap: 4px;
-    }
-
-    .al-key:not(.al-all) small {
-        display: inline;
     }
 
     .al-all {

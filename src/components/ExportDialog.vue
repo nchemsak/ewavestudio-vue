@@ -23,7 +23,6 @@
 						<button type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': o.play === 'chain' }"
 							:aria-pressed="o.play === 'chain'" @click="playWhat('chain')">Song</button>
 					</div>
-					<span v-if="playChain" class="export-hint export-chain">{{ chain.text }}</span>
 				</div>
 
 				<div v-if="playChain" class="export-row">
@@ -145,8 +144,7 @@ const props = defineProps<{
 	// Bars after which the LFO's cycle starts again on a bar line (lfoAlignBars); 0 while it
 	// moves nothing or restarts with each note (RETRIG), when any loop length repeats smoothly
 	lfoBars?: number;
-	// The chain while a cell is filled (PR 111): its cells as words ("A×4 B C×2") and its bars
-	chain?: { text: string; bars: number } | null;
+	chain?: { bars: number } | null;            // the chain's bars, while a cell is filled (PR 111)
 	songMixOnly?: boolean;                      // a tablet: the song (Play: Song) is the mix alone (item 53)
 	slotName?: string;                          // the pattern showing ("A")
 	bassOn?: boolean;                           // Bass plays (unmuted, a step on): its own machine stem
@@ -458,10 +456,5 @@ useLayer(() => props.open, () => panel.value, cancel);
 	.export-note {
 		margin-left: 0;
 	}
-}
-
-.export-chain {
-	font-family: var(--pt-font);
-	letter-spacing: 0.08em;
 }
 </style>

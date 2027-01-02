@@ -48,6 +48,7 @@ import { CHAIN_LENGTH, type Chain } from '../patterns/slots';
 import type { Chop, ChopCut, ChopEvery, ChopFill } from '../machines/chop';
 import type { AmbientRecipe } from '../patterns/songAmbience';
 import type { PartSoundRoll } from '../patterns/partSounds';
+import type { BassLine } from '../patterns/partKinds';
 
 export type Rng = () => number;
 export type Range = readonly [number, number];
@@ -558,6 +559,7 @@ export type StyleRecipe = {
 	forms: readonly SongForm[];
 	layout?: SongLayoutRecipe; // how long each chord is held, and the song (item 87; else the Song dice's own)
 	keeps?: readonly SongOwn[]; // what its songs' parts keep of the main pattern: its bass line, its beat (item 87)
+	lines?: readonly BassLine[]; // the new bass lines its songs' parts may have (item 119; else any of the four)
 	feel?: number;            // Feel, 0 (Tight) to 1 (Loose): src/audio/feel.ts (item 87; else 0)
 	synth: SynthRecipe;
 	synthPattern: SynthPatternRecipe;

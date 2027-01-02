@@ -3482,7 +3482,7 @@ test('every control can be clicked, none drawn over by another, at every width, 
 		expect(await covered(), `${width} px, the backs, everything out`).toEqual([]);
 		await showKey(page, 'Synth').click();
 		for (const name of ['Synth', 'Bass', 'Drums', 'Drift']) await back.getByRole('button', { name: `${name} is plugged in`, exact: true }).click();
-		await page.getByRole('button', { name: 'All cables', exact: true }).click();
+		await flipKey(page).click();
 		await frontShown(page);
 	}
 
@@ -4190,11 +4190,13 @@ test("item 117: PHONE is a telephone whose handset lifts, inside the pedal at ev
 	await page.mouse.move(2, 2);
 	await expect.poll(hand).toEqual([0, 0]);
 	await phone.hover();
-	await expect.poll(hand).toEqual([-2.5, 0]);
+	await expect.poll(hand).toEqual([-1.5, 0]);
 	await phone.click();
 	await expect(phone).toHaveAttribute('aria-checked', 'true');
 	await expect.poll(async () => (await hand())[1]).toBe(-14);
-	await expect(phone.locator('.t-waves')).toHaveCSS('opacity', '1');
+	// (item 119, the maintainer's pick: its picture alone, printed flat on the pedal, no key or ring round it)
+	const bare = await phone.evaluate((e) => [e, ...e.querySelectorAll('*')].filter((x) => { const c = getComputedStyle(x); return c.boxShadow !== 'none' || c.borderStyle !== 'none' && c.borderWidth !== '0px' || x.tagName === 'circle'; }).filter((x) => !x.matches('.tel-led')).map((x) => x.outerHTML.slice(0, 80)));
+	expect(bare).toEqual([]);
 	for (const width of [1600, 1024, 390, 360]) {
 		await page.setViewportSize({ width, height: 900 });
 		if (width < 1200) await page.getByRole('tab', { name: 'Pedals' }).click();
@@ -4421,21 +4423,23 @@ test("REV on the reverb: its switch, SWELL's lengths, saved, one undo step; each
 		expect(worst).toBeLessThan(1e-3);
 	}
 
-	// Live: a short hit on step 1, then Stop before step 5. Its swell rises for the 0.5 s up to
-	// where step 5 would be and stops there (the plain reverb would ring on)
+	// Live: a short hit on step 1, then Stop before step 5. Its swell rises for the 1 s up to where step 5 would
+	// be and stops there (the plain reverb would be loudest at the start). At 60 BPM: at 120, a busy machine's audio
+	// started late, or its Stop came after step 5, and the looks below missed the swell (PR 239)
 	await importChanged(page, 'Rev-live', (d) => {
-		d.transport.tempo = 120;
+		d.transport.tempo = 60;
 		d.synth.envelope.decayMs = 60;
 		d.fx.reverb = { enabled: true, mix: 1, decay: 1.4, tone: 0.6, reverse: true, swell: 'next' };
 	});
+	const swing = (ms: number) => page.evaluate((ms) => (window as any).__swingOver(ms) as Promise<number>, ms);
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
-	await page.waitForTimeout(150);
+	const early = await swing(200);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
-	await page.waitForTimeout(60);
-	const rising = await page.evaluate(() => (window as any).__swingOver(230) as Promise<number>);
-	await page.waitForTimeout(200);
-	const after = await page.evaluate(() => (window as any).__swingOver(400) as Promise<number>);
+	const rising = await swing(900);
+	await page.waitForTimeout(400);
+	const after = await swing(400);
 	expect(rising).toBeGreaterThan(0.01);
+	expect(early).toBeLessThan(rising * 0.8);
 	expect(after).toBeLessThan(rising / 3);
 });
 
@@ -8294,7 +8298,7 @@ test('Export audio plays the chain: a bar per cell, in the WAV and the MIDI file
 	const play = dialog.getByRole('group', { name: 'Play' });
 	await expect(play.getByRole('button', { name: 'Song', exact: true })).toHaveAttribute('aria-pressed', 'true');
 	await expect(play.getByRole('button', { name: 'Pattern A', exact: true })).toBeVisible();
-	await expect(dialog.getByText('A B A', { exact: true })).toBeVisible();
+	await expect(dialog).toContainText('Bars3, the song once through');
 	await expect(dialog.getByRole('group', { name: 'Bars' })).toHaveCount(0);
 	await dialog.getByRole('button', { name: 'Close' }).click();
 
@@ -8415,7 +8419,8 @@ test('item 53: sixteen cells, each ×1, ×2, ×4 or ×8 (its tab; Shift+click ba
 	// The export: A×2 B, three bars; A at 0 s and 2 s, B at 5 s (bar 3, step 9)
 	await chooseFromFileMenu(page, 'Export audio or MIDI…');
 	const dialog = page.getByRole('dialog', { name: 'Export audio' });
-	await expect(dialog.getByText('A×2 B', { exact: true })).toBeVisible();
+	await expect(dialog).toContainText('Bars3, the song once through');
+	await expect(dialog).not.toContainText('A×2'); // (no list of its patterns: item 119)
 	await dialog.getByRole('button', { name: 'Close' }).click();
 	const zip = await exportAudio(page, { ending: 'To loop', mix: true, stems: false, midi: true, oneShot: false, normalize: false });
 	expect(zip.name).toMatch(/_song-3bars\.zip$/);
@@ -9837,7 +9842,7 @@ test('item 99: the melody is over a two-octave piano whose keys light as its not
 	await expect(card.locator('.is-hit')).toHaveCount(0);
 });
 
-test('item 116: falling notes in a song: the next pattern\'s own notes come down after this one\'s, and nothing jumps as it takes over; a loop\'s are its own', async ({ page }) => {
+test('items 116 and 119: falling notes in a song: the next pattern\'s own notes come down after this one\'s, and nothing jumps as it takes over, nor shows early while a pattern repeats; a loop\'s are its own', async ({ page }) => {
 	await page.evaluate(() => localStorage.setItem('ewave-studio2:melody-view', 'falling'));
 	await page.reload();
 	// A: five low notes, B: three high ones, a bar each
@@ -9848,7 +9853,7 @@ test('item 116: falling notes in a song: the next pattern\'s own notes come down
 		const all = (v: unknown) => Array(16).fill(v);
 		d.patterns.slots[1] = { tracks: [{ machine: 'rhythm', steps: steps([2, 10, 15]), velocities: all(1), pitches: all(440), ratchets: all(1), repeatNotes: all('same'), accents: all(false), slides: all(false) }] };
 		d.patterns.chain = [0, 1, ...Array(14).fill(null)];
-		d.patterns.chainRepeats = Array(16).fill(1);
+		d.patterns.chainRepeats = [2, ...Array(15).fill(1)]; // A, A, B
 		d.patterns.chainOn = true;
 		d.transport.tempo = 120;
 	});
@@ -9865,20 +9870,20 @@ test('item 116: falling notes in a song: the next pattern\'s own notes come down
 			const pos = Number(/ ([\d.-]+)\)/.exec(svg.querySelector('g')!.getAttribute('transform')!)![1]) / 10;
 			const key = maker.querySelector('.is-hit'), note = svg.querySelector('.fall-note.is-playing');
 			out.push({ pos, off: key && note ? Math.abs(mid(key) - mid(note)) : key || note ? 999 : 0, at: [...svg.querySelectorAll('.fall-note')].map((n) => { const y = Number(n.getAttribute('y')) + Number(n.getAttribute('height')); return Math.round((160 - y) / 10 - pos); }).filter((a) => a >= 1 && a <= 14).sort((a, b) => a - b) });
-			if (performance.now() - t0 < 6200) requestAnimationFrame(look); else done(out);
+			if (performance.now() - t0 < 8300) requestAnimationFrame(look); else done(out);
 		};
 		requestAnimationFrame(look);
 	}));
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
-	// What is over the keys at each moment of the two bars: A's 0 4 8 12 15, then B's 2 10 15, then A again
-	const line = [0, 4, 8, 12, 15, 18, 26, 31, 32, 36, 40, 44, 47, 50, 58, 63], wrong: string[] = [];
+	// What is over the keys at each moment of the three bars: A's 0 4 8 12 15, A's again, then B's 2 10 15, then A
+	const a = [0, 4, 8, 12, 15], b = [2, 10, 15], line = [a, a, b, a, a].flatMap((bar, i) => bar.map((s) => s + 16 * i)), wrong: string[] = [];
 	let bar = 0;
 	looks.forEach((l, i) => {
 		if (i && l.pos < looks[i - 1]!.pos - 8) bar++;
-		const want = line.map((s) => s - (bar % 2) * 16 - l.pos), near = (a: number, w: number) => Math.abs(w - a) <= 0.8;
+		const want = line.map((s) => s - (bar % 3) * 16 - l.pos), near = (a: number, w: number) => Math.abs(w - a) <= 0.8;
 		if (!l.at.every((a) => want.some((w) => near(a, w))) || !want.filter((w) => w > 2 && w < 13).every((w) => l.at.some((a) => near(a, w)))) wrong.push(`bar ${bar + 1}, ${l.pos}: ${l.at}`);
 	});
-	expect(bar).toBeGreaterThanOrEqual(2);
+	expect(bar).toBeGreaterThanOrEqual(3);
 	expect(wrong).toEqual([]);
 	expect(looks.filter((l) => l.off > 3).map((l) => `${l.pos}: ${Math.round(l.off)}`), 'the key lit is the note\'s').toEqual([]);
 	// A loop: its own notes again
@@ -16926,6 +16931,7 @@ test('item 106: Machine | Drummer in Drums\' Sound: the drummer plays the kick, 
 	// Its styles are the header's presets
 	const presets = page.getByRole('group', { name: 'Sound presets · Drums' });
 	await expect(presets).toContainText('Steady');
+	await page.waitForTimeout(SETTLED); // (a step of its own: changes that come one on the other are one)
 	await presets.getByRole('button', { name: /next/i }).click();
 	await expect(presets).toContainText('Breaks');
 	await expect(card.getByRole('slider', { name: 'Busy' })).toHaveAttribute('aria-valuetext', '100%');
@@ -18316,7 +18322,7 @@ test('item 84: three albums over the list: a save\'s cover moves it, a key shows
 	};
 	await openSavesList(page);
 	await expect(bar.getByRole('button')).toHaveCount(4);
-	await expect(bar.getByRole('button', { name: 'All 6' })).toHaveAttribute('aria-pressed', 'true');
+	await expect(bar.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
 	await expect(bar.getByRole('button', { name: 'Album 1, no songs yet' })).toBeVisible();
 
 	// The choices take the row's place; Escape leaves it as it was, the keyboard back on the cover
@@ -18352,7 +18358,7 @@ test('item 84: three albums over the list: a save\'s cover moves it, a key shows
 	await expect(list.locator('.pc-list .pc-empty')).toHaveText('No songs in “Album 3” yet. Under All, press the square beside a save to put it here.');
 	await openSavesList(page); // (on the album it was left on: item 115)
 	await expect(bar.getByRole('button', { name: 'Album 3, no songs yet' })).toHaveAttribute('aria-pressed', 'true');
-	await bar.getByRole('button', { name: 'All 6' }).click();
+	await bar.getByRole('button', { name: 'All', exact: true }).click();
 
 	// A Save keeps the album, and so does a reload
 	await list.locator('.pc-menu-item', { hasText: 'Song 02' }).click();
@@ -18457,7 +18463,7 @@ test('item 115: an album takes ten songs: then its key is grey and says Full, an
 	await into('Song 10', 'Album 1'); // the tenth
 	await bar.getByRole('button', { name: 'Album 1, 10 songs' }).click();
 	await expect(head).toContainText('10 of 10 songs: full');
-	await bar.getByRole('button', { name: 'All 16' }).click();
+	await bar.getByRole('button', { name: 'All', exact: true }).click();
 
 	// An eleventh: its key is grey, and pressed it only says so
 	await list.getByRole('button', { name: 'Album of Song 11: none' }).click();
@@ -18486,7 +18492,7 @@ test('item 115: an album takes ten songs: then its key is grey and says Full, an
 	await expect(head).toContainText('13 songs');
 	await expect(head).toContainText('full');
 	await expect(list.locator('.pc-row')).toHaveCount(13);
-	await bar.getByRole('button', { name: 'All 16' }).click();
+	await bar.getByRole('button', { name: 'All', exact: true }).click();
 	await list.getByRole('button', { name: 'Album of Song 14: none' }).click();
 	await expect(list.getByRole('group', { name: 'Album for Song 14' }).getByRole('button', { name: 'Album 1, full' })).toBeVisible();
 	await page.keyboard.press('Escape');
@@ -18607,7 +18613,7 @@ test('item 84: the Simple view\'s menu has the albums, a finger\'s size, and no 
 	// The keys stay in sight as the list scrolls
 	const last = menu.locator('.pc-pm-proj').last();
 	await last.scrollIntoViewIfNeeded();
-	await expect(bar.getByRole('button', { name: 'All 12' })).toBeInViewport({ ratio: 1 });
+	await expect(bar.getByRole('button', { name: 'All', exact: true })).toBeInViewport({ ratio: 1 });
 	await menu.getByRole('button', { name: 'Album of Song 12: none' }).click();
 	const choices = menu.getByRole('group', { name: 'Album for Song 12' });
 	for (const b of await choices.getByRole('button').all()) expect((await b.boundingBox())!.width).toBeGreaterThanOrEqual(44);
@@ -19921,9 +19927,10 @@ async function backShown(page: Page) {
 	await atRest(page);
 	return back;
 }
-/** ...turned round by their key */
+/** ...turned round by the Flip tab (item 119; a key, All cables, in the gap over the boxes until then) */
+const flipKey = (page: Page) => page.getByRole('button', { name: /^Flip/ });
 async function allCables(page: Page) {
-	await page.getByRole('button', { name: 'All cables', exact: true }).click();
+	await flipKey(page).click();
 	return backShown(page);
 }
 /** The fronts again, the turn over */
@@ -19985,7 +19992,7 @@ const cordsAt = async (page: Page, back: Locator) => {
 	return Object.fromEntries((await paths()).map((d, i) => [ids[i], d]));
 };
 
-test('item 83: a box opens its part on its front, clicked again too (item 85); All cables turns all four round, in the order the sound travels, and no part has a back of its own (item 89); counted, nothing of it saved', async ({ page }) => {
+test('item 83: a box opens its part on its front, clicked again too (item 85); Flip turns all four round, in the order the sound travels, and no part has a back of its own (item 89); counted, nothing of it saved', async ({ page }) => {
 	const counted = (): Promise<string[]> => page.evaluate(() => (window as any).__counted);
 	const plates = page.locator('.cb-plate:visible');
 	await page.waitForTimeout(SETTLED);
@@ -20003,18 +20010,33 @@ test('item 83: a box opens its part on its front, clicked again too (item 85); A
 	await expect(page.getByRole('button', { name: /See the back|own back/ })).toHaveCount(0);
 
 	// All four at once, in the boxes' places: the pads and Play stay where they are
-	const all = page.getByRole('button', { name: 'All cables', exact: true });
+	const all = flipKey(page);
 	const pad = await pads(page).first().boundingBox();
 	await expect(all).toHaveAttribute('aria-pressed', 'false');
+	const ends = () => page.locator('.parts > svg.parts-cords .cord > g').evaluateAll((els) => els.map((e) => { const b = e.querySelector('.cord-metal')!.getBoundingClientRect(); return [b.x, b.y].map(Math.round).join(); }));
+	// (the plug swings over from Sound's as the part opens)
+	const pedals = (await page.locator('.parts-jack').nth(2).boundingBox())!, moved = async () => Number((await ends())[1]?.split(',')[0]);
+	await expect.poll(async () => Math.abs(await moved() - pedals.x - pedals.width / 2)).toBeLessThan(12);
+	await expect.poll(async () => { const was = await ends(); await page.waitForTimeout(200); return String(await ends()) === String(was); }).toBe(true);
+	const plugged = await ends();
+	expect(plugged).toHaveLength(2);
 	const back = await allCables(page);
 	await expect(all).toHaveAttribute('aria-pressed', 'true');
+	// (item 119) The cord from the pads stays in its box's socket, on the back's own edge, and nothing takes it out
+	await expect(page.locator('.parts > svg.parts-cords .cord')).toBeVisible();
+	expect(await ends()).toEqual(plugged);
+	const nuts = (sel: string) => page.locator(sel).evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y]; }));
+	const [nut, jack] = [await nuts('.cb-nut'), await nuts('.parts-jack')];
+	expect(nut).toHaveLength(4);
+	nut.forEach((n, i) => { expect(Math.abs(n[0]! - jack[i]![0]!), `socket ${i + 1}`).toBeLessThan(2); expect(Math.abs(n[1]! - jack[i]![1]!)).toBeLessThan(2); });
 	const four = await Promise.all((['Compose', 'Sound', 'Pedals', 'Song'] as const).map(async (p) => (await back.getByRole('group', { name: `The back of ${p}`, exact: true }).boundingBox())!));
 	for (let i = 1; i < 4; i++) expect(four[i].x).toBeGreaterThan(four[i - 1].x + four[i - 1].width);
 	expect(new Set(four.map((b) => [b.y, b.width, b.height].map(Math.round).join())).size, 'four alike, side by side').toBe(1);
 	expect((await pads(page).first().boundingBox())!.x).toBe(pad!.x);
 	await expect(page.locator('.parts-boxes')).toHaveAttribute('inert', '');
 	await expect(page.locator('.ds-sound')).toHaveAttribute('inert', ''); // (the pedals are in it)
-	await expect(back.locator('.cb-tape')).toHaveText('Pull a plug and put it where you want it. Black cables stay.');
+	await expect(back).not.toContainText('Pull a plug'); // (the tab's tip says it: item 119)
+	await expect(all).toHaveAttribute('title', /Pull a plug and put it where you want it; the black cables stay/);
 	// Again: back to the fronts, the same part open
 	await all.click();
 	await frontShown(page);
@@ -20072,7 +20094,7 @@ test('item 83: a cable is the front\'s own switch: a socket clicked, a plug move
 	expect(await lfo()).toEqual({ enabled: true, target: 'amp' });
 
 	// The front says the same, and each was an undo step: the loose plug, out, to Level, to Pitch
-	await page.getByRole('button', { name: 'All cables', exact: true }).click();
+	await flipKey(page).click();
 	await expect(page.locator('.ds-sound').getByRole('button', { name: 'LFO on' })).toHaveAttribute('aria-pressed', 'true');
 	const undo = page.getByRole('button', { name: 'Undo', exact: true });
 	for (let i = 0; i < 4; i++) await undo.click();
@@ -20282,7 +20304,7 @@ test('item 83: a window under 1200 px, the Simple view and phone mode have the p
 	await page.setViewportSize({ width: 1600, height: 1200 });
 	await expect(page.locator('.parts')).toBeVisible();
 	await expect(page.locator('.ds-grid')).toHaveAttribute('data-cables', 'off');
-	await expect(page.getByRole('button', { name: 'All cables', exact: true })).toHaveAttribute('aria-pressed', 'false');
+	await expect(flipKey(page)).toHaveAttribute('aria-pressed', 'false');
 	// The Simple view, from the backs, and back to the Full view's fronts
 	await allCables(page);
 	await page.getByRole('button', { name: 'Simple view', exact: true }).click();
@@ -20300,7 +20322,7 @@ test('item 83: a back opens in sight in a low window, the page moving just enoug
 	await page.evaluate(() => window.scrollTo(0, 0));
 	await allCables(page);
 	await expect.poll(async () => (await inSight('.cb')).bottom).toBeLessThanOrEqual(720);
-	expect((await inSight('.parts-all')).top, 'its key still in sight').toBeGreaterThanOrEqual(0);
+	expect((await inSight('.parts-flip')).top, 'its key still in sight').toBeGreaterThanOrEqual(0);
 
 	await lessMotion(page);
 	const back = await allCables(page);
@@ -20458,7 +20480,7 @@ test("item 112: a tablet's transport: larger knobs two by two, two even rows of 
 // Item 102 (the maintainer's note 1A after PR 224: "sometimes makes the entire screen vibrate"): with scroll bars
 // that take room, as on Windows, the canvas over the cords was a pixel wider than the page, and a piece turning
 // round made the page taller: bars came and went, and everything moved with them
-test('item 102: with scroll bars that take room, All cables and a song rolled with them on move nothing', async ({ playwright, baseURL }) => {
+test('item 102: with scroll bars that take room, Flip and a song rolled with them on move nothing', async ({ playwright, baseURL }) => {
 	const browser = await playwright.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'], ignoreDefaultArgs: ['--hide-scrollbars'] });
 	try {
 		// The heights at which the page just fits, or just doesn't
@@ -20479,7 +20501,7 @@ test('item 102: with scroll bars that take room, All cables and a song rolled wi
 				};
 				look();
 			});
-			await page.getByRole('button', { name: 'All cables', exact: true }).click();
+			await flipKey(page).click();
 			await expect(page.locator('.cb-light')).toBeVisible();
 			await page.waitForTimeout(1500);
 			await page.getByRole('button', { name: 'Roll a song', exact: true }).click();
@@ -20561,7 +20583,7 @@ test('item 117: the cord from the top bar into the pads\' piece: its socket on t
 	await expect(page.locator('.tc')).toHaveCount(0);
 });
 
-test('item 85: a laptop\'s window: the boxes\' names in sight under the pads, the cord and All cables in a lower gap; the open box clicked brings its part up, the Pads key goes back', async ({ page }) => {
+test('item 85: a laptop\'s window: the boxes\' names in sight under the pads, the cord in a lower gap; the open box clicked brings its part up, the Pads key goes back', async ({ page }) => {
 	const at = (sel: string) => page.locator(sel).evaluate((e) => { const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; });
 	const gap = async () => (await at('.parts-boxes')).top - (await at('.ds-steps')).bottom;
 	for (const [width, height] of [[1366, 660], [1280, 650], [1440, 719]]) {
@@ -20571,10 +20593,8 @@ test('item 85: a laptop\'s window: the boxes\' names in sight under the pads, th
 		const names = await page.locator('.parts-words b').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
 		expect(names, `${width} × ${height}`).toHaveLength(4);
 		for (const n of names) expect(n, `${width} × ${height}: a name in sight`).toBeLessThan(height - 8);
-		// The gap over them holds the cord, plugged in at both ends, and All cables, over no box
-		const [boxes, pads, all, jack] = await Promise.all(['.parts-boxes', '.ds-steps', '.parts-all', '.parts-jack[data-part="sound"]'].map(at));
-		expect(all.top, 'All cables').toBeGreaterThan(pads.bottom);
-		expect(all.bottom).toBeLessThan(boxes.top - 6);
+		// The gap over them holds the cord, plugged in at both ends
+		const [pads, jack] = await Promise.all(['.ds-steps', '.parts-jack[data-part="sound"]'].map(at));
 		const plugs = await page.locator('.parts > svg.parts-cords .cord > g').evaluateAll((els) => els.map((e) => { const b = e.querySelector('.cord-metal')!.getBoundingClientRect(); return { x: (b.left + b.right) / 2, top: b.top, bottom: b.bottom }; }));
 		expect(plugs).toHaveLength(2);
 		expect(Math.abs(plugs[0].top - pads.bottom), 'in the pads\' piece').toBeLessThan(4);
@@ -20592,10 +20612,9 @@ test('item 85: a laptop\'s window: the boxes\' names in sight under the pads, th
 	for (const part of ['Song', 'Compose', 'Sound', 'Pedals'] as const) {
 		await openPart(page, part);
 		await atRest(page);
-		const [keys, all] = await Promise.all(['.ds-play', '.parts-all'].map(at));
+		const keys = await at('.ds-play');
 		const cord = await page.locator('.parts > svg.parts-cords .cord-body').evaluate((e) => { const b = e.getBoundingClientRect(); return [b.left, b.right]; });
 		expect(cord[0] - 6, `${part}: Play and Pads clear of the cord`).toBeGreaterThan(keys.right);
-		expect(cord[1] + 6, `${part}: All cables clear of the cord`).toBeLessThan(all.left);
 	}
 	await page.locator('.ds-up').click();
 	await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
@@ -20605,7 +20624,34 @@ test('item 85: a laptop\'s window: the boxes\' names in sight under the pads, th
 	expect(await gap()).toBe(92);
 });
 
-test('item 83: the boxes and the sockets from the keyboard: the arrows open the next part, Tab goes on to All cables and from socket to socket, each saying what it does', async ({ page }) => {
+test('item 119: the Flip tab is on the right edge beside the open part, over nothing in it and never past the window, at every width, with scroll bars that take room too', async ({ playwright, baseURL }) => {
+	const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+	try {
+		const page = await (await browser.newContext({ baseURL, serviceWorkers: 'block', viewport: { width: 1215, height: 800 } })).newPage();
+		await page.addInitScript(() => localStorage.setItem('ewave-studio2:tour', 'seen'));
+		await page.goto('./');
+		for (const width of [1215, 1280, 1366, 1380, 1399, 1415, 1600]) {
+			await page.setViewportSize({ width, height: 800 });
+			for (const part of ['Compose', 'Sound', 'Pedals', 'Song'] as const) {
+				await openPart(page, part);
+				const seen = await page.evaluate(() => {
+					const flip = document.querySelector('.parts-flip')!, f = flip.getBoundingClientRect(), wrong: string[] = [], W = document.documentElement.clientWidth;
+					const boxes = document.querySelector('.parts-boxes')!.getBoundingClientRect();
+					if (f.right > W || document.documentElement.scrollWidth > W) wrong.push(`past the edge: ${f.right} of ${W}`);
+					if (f.left > boxes.right + 1 || f.right < boxes.right) wrong.push(`not on the part's edge: ${f.left} to ${f.right}, ${boxes.right}`);
+					for (const e of document.querySelectorAll('.ds-grid :is(button, input, select, [role=slider], [role=switch], [role=radio], a)')) {
+						const r = e.getBoundingClientRect();
+						if (e !== flip && r.width && getComputedStyle(e).visibility !== 'hidden' && r.left < f.right - 1 && r.right > f.left + 1 && r.top < f.bottom && r.bottom > f.top) wrong.push(`over ${e.getAttribute('aria-label') ?? e.textContent}`);
+					}
+					return wrong;
+				});
+				expect(seen, `${width} px, ${part}`).toEqual([]);
+			}
+		}
+	} finally { await browser.close(); }
+});
+
+test('item 83: the boxes and the sockets from the keyboard: the arrows open the next part, Tab goes on to Flip and from socket to socket, each saying what it does', async ({ page }) => {
 	await partBox(page, 'Sound').focus();
 	await page.keyboard.press('ArrowRight');
 	await expect(partBox(page, 'Pedals')).toBeFocused();
@@ -20616,12 +20662,12 @@ test('item 83: the boxes and the sockets from the keyboard: the arrows open the 
 	await expect(partBox(page, 'Compose')).toBeFocused();
 	await page.keyboard.press('End');
 	await expect(partBox(page, 'Song')).toBeFocused();
-	// Tab: All cables, then the backs' sockets and keys in the order the sound travels
+	// Tab: Flip, then the backs' sockets and keys in the order the sound travels
 	await page.keyboard.press('Tab');
-	await expect(page.getByRole('button', { name: 'All cables', exact: true })).toBeFocused();
+	await expect(flipKey(page)).toBeFocused();
 	await page.keyboard.press('Enter');
 	const back = await backShown(page);
-	await expect(page.getByRole('button', { name: 'All cables', exact: true })).toBeFocused();
+	await expect(flipKey(page)).toBeFocused();
 	await page.keyboard.press('Tab');
 	await expect(back.getByRole('button', { name: 'It writes a melody', exact: true })).toBeFocused();
 	await page.keyboard.press('Tab');
@@ -20689,7 +20735,7 @@ test('item 83: no name runs over its key and no control out of its card, in any 
 			// (a long name ends in dots there rather than run into the next: none has to)
 			expect(await back.locator('.cb-word, .cb-title').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), `${width} px, cut short, ${name}`).toEqual([]);
 		}
-		await page.getByRole('button', { name: 'All cables', exact: true }).click();
+		await flipKey(page).click();
 		await frontShown(page);
 	}
 });
@@ -20700,7 +20746,7 @@ test('item 83: no name runs over its key and no control out of its card, in any 
 // thing (docs/conventions.md, "The type"; docs/patterns.md, "Styles"; docs/cables.md; docs/phone.md)
 
 // The words in sight under 10 px, as drawn: the pedals and the phone's knobs have a `zoom`, the backs of
-// "All cables" a scale
+// the Flip tab a scale
 const smallWords = (page: Page, root = '.app-frame') => page.evaluate((root) => {
 	const out = new Set<string>();
 	const walk = document.createTreeWalker(document.querySelector(root)!, NodeFilter.SHOW_TEXT);
@@ -20748,7 +20794,7 @@ test('item 85: the Full view in the app\'s own letters, no word under 10 px in a
 	await page.setViewportSize({ width: 1600, height: 900 });
 	await allCables(page);
 	expect(await smallWords(page), 'all cables').toEqual([]);
-	await page.getByRole('button', { name: 'All cables', exact: true }).click();
+	await flipKey(page).click();
 	// A wave's name inside its key at every width: TRIANGLE, the longest, ran over a small tablet's
 	await showKey(page, 'Synth').click();
 	for (const width of [1440, 1280, 1200, 1024, 820, 744, 390]) {
@@ -22565,11 +22611,14 @@ test('item 111: Play along keeps the hand in one place: five notes of the key, t
 	await expect.poll(async () => (await dots())[0]!.at).not.toBe(am[0]!.at);
 });
 
-test('items 98 and 111: in the Simple view it\'s the whole screen and follows the song: the chord now and the next, the beats left, a jump by a chord; a loop\'s one chord', async ({ page }) => {
+test.describe('the guitar helper on a phone, in a song', () => {
+test.use({ viewport: { width: 1280, height: 900 }, isMobile: true, hasTouch: true });
+test('items 98 and 111: on a phone it\'s the whole screen and follows the song: the chord now and the next, the beats left, a jump by a chord; a loop\'s one chord', async ({ page }) => {
 	await page.evaluate(() => localStorage.setItem('ewave-studio2:guitar', '{"on":true}'));
+	await page.evaluate(() => localStorage.setItem('ewave-studio2:view', 'full'));
 	await page.reload();
 	await chordSong(page, 'guitar-song', 'A');
-	await toSimpleView(page);
+	await page.setViewportSize({ width: 844, height: 390 });
 	await helperKey(page).click();
 	const sheet = guitarSheet(page), parts = sheet.getByRole('button', { name: /^Jump to bar / }), lamps = sheet.locator('.gh-lamps i');
 	await expect(parts).toHaveText(['Am', 'F', 'C', 'G']);
@@ -22598,6 +22647,56 @@ test('items 98 and 111: in the Simple view it\'s the whole screen and follows th
 	await page.getByRole('radiogroup', { name: 'What Play plays' }).getByRole('radio', { name: /Loop/ }).click();
 	await helperKey(page).click();
 	await expect(sheet.locator('.gh-next')).toHaveText('It stays on this chord');
+});
+});
+
+test('item 119: in the Simple view it\'s the small window too: over none of the transport, under the menu, its own place kept; a key that opens it closes it', async ({ page }) => {
+	await page.evaluate(() => localStorage.setItem('ewave-studio2:guitar', '{"on":true}'));
+	await page.reload();
+	await chordSong(page, 'guitar-simple', 'A');
+	await toSimpleView(page);
+	const sheet = guitarSheet(page), box = async () => { const b = (await sheet.boundingBox())!; return [b.x, b.y, b.width, b.height].map(Math.round); };
+	for (const [width, height] of [[1440, 900], [1280, 720], [1180, 820], [820, 1180]]) {
+		await page.setViewportSize({ width: width!, height: height! });
+		await helperKey(page).click();
+		await expect(helperKey(page)).toHaveAttribute('aria-expanded', 'true');
+		await guitarShows(page, 'Am', 'NextF');
+		const at = `${width} × ${height}`, foot = (await page.locator('.pv-transport').boundingBox())!, [x, y, w, h] = await box();
+		expect([w, h], at).toEqual([360, 264]);
+		expect(x! + w!, at).toBe(width! - 8);
+		expect(Math.abs(y! + h! + 8 - foot.y), `${at}: over the transport`).toBeLessThan(2);
+		await helperKey(page).click();
+		await expect(sheet).toHaveCount(0);
+	}
+	// The view behind it stays in use: another page, a pad; the song plays and it follows
+	await helperKey(page).click();
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await guitarShows(page, 'F', 'NextC');
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	await expect(sheet).toBeVisible();
+	// Dragged by its edge: it moves, the page stays (a swipe goes to the next one); the ☰ menu is over it
+	const grip = (await sheet.getByRole('button', { name: /^Move/ }).boundingBox())!, was = await box(), shown = await page.locator('.pl-tab[aria-selected="true"], .pl-tab[aria-pressed="true"]').textContent();
+	await page.mouse.move(grip.x + 40, grip.y + 6);
+	await page.mouse.down();
+	await page.mouse.move(grip.x - 260, grip.y - 300, { steps: 6 });
+	await page.mouse.up();
+	const moved = [was[0]! - 300, was[1]! - 306, 360, 264];
+	expect(await box()).toEqual(moved);
+	await expect(page.locator('.pl-tab[aria-selected="true"], .pl-tab[aria-pressed="true"]')).toHaveText(shown!);
+	await page.getByRole('button', { name: 'Menu', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+	expect(await sheet.evaluate((s) => { const r = s.getBoundingClientRect(); return s.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), 'under the menu').toBe(false);
+	await page.keyboard.press('Escape');
+	// The Full view's has a place of its own; back here it's where it was left, after a reload too
+	await toFullView(page);
+	await expect.poll(async () => (await box()).slice(2)).toEqual([430, 306]);
+	await page.keyboard.press('Escape');
+	await toSimpleView(page);
+	if (!(await sheet.isVisible())) await helperKey(page).click();
+	expect(await box()).toEqual(moved);
+	await page.reload();
+	await helperKey(page).click();
+	expect(await box()).toEqual(moved);
 });
 
 test('items 98 and 116: a capo only once it\'s turned on, where it makes the song easier; Drift\'s own chords in a loop', async ({ page }) => {
@@ -22633,12 +22732,10 @@ test('items 98 and 116: a capo only once it\'s turned on, where it makes the son
 	await importDrift(page, 'guitar-drift', [[0, 1, 2], [], [1, 2, 3], [2, 3, 4]], (d) => { d.melody.keyRoot = 'A'; d.melody.keyScale = 'naturalMinor'; d.drift.length = 4; d.patterns.chainOn = false; delete d.patterns.songParts; });
 	await helperKey(page).click();
 	await guitarShows(page, 'Am', 'NextC');
-	await guitarSheet(page).getByRole('button', { name: 'Close' }).click();
-	await toSimpleView(page);
-	await helperKey(page).click();
-	await expect(guitarSheet(page).locator('.gh-part')).toHaveText(['Am', 'Am', 'C', 'Em']);
-	await guitarShows(page, 'Am', 'NextC');
-	await expect(guitarSheet(page).locator('.gh-lamps i')).toHaveCount(8);
+	// A chord a bar: Am for two, then C
+	await page.keyboard.press('Space');
+	await guitarShows(page, 'C', 'NextEm');
+	await page.keyboard.press('Space');
 });
 
 test.describe('the guitar helper on a phone', () => {

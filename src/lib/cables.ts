@@ -1,5 +1,5 @@
 // src/lib/cables.ts
-// What's on the backs of the Full view's four parts, "All cables" (the plan's items 83 and 89), as plain
+// What's on the backs of the Full view's four parts (the plan's items 83 and 89; the Flip tab), as plain
 // data: a plate has rows of bays, a bay has sockets and keys, and cables join the sockets.
 // CableBacks.vue draws it, and DrumSequencer's `patch` does what a socket does: always one of the front's
 // own switches. docs/cables.md. The rules (the maintainer's note 3 after PR 211):

@@ -301,7 +301,7 @@
 						<MelodyMaker compact :tall="playActive" :key="`pl-melody-${resetNonce}`" :frequencies="editPitches"
 							:steps="editSteps" :min-freq="editMinHz" :max-freq="editMaxHz" :octave-shift="bassChosen ? -2 : 0" :currentTheme="currentTheme"
 							:ratchets="bassChosen ? undefined : synthInstrument?.ratchets" :repeat-notes="bassChosen ? undefined : synthInstrument?.repeatNotes" :repeat-chord="repeatChord"
-							:swing="swing" :note-steps="bassChosen ? bassNoteSteps : noteSteps" :playView="playView" :pattern-at="currentSlot" :next-lane="nextLane" :chord="driftChosen ? (isPlaying && driftLabels[driftBarNow] || null) : undefined"
+							:swing="swing" :note-steps="bassChosen ? bassNoteSteps : noteSteps" :playView="playView" :bar-at="barAt" :next-lane="nextLane" :chord="driftChosen ? (isPlaying && driftLabels[driftBarNow] || null) : undefined"
 							:initial-key-root="melodyUi.keyRoot" :initial-key-scale="melodyUi.keyScale"
 							:initial-range-preset="melodyUi.rangePreset" :initial-arp-pattern="melodyUi.arpPattern"
 							:initial-arp-rate="melodyUi.arpRate" :initial-arp-octaves="melodyUi.arpOctaves"
@@ -617,7 +617,7 @@
 				</button>
 			</div>
 
-			<!-- The boxes (from 1200 px): the open part's cord, and All cables -->
+			<!-- The boxes (from 1200 px): the open part's cord, and the Flip tab -->
 			<PartBoxes v-if="wideFull" class="ds-parts" :open="openPart" :cables="cables" :turned="turned" :chain="chain" :cell="chainPlaying"
 				:songBars="chainOn ? songBars : 0" :keyRoot="melodyUi.keyRoot" :keyName="keyName" :machine="machineNow" :sound="soundPresetName" :pedals="pedalsNow"
 				:level="levelNow" :active="viewSource.active" :clock="cableClock" @open="openBox" @all="showBacks(!cables)" />
@@ -865,7 +865,7 @@
 						<MelodyMaker :key="`melody-${resetNonce}`" ref="melodyRef" :frequencies="editPitches"
 							:steps="editSteps" :min-freq="editMinHz" :max-freq="editMaxHz" :octave-shift="bassChosen ? -2 : 0" :currentTheme="currentTheme"
 							:ratchets="bassChosen ? undefined : synthInstrument?.ratchets" :repeat-notes="bassChosen ? undefined : synthInstrument?.repeatNotes" :repeat-chord="repeatChord"
-							:swing="swing" :note-steps="bassChosen ? bassNoteSteps : noteSteps" :playView="playView" :pattern-at="currentSlot" :next-lane="nextLane" :chord="driftChosen ? (isPlaying && driftLabels[driftBarNow] || null) : undefined"
+							:swing="swing" :note-steps="bassChosen ? bassNoteSteps : noteSteps" :playView="playView" :bar-at="barAt" :next-lane="nextLane" :chord="driftChosen ? (isPlaying && driftLabels[driftBarNow] || null) : undefined"
 							:initial-key-root="melodyUi.keyRoot" :initial-key-scale="melodyUi.keyScale"
 							:initial-range-preset="melodyUi.rangePreset" :initial-arp-pattern="melodyUi.arpPattern"
 							:initial-arp-rate="melodyUi.arpRate" :initial-arp-octaves="melodyUi.arpOctaves"
@@ -905,14 +905,14 @@
 		<!-- The About panel (item 56): the top bar's "?" key, or the ☰ menu's About & help -->
 		<AboutPanel v-if="aboutUsed" :open="aboutOpen" :compact="phoneActive" :phone="phoneMode" @close="aboutOpen = false" @tour="tourAgain" />
 		<!-- The guitar helper (item 98; docs/guitar.md): the chords of what plays, on a guitar's neck -->
-		<GuitarHelper v-if="guitarUsed" :open="guitarOpen" :small="phoneActive" :playing="isPlaying" :song="projectState" :clock="guitarClock"
+		<GuitarHelper v-if="guitarUsed" :open="guitarOpen" :small="phoneMode" :simple="playActive" :playing="isPlaying" :song="projectState" :clock="guitarClock"
 			@close="guitarOpen = false" @play="onPlayClick" @jump="jumpChain" />
 		<!-- The quick tour (item 57): on a first visit, and from the help -->
 		<QuickTour v-if="tour" :view="phoneMode ? 'phone' : playActive ? 'simple' : 'full'" :first="tour === 'first'" :playing="isPlaying" :empty="nothingToPlay"
 			:machine="machine" :rolls="songRolls" :unsaved="project.unsaved" @go="tourGo" @end="tour = ''" />
 		<!-- File → Export audio… (src/audio/export/exportFiles.ts makes the files) -->
 		<ExportDialog v-if="exportUsed" :open="exportOpen" :options="exportOptions" :notes="oneShotNotes" :bpm="tempo"
-			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { text: exportChain.letters, bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="exportBending" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
+			:effectsOn="exportEffectsOn" :lfoBars="exportLfoBars" :chain="exportChain ? { bars: exportChain.bars } : null" :songMixOnly="playTablet" :slotName="SLOT_NAMES[currentSlot]" :bassOn="!!exportState.bass" :machinesOn="exportMachines" :driftBars="exportState.drift ? exportState.drift.length : 0" :motionBars="exportState.drift ? motionLoopBars(driftMotion(drift)) : 0" :bending="exportBending" :busy="isExporting" :progress="exportProgress" :simple="phoneActive"
 			@export="runExport" @stop="exportStop?.abort()" @close="exportOpen = false" />
 		<PadSettingsPopover :key="padSettings.name ? `${padSettings.name}-${padSettings.index}` : 'pad-popover'"
 			v-model:open="padPopover.open" v-model:hz="currentPadHz" :nearestNote="nearestNote" v-model:wave="currentPadWave" :hasSample="!!sample"
@@ -1037,7 +1037,6 @@ import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundK
 import BassPads from './BassPads.vue';
 import StepStrips from './StepStrips.vue';
 import NoiseSteps from './NoiseSteps.vue';
-import DrumPads from './DrumPads.vue';
 import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, DRIFT_FOLLOW_LENGTH, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
 import { anySolo, createMix, dry, heard, MACHINE_IDS, type MachineId } from '../lib/machines/mix';
@@ -1131,11 +1130,11 @@ const PatternTools = defineAsyncComponent(() => import('./PatternTools.vue'));
 // The pedals (item 105), likewise
 const pedal = (name: 'DelayEffect' | 'DriveEffect' | 'ReverbEffect' | 'TapeEffect' | 'PumpEffect') => defineAsyncComponent(() => import('./modules/pedals').then((m) => m[name] as any));
 const DelayEffect = pedal('DelayEffect'), DriveEffect = pedal('DriveEffect'), ReverbEffect = pedal('ReverbEffect'), TapeEffect = pedal('TapeEffect'), PumpEffect = pedal('PumpEffect');
-// Drift's pads in the Full view (item 98), as phone mode's: fetched at start too, so they're there before
-// Drift is picked
-const loadDriftPads = () => import('./DriftPads.vue');
-const DriftPads = defineAsyncComponent(loadDriftPads);
-onMounted(() => { loadDriftPads().catch(() => { /* asked for again when Drift is picked */ }); });
+// Drift's pads in the Full view (item 98), as phone mode's, and Drums' (item 119): fetched at start too, so they're
+// there before the machine is picked
+const loadDriftPads = () => import('./DriftPads.vue'), loadDrumPads = () => import('./DrumPads.vue');
+const DriftPads = defineAsyncComponent(loadDriftPads), DrumPads = defineAsyncComponent(loadDrumPads);
+onMounted(() => { for (const load of [loadDriftPads, loadDrumPads]) load().catch(() => { /* asked for again when its machine is picked */ }); });
 
 // IMPORTS END
 
@@ -3590,7 +3589,7 @@ const exportChain = computed(() => {
 		patterns: bars.map((b) => b.pattern), bassPatterns: bars.map((b) => b.bass), drumRows: bars.map((b) => b.drums),
 		pulses: bars.map((b) => b.pulse), barSlots,
 		ambience: barSlots.map((slotIdx) => [...(slotAmbience.value[slotIdx] ?? [])]),
-		letters: chainText(chain.value, chainRepeats.value), bars: barSlots.length,
+		bars: barSlots.length,
 		// Chop in the song (item 75): each bar, whether Chop plays and whether it ends a change
 		chopSong: chopSongBars(chain.value, chainRepeats.value, chainChop.value),
 		// The song's crash (item 79): each bar, whether it starts with it
@@ -3971,6 +3970,8 @@ const editMaxHz = computed(() => (bassChosen.value ? BASS_MAX_HZ : MAX_PAD_HZ));
 // How long a Bass note sounds, in steps, for the Melody Maker's screen
 const bassNoteSteps = computed(() => (bass.decayMs.value * 1.6 / 1000) / (60 / tempo.value / 4));
 
+// Which bar of the song plays, or which pattern in a loop (Falling notes: useBarShown.ts)
+const barAt = computed(() => (isPlaying.value && chainOn.value ? `${chainCell.value}:${chainRep.value}` : currentSlot.value));
 // The pattern after the bar playing, where it's another one: the song's next, or the one waiting in a loop (Falling
 // notes shows its notes coming down after this bar's: item 116)
 const nextLane = computed(() => {
@@ -4364,7 +4365,7 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 		// The song's patterns named in the order they're heard, any of the six in any part (item 90); the
 		// Song dice's own pattern stays in its slot
 		const plan = S.letters(S.rollSong(scale, Math.random, { drifting, forms: rc?.forms, has, intro: rc?.intro, changing, layout: rc?.layout, soon,
-			keeps: rc?.keeps, arrange: true, soft: rc?.soft, bounce: rc?.synthPattern.notes === 'bounce',
+			keeps: rc?.keeps, lines: rc?.lines, arrange: true, soft: rc?.soft, bounce: rc?.synthPattern.notes === 'bounce',
 			solos: changing ? rc?.drummer?.solos : undefined }), changing ? null : from); // (the drum solos Roll a song's alone: item 113)
 		const main = plan.main ?? 0;
 		if (rc?.handmade) S.inMetres(plan);
@@ -4526,7 +4527,7 @@ function rollSlotDie() {
 		} else {
 			const drifting = driftHasNotes(drift.chords, drift.length);
 			const p = S.remakePart(parts[s] ?? null, Math.random, { sameLines: parts.some((x) => x?.energy === 'groove'), has: slotHasNow(from, drifting),
-				changing: S.keepsChanging(parts), bounce: S.bounces(parts) });
+				changing: S.keepsChanging(parts), bounce: S.bounces(parts), lines: styleRecipe('bass')?.lines });
 			parts[s] = p;
 			// (Homemade, item 90: another of its beats)
 			const beats = styleRecipe('drums'), ctx = songContext(drifting);
@@ -4846,7 +4847,7 @@ const phoneCtx = reactive({
 	// The ☰ menu's way to the whole synth: the Full view, phone mode's or the Play view's
 	fullLayout: () => (phoneMode.value ? setPhoneFull(true) : chooseView('full')),
 	setView: chooseView,
-	openGuitar: () => { guitarOpen.value = true; }, // the guitar helper (item 98)
+	guitarOpen, openGuitar: () => { guitarOpen.value = !guitarOpen.value; }, // the guitar helper (item 98)
 	// ☰'s menu (the plan's item 22): PhoneLayout opens it, ProjectControls is it
 	menuOpen: false,
 	pageAsked: null as { page: string } | null, // a page asked for (the quick tour)
@@ -4934,7 +4935,7 @@ function openThePart(part: PartId) {
 }
 
 // The backs, where the cables are (CableBacks.vue, a chunk of its own, fetched as this layout shows):
-// all four at once, by the All cables key (a part had a back of its own too until item 89). `cables` is
+// all four at once, by the Flip tab (item 119; a part had a back of its own too until item 89). `cables` is
 // what was asked for, which the key says at once; `turned` what the pieces show: set once the backs are
 // there, so all turn together. `turning`: from just before a turn until the fronts are back, the only time
 // they have a transform.
@@ -4986,15 +4987,14 @@ watch(wideFull, (on) => {
 onBeforeUnmount(() => { turns++; clearTimeout(turnedBack); });
 
 // What a box or a key opens is often under the window's edge (a laptop's is 720 px tall), so the
-// page moves up just enough to show it, the boxes (or All cables' key) still in sight
+// page moves up just enough to show it, the boxes still in sight
 watch([openPart, turned], () => showThePart());
 async function showThePart() {
 	await nextTick();
 	const grid = gridEl.value;
 	if (!grid || !wideFull.value) return;
-	const { part, key } = turned.value ? { part: '.cb', key: '.parts-all' }
-		: { part: openPart.value === 'song' ? '.ds-rail' : openPart.value === 'compose' ? '.ds-compose' : '.ds-sound', key: '.parts-boxes' };
-	const shown = grid.querySelector(part)?.getBoundingClientRect(), top = grid.querySelector(key)?.getBoundingClientRect();
+	const part = turned.value ? '.cb' : openPart.value === 'song' ? '.ds-rail' : openPart.value === 'compose' ? '.ds-compose' : '.ds-sound';
+	const shown = grid.querySelector(part)?.getBoundingClientRect(), top = grid.querySelector('.parts-boxes')?.getBoundingClientRect();
 	if (!shown || !top) return;
 	const by = Math.min(shown.bottom + 16 - innerHeight, top.top - 12);
 	if (by > 0) window.scrollBy({ top: by, behavior: glide() });
@@ -5706,7 +5706,7 @@ useAudioRest(audioCtx, {
 	}
 
 	/* In the gap's left end, clear of the cord to the first box at every width, so Play is its sign
-	   alone (the gap's own key, All cables, is at the right) */
+	   alone */
 	.ds-play {
 		grid-area: parts;
 		place-self: start;

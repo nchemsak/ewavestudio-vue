@@ -5,13 +5,15 @@
      turned on in the settings (useGuitar.ts); then a little guitar in the top bar opens it.
      In the Full view a small window over the app (item 116, look A of two; a strip along the foot before it,
      which moved the page): dragged by its top edge, pulled larger by its corner, and opened where it was
-     left (floatingWindow.ts). The app behind it stays as it is and works, so it's no layer. In the small
-     views the whole screen, with Play and the song's parts by their chords, each a jump, along its foot.
+     left (floatingWindow.ts). The app behind it stays as it is and works, so it's no layer. The Simple view's
+     is the same window, smaller, with a place of its own (item 119: it was the whole screen, "too large").
+     In phone mode the whole screen, with Play and the song's parts by their chords, each a jump, along its foot.
      Its switch: the chords, or Play along, five notes in one place that always fit. Behind "⋯" what's set
      once: the capo, only where one makes the song easier, and which hand. -->
 <template>
-    <Teleport to="body">
-        <div v-if="open" class="gh" :class="small ? 'gh-full' : 'gh-win'" :style="small ? undefined : { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` }">
+    <!-- (in the Simple view under its menu and its sheets; a drag of the window is no swipe to another page) -->
+    <Teleport :to="simple ? '.phone-layout' : 'body'">
+        <div v-if="open" class="gh" :class="small ? 'gh-full' : ['gh-win', { simple }]" @pointerdown.stop :style="small ? undefined : { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` }">
             <section ref="sheet" class="gh-sheet" role="dialog" :aria-modal="small ? 'true' : undefined" aria-label="Guitar helper" tabindex="-1" @keydown.esc="onEsc">
                 <button v-if="!small" type="button" class="gh-grip" aria-label="Move the guitar helper: drag it, or the arrow keys" title="Drag to move it"
                     @pointerdown="grab($event, false)" @keydown="nudge($event, false)"></button>
@@ -67,7 +69,7 @@ import { count } from '../lib/analytics';
 import { SCALES, keyPrefersFlats, type KeyScale } from '../lib/melody/theory';
 import { chordNotes, chordOf, handPlace, playedChord, type PlayedChord } from '../lib/guitar';
 import { guitarBars, heardNotes, rootPc, songCapo, songPlace, type HeardPattern } from '../lib/guitarSong';
-import { dragBox, fitBox, readBox, type Box } from '../lib/floatingWindow';
+import { EDGE, dragBox, fitBox, readBox, type Box } from '../lib/floatingWindow';
 import { remember, remembered } from '../lib/storage/namespace';
 import { bassOf, chainBarSlots, chainCells, rhythmOf } from '../lib/patterns/slots';
 import type { ProjectState } from '../lib/project/snapshot';
@@ -79,7 +81,8 @@ import { pageFloor } from '../lib/pageFloor';
 
 const props = defineProps<{
     open: boolean;
-    small: boolean;       // the Simple view and phone mode: the whole screen, not a window
+    small: boolean;       // phone mode: the whole screen, not a window
+    simple?: boolean;     // the Simple view: its window has a place of its own
     playing: boolean;
     song: ProjectState;   // the project's settings (refs)
     clock: {              // where the song is
@@ -191,23 +194,29 @@ const settings = computed((): Switch[] => [
 // What's shown END
 
 // The window's place START
-const LEAST = { w: 360, h: 264 }, KEPT = 'guitar-window';
-const room = ref({ w: innerWidth, h: innerHeight });
-const measure = () => { room.value = { w: document.documentElement.clientWidth, h: pageFloor() }; };
+const LEAST = { w: 360, h: 264 };
+const kept = computed(() => (props.simple ? 'guitar-window-simple' : 'guitar-window'));
+const room = ref({ w: innerWidth, h: innerHeight }), foot = ref(innerHeight); // (the Simple view's transport, along its foot)
+const measure = () => {
+    room.value = { w: document.documentElement.clientWidth, h: pageFloor() };
+    foot.value = document.querySelector('.pv-transport')?.getBoundingClientRect().top ?? room.value.h;
+};
 // (and a frame later: a window just made small has the instruments along its foot only then)
 const measureSoon = () => { measure(); requestAnimationFrame(measure); };
 addEventListener('resize', measureSoon);
-watch(() => props.open, measure);
+watch(() => [props.open, props.simple], measureSoon);
 onMounted(measureSoon); // (open as it's first fetched)
 onBeforeUnmount(() => removeEventListener('resize', measureSoon));
-// Where it was put; until then at the app's right edge over the pads, and at the foot of a narrower page
-const put = ref<Box | null>(readBox(remembered(KEPT)));
+// Where it was put; until then at the app's right edge over the pads, at the foot of a narrower page, and in
+// the Simple view at its smallest in the corner over the transport, which has Play
+const put = ref<Box | null>(null);
+watch(kept, (k) => { put.value = readBox(remembered(k)); }, { immediate: true });
 const box = computed(() => {
     const { w, h } = room.value;
-    return fitBox(put.value ?? { w: 430, h: 306, x: Math.min(w, (w + 1304) / 2) - 430, y: w < 1200 ? h : 300 }, room.value, LEAST);
+    return fitBox(put.value ?? (props.simple ? { ...LEAST, x: w, y: foot.value - LEAST.h - EDGE } : { w: 430, h: 306, x: Math.min(w, (w + 1304) / 2) - 430, y: w < 1200 ? h : 300 }), room.value, LEAST);
 });
 function set(b: Box) { put.value = b; }
-const keep = () => remember(KEPT, JSON.stringify(put.value));
+const keep = () => remember(kept.value, JSON.stringify(put.value));
 function grab(e: PointerEvent, size: boolean) {
     if (e.button || !e.isPrimary) return;
     const key = e.currentTarget as HTMLElement, from = box.value, { clientX, clientY } = e;
@@ -325,8 +334,9 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', keepAwa
 :deep(.gh-sign) { margin: 0 -.08em 0 -.1em; font-size: .6em; letter-spacing: 0; vertical-align: .32em; }
 .gh-neck { grid-area: neck; }
 
-/* ── The window (the Full view) ── its letters grow with it; the chords over the neck */
+/* ── The window (the Full and Simple views) ── its letters grow with it; the chords over the neck */
 .gh-win { position: fixed; z-index: 1000; }
+.gh-win.simple { z-index: 40; }
 .gh-win .gh-sheet { position: absolute; inset: 0; container-type: size; border: 1px solid color-mix(in oklab, var(--pt-text) 34%, transparent); border-radius: 14px; box-shadow: 0 18px 50px rgb(0 0 0 / .65); }
 .gh-win .gh-in { inset: 16px 0 0; grid-template: "head head" 30px "now next" auto "neck neck" minmax(0, 1fr) / auto minmax(0, 1fr); gap: 8px 22px; padding: 6px 14px 14px; }
 .gh-win .gh-head { gap: 10px; }
@@ -352,7 +362,15 @@ onBeforeUnmount(() => { document.removeEventListener('visibilitychange', keepAwa
 .gh-size::before { content: ''; position: absolute; right: 5px; bottom: 5px; width: 11px; height: 11px; border: solid color-mix(in oklab, var(--pt-text) 55%, transparent); border-width: 0 2.5px 2.5px 0; border-radius: 0 0 9px; }
 .gh-grip:focus-visible, .gh-size:focus-visible { outline: 2px solid var(--pt-ring); outline-offset: -3px; }
 
-/* ── The whole screen (the Simple view, phone mode) ── */
+/* (for a finger: a tablet's) */
+@media (pointer: coarse) {
+    .gh-win .gh-in { inset-block-start: 24px; }
+    .gh-grip { height: 32px; }
+    .gh-grip::before { top: 9px; }
+    .gh-size { width: 38px; height: 38px; }
+}
+
+/* ── The whole screen (phone mode) ── */
 .gh-full .gh-in { grid-template: "head head head" auto "now lamps next" minmax(0, 5fr) "neck neck neck" minmax(0, 6fr) "foot foot foot" auto / minmax(0, 1fr) auto minmax(0, 1fr); gap: 2cqh 2cqw; align-items: center; padding: max(8px, 2.4cqmin) max(10px, 2.8cqmin); }
 .gh-full .gh-now, .gh-full .gh-next { gap: 1.2cqh; }
 .gh-full .gh-next { justify-items: end; text-align: right; }
@@ -384,14 +402,6 @@ button.gh-part { cursor: pointer; }
 @container (max-width: 20px) { .gh-part > span > * { display: none; } }
 @container (max-width: 34px) { .gh-part > span:not([data-n='1'], [data-n='2']) > * { display: none; } }
 @container (max-width: 50px) { .gh-part > span:is([data-n='5'], [data-n='6'], [data-n='7']) > * { display: none; } }
-/* Upright (a tablet): the letters larger, the lamps under them, the neck as wide as the screen */
-@container (max-aspect-ratio: 1/1) {
-    .gh-full .gh-in { grid-template: "head head" auto "now next" auto "lamps lamps" auto "neck neck" auto "foot foot" auto / minmax(0, 1fr) minmax(0, 1fr); align-content: space-between; }
-    .gh-full .gh-now .gh-name { font-size: 19cqw; }
-    .gh-full .gh-next .gh-name { font-size: 13cqw; }
-    .gh-full .gh-neck { height: 41cqw; }
-}
-
 @media (forced-colors: active) {
     .gh-sheet, .gh-set { border: 1px solid CanvasText; }
     .gh-lamps i { border: 1px solid CanvasText; }

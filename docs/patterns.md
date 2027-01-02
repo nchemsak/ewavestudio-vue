@@ -511,6 +511,12 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
   - **The Bass** (`bassLine()`, one full slot): **octaves** (eighths, root and octave), **a
     walk** (root, 3rd, 5th, 6th, 5th), **3-3-2** (the tresillo, its first accented) or **the
     off-beats**, from the chord's root nearest A's first note.
+    - **Drum and bass has two of its own** (item 119; `lines` in a recipe, the other styles pick from those four, `SONG_BASS_LINES`): **long and deep** (the root
+      held six steps, struck again before beat 3, then the chord's 7th just below it, held to the bar's end) and **a climb from below** (the root for half the bar,
+      then the 5th below it and up through the 7th, sliding, to the next bar's root). The maintainer, in Jungle: "some sort of bass pattern that shows up in
+      jungle songs that sounds silly … the pattern is in pattern F and the bass lines has notes on 1, 5, 9, 13, 15 and the notes are C#2, F2, G#2, A#2, and G#2 in the key
+      of F# dorian". That was the walk, a note on each beat: a boogie-woogie's, in a music whose bass holds long notes under a busy break. All three kinds (Liquid, Jungle,
+      Minimal) have only the new two, in a roll, a pattern's die and a mash-up with their bass. In songs saved before, the walk stays.
   - **The Drums** (`groove()`, another full slot, if there is one): **half time** (the snare on
     beat 3 alone, eighth hats), **busy hats** (sixteenths, accented on the beat, an open hat on
     the last off-beat) or **toms** (a tom figure on a Tom, Conga or Wood slot; without one, half

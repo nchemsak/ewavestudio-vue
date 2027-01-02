@@ -1,0 +1,255 @@
+diff --git a/index.html b/index.html
+index 3977ba4..ffb5cdf 100644
+--- a/index.html
++++ b/index.html
+@@ -1,7 +1,7 @@
+ <!doctype html>
+ <html lang="en">
+ 
+-<head>
++<head><script>document.documentElement.dataset.m=(new URLSearchParams(location.search).get("m")||"").replace(/,/g," ")</script>
+ 	<meta charset="UTF-8" />
+ 	<!-- Opened over plain http (an old link, or the address typed without https), the app moves to
+ 		 https before anything loads (item 74, note 16): the browser marks an http page "Not
+@@ -49,6 +49,66 @@
+ 		#start a { color: #9be3b4; }
+ 		@keyframes start-late { to { visibility: visible; } }
+ 	</style>
++<style>
++.flip { display: none; }
++[data-m~="cord"] .parts.away .parts-cords { opacity: 1 !important; }
++[data-m~="flip"] .parts-all { display: none !important; }
++[data-m~="flip"] .flip {
++    position: absolute; z-index: 6; left: calc(100% - var(--in, 0px)); top: calc(var(--parts-gap) + var(--fy, 212px));
++    display: grid; justify-items: center; align-content: center; gap: 8px; width: 30px; height: 112px; padding: 0; margin: 0;
++    border: 1px solid var(--piece-edge); cursor: pointer; color: var(--pt-text);
++    font: 700 12px/1 var(--pt-font); letter-spacing: .14em;
++}
++[data-m~="flip"] .flip span { writing-mode: vertical-rl; margin-bottom: -.14em; }
++[data-m~="flip"] .flip svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; }
++[data-m~="flip"] .flip .flip-head { fill: currentColor; stroke: none; }
++[data-m~="flip"] .flip-led { width: 6px; height: 6px; border-radius: 50%; background: #2c3a33; box-shadow: inset 0 1px 1px rgb(0 0 0 / .6); }
++[data-m~="flip"] .flip[aria-pressed="true"] .flip-led { background: var(--hw-led); box-shadow: 0 0 7px var(--hw-led); }
++@media (max-width: 1365px) { [data-m~="flip"] .flip { --in: 15px; } }
++/* A: a tab of the piece's own body */
++[data-m~="a1"] .flip { border-left: 0; border-radius: 0 10px 10px 0; background: linear-gradient(90deg, rgb(0 0 0 / .55), transparent 8px), linear-gradient(color-mix(in oklab, var(--pt-surface-2), white 15%), color-mix(in oklab, var(--pt-surface-2), white 6%)); box-shadow: inset 0 1px 0 var(--piece-hi), 0 2px 0 rgb(0 0 0 / .55), 0 8px 16px rgb(0 0 0 / .38); }
++@media (max-width: 1365px) { [data-m~="a1"] .flip { border-left: 1px solid var(--piece-edge); border-radius: 8px; background: linear-gradient(color-mix(in oklab, var(--pt-surface-2), white 14%), color-mix(in oklab, var(--pt-surface-2), white 5%)); } }
++/* B: a rack unit's handle */
++[data-m~="b1"] .flip { --in: 9px; width: 34px; height: 138px; border: 0; background: none; align-content: center; color: #f0ede6; }
++[data-m~="b1"] .flip::before { content: ""; position: absolute; inset: 0 0 0 0; border-radius: 4px 17px 17px 4px; background: linear-gradient(90deg, #55565c, #a9abb3 30%, #6b6d75 55%, #34353a); -webkit-mask: linear-gradient(#000 0 0); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .5); z-index: -2; }
++[data-m~="b1"] .flip::after { content: ""; position: absolute; left: 6px; right: 5px; top: 14px; bottom: 14px; border-radius: 3px 11px 11px 3px; background: linear-gradient(90deg, #17171a, #2c2c31 50%, #1a1a1d); box-shadow: inset 0 1px 4px rgb(0 0 0 / .8), 0 1px 0 rgb(255 255 255 / .25); z-index: -1; }
++/* C: a cloth pull tab in the cord's colour */
++[data-m~="c1"] .flip { --cloth: color-mix(in oklab, var(--cord-front), black 12%); width: 32px; height: 96px; border: 0; border-radius: 0 3px 3px 0; color: #fff6e6; background: linear-gradient(90deg, rgb(0 0 0 / .55), transparent 9px), repeating-linear-gradient(0deg, rgb(255 255 255 / .07) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(0 0 0 / .1) 0 1px, transparent 1px 3px), var(--cloth); box-shadow: 0 3px 7px rgb(0 0 0 / .5); text-shadow: 0 1px 1px rgb(0 0 0 / .5); }
++[data-m~="c1"] .flip::after { content: ""; position: absolute; inset: 4px 4px 4px 2px; border: 1.4px dashed rgb(255 244 220 / .6); border-left: 0; border-radius: 0 2px 2px 0; }
++[data-m~="c1"] .flip-led { display: none; }
++@media (max-width: 1365px) { [data-m~="c1"] .flip { border-radius: 3px; } }
++[data-m~="top"] .flip { --fy: 0px; height: 82px !important; gap: 5px; }
++.cb-nut { display: none; }
++[data-m~="cord"] .cb-nut { display: block; position: absolute; left: 50%; top: -8px; width: 26px; height: 7px; margin-left: -13px; border-radius: 3px 3px 0 0; background: linear-gradient(90deg, #5d6270, #e6e9f0 40%, #9aa0ae 60%, #4b4f5c); box-shadow: 0 -1px 0 rgb(0 0 0 / .4); }
++[data-m~="flip"] .cb-tape { display: none; }
++/* THE THREE (notes after PR 238) */
++.tel-pic.k1, .tel-pic.k2, .tel-pic.k3 { filter: none; }
++.is-deck .tel .tel-pic.k1 { width: 46px; aspect-ratio: 1; margin-bottom: 3px; }
++.is-deck .tel .tel-pic.k2 { width: 52px; aspect-ratio: 66 / 52; margin-bottom: 4px; }
++.is-deck .tel .tel-pic.k3 { width: 50px; margin-bottom: 4px; }
++.tel .k1, .tel .k3 { filter: drop-shadow(0 1px 1px rgb(0 0 0 / .55)) !important; }
++.tel.on .k2, .tel.on .k3 { filter: none !important; }
++.tel.on .k3 { filter: drop-shadow(0 1px 1px rgb(0 0 0 / .55)) !important; }
++.tel:has(.k1) .tel-led { display: none; }
++.is-deck .tel:has(.k1, .k2, .k3) { justify-self: center !important; margin: 0 !important; }
++.tel.on .k1 { filter: drop-shadow(0 0 7px rgb(255 90 50 / .75)) !important; }
++.tel.disabled .tel-pic.k1, .tel.disabled .tel-pic.k2, .tel.disabled .tel-pic.k3 { opacity: 1 !important; filter: brightness(.8) saturate(.72) !important; }
++.tel:active:not(.disabled) .k1 { translate: none; }
++.k-cap { transform-origin: 28px 28px; }
++.tel:active:not(.disabled) .k-cap, .tel.on .k-cap { transform: scale(.955); }
++.k-hand { transform-box: fill-box; transform-origin: 15% 90%; transition: transform .32s cubic-bezier(.3, 1.5, .5, 1); }
++.tel:hover:not(.on, .disabled) .k-hand { transform: translateY(-2px); }
++.tel.on .k-hand { transform: translate(0, -9px) rotate(-13deg); }
++.e { fill: url(#k3e); stroke: #4d100a; stroke-width: .9; }
++.k-holes { fill: none; stroke: #d5cdb9; stroke-width: 3.100; stroke-linecap: round; stroke-dasharray: 0 10; }
++
++.tel .tel-pic.k2 { translate: none; }
++[data-m~="b1"] .flip { padding-left: 4px; }
++.is-pedal .tel .tel-pic.k1 { width: 76%; aspect-ratio: 1; }
++.is-pedal .tel .tel-pic.k2 { width: 96%; aspect-ratio: 66 / 52; }
++.is-pedal .tel .tel-pic.k3 { width: 90%; }
++.is-pedal .tel:has(.k1, .k2, .k3) { gap: 4px; }
++</style>
+ </head>
+ 
+ <body>
+diff --git a/src/components/CableBacks.vue b/src/components/CableBacks.vue
+index 7635103..58dfaea 100644
+--- a/src/components/CableBacks.vue
++++ b/src/components/CableBacks.vue
+@@ -14,7 +14,7 @@
+     <div ref="box" class="cb" :class="{ holding: held }" :inert="!open" @click.capture="swallow">
+         <p class="cb-tape">Pull a plug and put it where you want it. Black cables stay.</p>
+         <section v-for="(p, i) in back.plates" :key="p.id" class="cb-plate" :class="`is-${p.id}`" :style="{ '--i': i }" role="group" :aria-label="`The back of ${p.name}`">
+-            <i v-for="k in 4" :key="k" class="cb-screw" aria-hidden="true"></i>
++            <i v-for="k in 4" :key="k" class="cb-screw" aria-hidden="true"></i><i class="cb-nut" aria-hidden="true"></i>
+             <div class="cb-top" aria-hidden="true"><span class="cb-name">{{ p.name }}</span><i class="cb-vents"></i></div>
+ 
+             <div v-for="(row, r) in p.rows" :key="r" class="cb-row">
+diff --git a/src/components/ExportDialog.vue b/src/components/ExportDialog.vue
+index d697220..cba7d2c 100644
+--- a/src/components/ExportDialog.vue
++++ b/src/components/ExportDialog.vue
+@@ -23,7 +23,7 @@
+ 						<button type="button" class="pt-seg-btn hw-led-top" :class="{ 'is-active': o.play === 'chain' }"
+ 							:aria-pressed="o.play === 'chain'" @click="playWhat('chain')">Song</button>
+ 					</div>
+-					<span v-if="playChain" class="export-hint export-chain">{{ chain.text }}</span>
++					<span v-if="playChain && !plain" class="export-hint export-chain">{{ chain.text }}</span>
+ 				</div>
+ 
+ 				<div v-if="playChain" class="export-row">
+@@ -128,6 +128,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++const plain = /\bplain\b/.test(document.documentElement.dataset.m ?? '');
+ import { computed, nextTick, reactive, ref, watch } from 'vue';
+ import { useLayer } from '../composables/useLayer';
+ import { endingFor, EXPORT_BARS, type ExportOptions } from '../audio/export/exportOptions';
+diff --git a/src/components/PartBoxes.vue b/src/components/PartBoxes.vue
+index bae9432..adb0fb7 100644
+--- a/src/components/PartBoxes.vue
++++ b/src/components/PartBoxes.vue
+@@ -32,6 +32,8 @@
+ 
+         <button type="button" class="hw-cap hw-led-left parts-all" :class="{ 'hw-down': cables }" :aria-pressed="cables ? 'true' : 'false'"
+             :title="cables ? 'Turn them back' : 'Turn all four round: every cable at once'" @click="emit('all')">All cables</button>
++        <button type="button" class="flip" :aria-pressed="cables ? 'true' : 'false'" title="Turn it over: every cable, at the back" @click="emit('all')">
++            <i class="flip-led"></i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.6 7.2A6.4 6.4 0 1 0 16.4 11.6" /><path class="flip-head" d="M17.4 3.4v5h-5Z" /></svg><span>FLIP</span></button>
+ 
+         <svg class="parts-cords" :width="size.w" :height="size.h" aria-hidden="true">
+             <CordShape v-for="(c, i) in cords" :key="`s-${c.id}`" shadow :d="shades[i] ?? ''" :width="c.width" :plugs="plugs[i]" />
+@@ -127,13 +129,14 @@ function drawWave(_now: number, dt: number) {
+ // (a chunk of its own, with the backs': it's only the cord's look, and the first page is near its size limit)
+ const CordShape = defineAsyncComponent(() => import('./CordShape.vue'));
+ const root = ref<HTMLElement | null>(null);
++const stays = /\bcord\b/.test(document.documentElement.dataset.m ?? '');
+ const size = ref({ w: 0, h: 0 });
+ const { cords, paths, shades, plugs, canvas, set, run, push } = useCords();
+ // (a low window's gap is lower: smaller plugs on a thinner cord, which hangs less)
+ const TALL = { plug: 0.82, width: 11, reach: [24, 22], sag: [14, 14] }, LOW = { plug: 0.62, width: 8.6, reach: [9, 13], sag: [5, 5] };
+ function lay(move = false) {
+     const o = root.value?.getBoundingClientRect(), jack = root.value?.querySelector(`.parts-jack[data-part="${props.open}"]`)?.getBoundingClientRect();
+-    if (!o || !jack?.width) return set([]);
++    if (!o || !jack?.width) { if (stays) return; return set([]); }
+     size.value = { w: Math.round(o.width), h: Math.round(o.height) };
+     const from = { x: o.width / 2, y: 0 }, to = { x: jack.left + jack.width / 2 - o.left, y: jack.top - o.top };
+     const k = to.y < 70 ? LOW : TALL, out = 30 * k.plug; // (a plug is 30 long)
+@@ -149,7 +152,7 @@ watch(() => props.open, () => nextTick(() => lay(true)));
+ watch(() => props.turned, (to) => { if (!to) setTimeout(() => lay(), 700); });
+ // The cord slightly lighter on every beat (item 109), and pushed as Play starts
+ watch(() => (props.clock.playing.value ? props.clock.step.value : -1), (s, was) => {
+-    if (s < 0 || props.turned) return;
++    if (s < 0 || (props.turned && !stays)) return;
+     if (was === -1) push('open', 60, 60);
+     if (s % 4 === 0) run('open');
+ });
+diff --git a/src/components/albums/AlbumBar.vue b/src/components/albums/AlbumBar.vue
+index 9377d7a..5320621 100644
+--- a/src/components/albums/AlbumBar.vue
++++ b/src/components/albums/AlbumBar.vue
+@@ -8,10 +8,10 @@
+ <template>
+     <div class="al-bar">
+         <div class="al-keys" role="group" aria-label="Albums">
+-            <button type="button" class="al-key al-all hw-cap" :aria-pressed="!album" @click.stop="choose(0)">All <small>{{ saves.length }}</small></button>
++            <button type="button" class="al-key al-all hw-cap" :aria-pressed="!album" @click.stop="choose(0)">All <small v-if="!plain">{{ saves.length }}</small></button>
+             <button v-for="n in ALBUMS" :key="n" type="button" class="al-key hw-cap" :aria-pressed="album === n"
+                 :aria-label="`${names[n - 1]}, ${songs(n)}`" :title="names[n - 1]" @click.stop="choose(n)">
+-                <AlbumCover :cover="covers[n - 1]" /><span class="al-name">{{ names[n - 1] }}</span><small v-if="count(n)">{{ count(n) }}</small>
++                <AlbumCover :cover="covers[n - 1]" /><span class="al-name">{{ names[n - 1] }}</span><small v-if="count(n) && !plain">{{ count(n) }}</small>
+             </button>
+         </div>
+         <div v-if="album" class="al-head">
+@@ -51,6 +51,7 @@ import AlbumCover from './AlbumCover.vue';
+ const props = defineProps<{ saves: { meta?: { album?: number } }[]; names: string[]; covers: Cover[]; album: number }>();
+ const emit = defineEmits<{ (e: 'choose', album: number): void; (e: 'rename', album: number, name: string): void; (e: 'picture', album: number, cover: Cover): void }>();
+ 
++const plain = /\bplain\b/.test(document.documentElement.dataset.m ?? '');
+ const count = (n: number) => songsIn(props.saves, n as Album);
+ const songs = (n: number) => { const c = count(n); return c ? `${c} song${c === 1 ? '' : 's'}` : 'no songs yet'; };
+ // "3 of 10 songs", "10 of 10 songs: full"; one that had more before there was a limit: "14 songs: full"
+diff --git a/src/components/modules/TapeEffect.vue b/src/components/modules/TapeEffect.vue
+index f7ad1bf..1fa70d9 100644
+--- a/src/components/modules/TapeEffect.vue
++++ b/src/components/modules/TapeEffect.vue
+@@ -34,7 +34,45 @@
+                     :aria-checked="localPhone ? 'true' : 'false'" aria-label="Phone line"
+                     title="Phone: only the band a telephone carries, 300 Hz–3.4 kHz, in mono"
+                     :disabled="!localEnabled" @click="localPhone = !localPhone">
+-                    <svg viewBox="0 0 66 56" class="tel-pic" aria-hidden="true">
++                    <!-- 1: a round lit push button, the telephone moulded in its cap -->
++                    <svg v-if="M === 'f1'" viewBox="0 0 56 56" class="tel-pic k1" aria-hidden="true">
++                        <defs><linearGradient id="k1r" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#f4f3ee" /><stop offset=".35" stop-color="#8f9096" /><stop offset=".6" stop-color="#d9d9dc" /><stop offset="1" stop-color="#4e4f55" /></linearGradient>
++                            <radialGradient id="k1c" cx=".38" cy=".28" r=".85"><stop offset="0" stop-color="#d4543c" /><stop offset=".55" stop-color="#a42d1b" /><stop offset="1" stop-color="#66150b" /></radialGradient>
++                            <radialGradient id="k1l" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#ffb08a" /><stop offset=".45" stop-color="#ff5a36" /><stop offset="1" stop-color="#b82612" /></radialGradient></defs>
++                        <path d="M28 1.5 50.9 14.7V41.3L28 54.5 5.1 41.3V14.7Z" fill="url(#k1r)" stroke="#2b2b2e" stroke-width=".8" />
++                        <circle cx="28" cy="28" r="22.2" fill="#d6d6d9" opacity=".55" /><circle cx="28" cy="28" r="20.6" fill="#161314" />
++                        <g class="k-cap"><circle cx="28" cy="28" r="18.4" :fill="localPhone ? 'url(#k1l)' : 'url(#k1c)'" /><path d="M14.5 21a16 16 0 0 1 27-1" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.6" stroke-linecap="round" />
++                            <g :fill="localPhone ? '#fff8ea' : '#f0dccb'" stroke="#3d0d06" stroke-opacity=".55" stroke-width=".7"><path d="M19.5 39c0-5 1.6-9.6 5-12h7c3.400 2.400 5 7 5 12 0 1-.8 1.600-1.800 1.600h-13.400c-1 0-1.800-.6-1.800-1.600Z" />
++                                <path class="t-hand" d="M16.400 25c-1-3.600 1-5.300 4.200-5.700 4.900-.7 9.900-.7 14.800 0 3.200.4 5.200 2.100 4.200 5.700-.3 1.100-5 1.100-5.500 0-.3-1-.5-1.700-1.300-1.800-3.200-.5-6.400-.5-9.600 0-.8.1-1 .8-1.300 1.800-.5 1.100-5.200 1.100-5.500 0Z" /></g>
++                            <circle cx="28" cy="33.800" r="3.800" :fill="localPhone ? '#d8401f' : '#8a2414'" /></g>
++                    </svg>
++                    <!-- 2: a handset in its cradle, sunk in the deck: lifted out while it's on -->
++                    <svg v-else-if="M === 'f2'" viewBox="0 0 66 52" class="tel-pic k2" aria-hidden="true">
++                        <defs><linearGradient id="k2w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0a0b" /><stop offset="1" stop-color="#2a2628" /></linearGradient>
++                            <linearGradient id="k2h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2654a" /><stop offset=".3" stop-color="#b8321f" /><stop offset="1" stop-color="#6d170c" /></linearGradient>
++                            <linearGradient id="k2m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d6f77" /><stop offset=".4" stop-color="#eeeef1" /><stop offset="1" stop-color="#5a5c64" /></linearGradient></defs>
++                        <rect x="1" y="9" width="64" height="42" rx="8" fill="url(#k2w)" /><path d="M8 51.300H58" stroke="#fff" stroke-opacity=".35" stroke-width="1" stroke-linecap="round" />
++                        <rect x="1.500" y="9.500" width="63" height="41" rx="7.500" fill="none" stroke="#000" stroke-opacity=".55" />
++                        <path :d="localPhone ? 'M33 46C24 47 27 41 20 42S9 42 9 33 10 24 11 20' : 'M33 46C24 47 27 41 20 42S12 43 11 37 11 32 11 29'" fill="none" stroke="#050404" stroke-width="2.600" stroke-linecap="round" /><circle cx="33" cy="46" r="3" fill="#8b8d95" /><circle cx="33" cy="46" r="1.400" fill="#111" />
++                        <g fill="url(#k2m)" stroke="#111" stroke-width=".5"><rect x="21.500" y="27" width="4" height="13" rx="1.600" /><rect x="40.500" y="27" width="4" height="13" rx="1.600" /><rect x="19" y="37" width="28" height="4.500" rx="2" /></g>
++                        <g class="k-hand"><path class="k-shade" d="M9 29c0 5 11 6 12.500 1.500 1-3 2-4 4-4h15c2 0 3 1 4 4C46 35 57 34 57 29" fill="#000" opacity=".45" transform="translate(1.500 3)" />
++                            <path d="M7.500 27.500C5.500 20 10 16 17.500 15.200c10-1 21-1 31 0C56 16 60.500 20 58.500 27.500c-.8 3.200-12.300 3.200-13.600.2-.7-1.800-1-4-2.900-4.300-6-.8-12-.8-18 0-1.900.3-2.200 2.500-2.900 4.300-1.300 3-12.800 3-13.600-.2Z" fill="url(#k2h)" stroke="#3a0a05" stroke-width="1" />
++                            <path d="M14 18.200c12-2.200 26-2.200 38 0" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.700" stroke-linecap="round" />
++                            <path d="M8.300 28.500h12.600M45.100 28.500h12.600" stroke="#2b0703" stroke-width="1.400" stroke-linecap="round" /></g>
++                    </svg>
++                    <!-- 3: cast into the lid and enamelled, on a plate with two screws -->
++                    <svg v-else-if="M === 'f3'" viewBox="0 0 66 56" class="tel-pic k3" aria-hidden="true">
++                        <defs><linearGradient id="k3p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38353a" /><stop offset="1" stop-color="#1a181b" /></linearGradient>
++                            <linearGradient id="k3e" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#dd5c42" /><stop offset=".45" stop-color="#b8321f" /><stop offset="1" stop-color="#7a1c10" /></linearGradient></defs>
++                        <rect x="1" y="1" width="64" height="54" rx="6" fill="url(#k3p)" stroke="#0c0b0d" /><path d="M6 1.900H60" stroke="#fff" stroke-opacity=".28" stroke-linecap="round" />
++                        <g v-for="x in [6.500, 59.500]" :key="x"><circle :cx="x" cy="49" r="2.700" fill="#c9cad0" stroke="#111" stroke-width=".6" /><path :d="`M${x - 1.700} 50 ${x + 1.700} 48`" stroke="#333" stroke-width=".9" /></g>
++                        <g transform="translate(5.500 4) scale(.84)"><g transform="translate(1 2.400)" fill="#000" opacity=".5"><path d="M14 50C14 40 17 31 23 27H41C47 31 50 40 50 50C50 52.500 48.500 54 46 54H18C15.500 54 14 52.500 14 50Z" /></g>
++                            <path class="e" d="M14 50C14 40 17 31 23 27H41C47 31 50 40 50 50C50 52.500 48.500 54 46 54H18C15.500 54 14 52.500 14 50Z" /><path class="e" d="M22 27V22.500c0-1 .6-1.500 1.500-1.500H26v3h12v-3h2.500c.9 0 1.500.5 1.500 1.500V27Z" />
++                            <path d="M17 41c1-5 3-9 6.500-12" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.800" stroke-linecap="round" />
++                            <circle cx="32" cy="40" r="10.500" fill="#1d191a" stroke="#4d100a" /><circle class="k-holes" cx="32" cy="40" r="7.200" pathLength="110" /><circle cx="32" cy="40" r="3.200" fill="#d5cdb9" />
++                            <g class="t-hand"><path d="M9 23C7 17 11 14 18 13.200C27 12 37 12 46 13.200C53 14 57 17.500 55 23.500" fill="#000" opacity=".4" /><path class="e" d="M9 20.500C7 14.500 11 11 18 10.200C27 9 37 9 46 10.200C53 11 57 14.500 55 20.500C54.400 22.500 45.500 22.500 44.500 20.500C44 18.800 43.500 17.500 42 17.200C36 16.300 28 16.300 22 17.200C20.500 17.500 20 18.800 19.500 20.500C18.500 22.500 9.600 22.500 9 20.500Z" /><path d="M14.500 12.900C25 11 39 11 49.500 12.900" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.700" stroke-linecap="round" /></g></g>
++                    </svg>
++                    <svg v-else viewBox="0 0 66 56" class="tel-pic" aria-hidden="true">
+                         <path class="t-body" d="M14 50C14 40 17 31 23 27H41C47 31 50 40 50 50C50 52.5 48.5 54 46 54H18C15.5 54 14 52.5 14 50Z" />
+                         <path class="t-body" d="M22 27V22.5c0-1 .6-1.5 1.5-1.5H26v3h12v-3h2.5c.9 0 1.5.5 1.5 1.5V27Z" />
+                         <circle class="t-dial" cx="32" cy="40" r="10.5" />
+@@ -82,6 +120,7 @@
+ </template>
+ 
+ <script setup lang="ts">
++const M = (document.documentElement.dataset.m ?? '').split(' ').find((m) => /^f\d$/.test(m)) ?? '';
+ import { ref, watch } from 'vue';
+ import Knob from '../Knob.vue';
+ import KnobGroup from '../KnobGroup.vue';
+diff --git a/src/composables/useBarShown.ts b/src/composables/useBarShown.ts
+index 38a2877..af85034 100644
+--- a/src/composables/useBarShown.ts
++++ b/src/composables/useBarShown.ts
+@@ -16,11 +16,13 @@ export function useBarShown(bars: () => Bars, pos: () => number | null | undefin
+ 	// (not at once: a pattern's hits, the next one's and which it is change one after the other)
+ 	watch([where, given], ([w, b]) => {
+ 		if (w === 'stopped') middle.value = null;
+-		else if (w === 'middle' || (w === 'end' && b.at === middle.value?.at)) middle.value = b;
++		else if (w === 'middle') middle.value = b;
++		else if (w === 'end' && b.at === middle.value?.at) middle.value = { ...b, next: middle.value.next };
+ 	}, { immediate: true });
+ 	return computed((): Bars => {
+ 		const b = given.value, m = middle.value;
+ 		if (m && where.value === 'end' && b.at !== m.at) return m;
++		if (m && where.value === 'end') return { ...b, next: m.next };
+ 		if (m?.next && where.value === 'start' && b.at === m.at) return { at: m.at, now: m.next, next: null };
+ 		return b;
+ 	});

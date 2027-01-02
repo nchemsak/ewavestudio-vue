@@ -1,13 +1,16 @@
 // src/composables/useBarShown.ts
-// The bar at the piano's keys as falling notes come down onto it, and the one over it (item 116). The pattern
-// changes as the engine builds the next bar, a few hundredths of a second before or after that bar is at the keys:
-// until both have, what's shown goes on from the last bar's middle, so nothing jumps and the key that lights
-// is the note that sounds
+// The bar at the piano's keys as falling notes come down onto it, and the one over it (item 116). The song goes
+// on to the next bar as the engine builds it, a few hundredths of a second before or after that bar is at the
+// keys: until both have, what's shown goes on from the last bar's middle, so nothing jumps and the key that
+// lights is the note that sounds
 import { computed, shallowRef, watch } from 'vue';
 import type { RollSeg } from '../lib/melody/roll';
 
-/** `at`: which pattern; `now`: its hits; `next`: the bar's after it, null where it's the same again */
-export type Bars = { at: number; now: readonly RollSeg[]; next: readonly RollSeg[] | null };
+/** `at`: which bar of the song (a loop's: which pattern). Every bar has its own: a pattern's last repeat has another
+ * pattern after it, which the one before hasn't (item 119: told apart by their pattern alone, the next one's
+ * notes showed a beat early, then went again). `now`: its hits; `next`: the bar's after it, null where it's
+ * the same again */
+export type Bars = { at: number | string; now: readonly RollSeg[]; next: readonly RollSeg[] | null };
 
 export function useBarShown(bars: () => Bars, pos: () => number | null | undefined) {
 	const given = computed(bars);
