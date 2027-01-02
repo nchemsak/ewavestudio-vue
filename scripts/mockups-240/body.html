@@ -1,0 +1,71 @@
+<header><div class="w">
+<div><h1>The four knobs, three ways</h1>
+<p>You're right about these. Here's what I see:</p>
+<ul>
+<li>Tempo takes twice the room of the others, so the gaps are all different.</li>
+<li>TAP hangs off the corner of a knob.</li>
+<li>The names are small and thin, beside a display and keys with much bolder letters.</li>
+</ul>
+<p>You can pick a different one for each screen size, but I'd use the same one everywhere.</p></div>
+<figure class="hero"><img src="img/ph-now.jpg" width="764" height="664" alt="The four knobs now, on a phone"><figcaption>Now, on a phone</figcaption></figure>
+</div></header>
+
+<main>
+<section><div class="w">
+<h2>On a computer</h2>
+<figure class="now"><img src="img/pc-now.jpg" width="1540" height="302" alt="The four knobs now"><figcaption>Now</figcaption></figure>
+<div class="pick" data-q="Computer"><b>Which one?</b><div class="opts" id="pc" style="--m:100%"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>On a tablet</h2>
+<div class="pick" data-q="Tablet"><b>Which one?</b><div class="opts" id="tab" style="--m:220px"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>On a phone</h2>
+<p>This is the top section after <a href="https://github.com/nchemsak/ewavestudio-vue/pull/240">PR 240</a>, with Play moved to the bottom row.</p>
+<div class="pick" data-q="Phone"><b>Which one?</b><div class="opts" id="ph" style="--m:250px"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>The names</h2>
+<p>I took "I don't like their labels" to mean how they look, so each layout letters them differently. If you meant the words, the one I'd change is Feel. It goes from Tight to Loose, and that's timing.</p>
+<div class="pick" data-q="Names"><b>The words themselves?</b><div class="opts" id="nm" style="--m:250px"></div></div>
+<p>If you have other words in mind, just tell me in the chat.</p>
+</div></section>
+
+<section><div class="w">
+<h2>When</h2>
+<p>I'd build this next, as item 122, before Help and the Quest. The help will point at these knobs, so it's better if they're already where they'll stay.</p>
+</div></section>
+</main>
+
+<div class="bar"><div class="w"><span id="sum" role="status"></span><button class="cp" type="button">Copy my choices</button></div></div>
+<div id="out" hidden><p style="margin-bottom:8px">Copy this and paste it in the chat:</p><textarea id="outt" aria-label="Your choices"></textarea></div>
+<dialog id="big" aria-label="A larger picture"><button type="button">Close</button><img alt=""></dialog>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+// The choices: [answer, title, line, picture, my pick, a larger picture]
+CARDS
+const T = { A: 'A. A screen over the knobs', B: 'B. Names beside the knobs', C: 'C. Tempo first' };
+const three = (host, img, w, h, lines) => cards(host, ['A', 'B', 'C'].map((l, i) => [l, T[l], lines[i], [`${img}-${l.toLowerCase()}`, w, h], i === 0 ? 1 : 0, `${host === 'pc' ? 'pcw' : img}-${l.toLowerCase()}`]));
+three('pc', 'pc', 1540, 302, [
+  'The names and numbers are on one screen, like BAR, TIME and KEY beside it. The knobs sit in one row under it, and TAP and + − are on either side of Tempo.',
+  'Two by two, with bigger names and numbers and no boxes around them.',
+  'Tempo is the one you change most, so it\'s big. Swing and Feel come next because they\'re about timing too. Volume is last. The display beside them gets narrower.',
+]);
+three('tab', 'tab', 868, 1034, ['', 'The closest to what\'s there now.', 'The three small knobs are a bit close together here.']);
+$('tab').insertAdjacentHTML('afterbegin', '<figure class="was"><img src="img/tab-now.jpg" width="868" height="1034" loading="lazy" alt="The four knobs now, on a tablet"><figcaption>Now</figcaption></figure>');
+three('ph', 'ph', 764, 664, ['About as tall as it is now.', 'A little taller than the other two.', 'About as tall as it is now.']);
+cards('nm', [
+  ['Keep them', 'Keep them', 'Volume, Tempo, Swing, Feel. The Simple view and the phone view use the same words.', null, 1],
+  ['Timing', 'Timing instead of Feel', 'It would read "Timing: Tight".'],
+]);
+BIG
+
+// The choices: kept in this browser, copied as one line
+const KEY = 'r240-picks'; let P = {};
+PICKS

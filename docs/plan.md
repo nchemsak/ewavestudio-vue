@@ -823,7 +823,7 @@ mockups, drawn in the app itself: `scripts/mockups-239/`). **Notes 1 to 5 are on
 
 Three came with the picks: **the top bar cleaned up** on a phone's Full view (Undo and Redo in the File menu, the guitar helper a show and hide in the gear: docs/conventions.md, "Layout");
 **"not the song's" gone** from under the pedals (docs/effects.md); and **the four knobs, Volume, Tempo, Swing and Feel** ("I don't like the spacing and arrangement of the 4 knobs … I
-also don't like their labels"): mockups for a computer, a tablet and a phone first, then an item of its own.
+also don't like their labels"): item 122, before the Quest; three looks at each of a computer's, a tablet's and a phone's width (`scripts/mockups-240/`), not picked yet.
 
 Decided in item 120 (Claude's, in building it): the FX page is **three across and two down upright too**; **a phone has the short top bar whichever way it's held**, and with no foot sideways its Play stays at the
 top there; **JUST B's tip still names the pedals that aren't the song's**, as it shows only when it's pointed at.

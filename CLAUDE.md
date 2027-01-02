@@ -552,7 +552,7 @@ phone: Play at its foot, its top bar, its lists: docs/play-view.md, docs/convent
 Next, in this order (the last week of January is for faults only: what isn't in by then goes to v3):
 
 122. **The four knobs, Volume, Tempo, Swing and Feel** (with the picks after PR 239: "I don't like the spacing and arrangement … I also don't
-     like their labels"): mockups for the Full view on a computer, a tablet and a phone, the maintainer's pick, then building.
+     like their labels"): building the look they pick (Claude's review page "Ephemeral Wave: the four knobs"; `scripts/mockups-240/`).
 114. **Help and the Quest** (note 8): help you can search, each answer with a Show me; eight levels in the Simple view that build a
      real song by hand, earning each dice; the two secret levels, Underwater level and Boss battle, last. Nothing locked
      outside the Quest.

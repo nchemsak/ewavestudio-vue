@@ -1,0 +1,6 @@
+header ul{margin:0 0 12px;padding-left:22px;max-width:60ch}header li{margin:5px 0}
+.hero{margin:0}.hero img,header .hero img{width:100%;max-width:460px;border-radius:12px}.hero figcaption{text-align:center;font-weight:700;color:var(--ink)}
+.now{margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--edge)}.now img{width:100%}.now figcaption{font-weight:700;text-align:center;color:var(--ink)}
+.pick+p{margin-top:16px}section>.w>p>a{color:#8a1457;font-weight:700}
+#big img{min-width:min(900px,92vw)}
+.was{margin:0;padding:12px 14px}.was figcaption{text-align:center;font-weight:700;color:var(--ink)}
