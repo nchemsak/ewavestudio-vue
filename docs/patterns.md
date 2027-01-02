@@ -236,7 +236,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     straight to the Volume; heard as the Drums machine is (its Level, mute, solo), and in its stem. Not in the MIDI file.
   - **How loud**: its loudest moment about 5 dB (Boom) and 6 dB (Wind) under the drop it leads to (`SWEEP_GAINS`).
   - **Saved** as `patterns.chainSweep` (16 booleans, once one is marked) and `patterns.sweep` (`{ sound, level, bars }`, once changed). One undo
-    step each; counted `song/sweep_mark`, `song/sweep_sound`. **Roll a song** marks its drop's cells in four kinds (`sweepCells()` in `song.ts`:
+    step each; counted `song/sweep_mark`, `song/sweep_sound`. **Roll a song** marks its drop's cells in nine kinds (`sweepCells()` in `song.ts`:
     the drop; with none, where a main part comes back after a break or a build; with neither, the first part after the intro) and clears
     them in the others; the Song dice clears them too. File → New puts all of it back. The Simple view and the phone play it but don't show it, as the
     crash's.
@@ -537,7 +537,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     thinner), **a second tune** on the first chord, **a sudden stop** (`break`, a bar at the round's end: the
     band stops, the drums answer or everybody plays one rhythm, `how` 0–3), **an interlude** (some
     instruments alone), **a real ending** (`ending`: a chord left to ring, every other bar) or **a higher
-    last round** (`lastkey`).
+    last round** (`lastkey`), or, in the kinds with the recorded drummer, **a drum solo** (`solo`, item 113: "Styles" below).
   - **an intro** in about a third (`ARRANGED_INTRO`), which may come back in the middle or to end on.
   - A Repetitive song gets a second tune on its bass line, or its drums alone; Build & drop a second tune, a
     bridge, an interlude, a higher last drop or an intro. A Slow swell and Phase have their own shape.
@@ -546,7 +546,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     stops dead; a song without drums has no breaks. A kind's `keeps` holds in every part.
   Lengths as before (32–60 bars, or a layout's own); where nothing fits, the song is laid out as before.
   Each part's place is saved with what it is (`role`, `key`, `how`: docs/projects.md) and its die says it:
-  chorus, second tune, bridge, new ending, break, interlude, ending, higher key. Measured over 600 rolls: over
+  chorus, second tune, bridge, new ending, break, interlude, ending, higher key, drum solo. Measured over 600 rolls: over
   450 use all six patterns, and E and F are each eight or more different things. Tests: `arrange.test.ts`
   (each way alone; the letters; no holes, the bars; a constant random number still ends; the saved places).
 - **An intro** (item 70, in E and F until item 90; item 69's audition, the maintainer's "Intros: A + B + C"
@@ -661,7 +661,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     one, whatever E held.
   - **A break** another of its four ways, **an ending** the other of its two, **a bridge** another tune, its
     bass and beat drawn again (item 90). Phase's patterns fall another number of steps behind; Homemade's take
-    another of its beats.
+    another of its beats. **A drum solo** is the other one (item 113).
 - **Places** (`placeName()`): main, variation (a full slot), breakdown, build, groove, drop,
   **intro** (the groove that opens a song too) and since item 90 what a part is in the song ("How a song uses
   its patterns").
@@ -1245,6 +1245,18 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     recorded drummer in Jungle (Breaks), Liquid (Rolling), Trip hop (Dusty), Downtempo's Dusty break (Lazy) and Fuzz (Heavy; Steady in its
     bright version), a made one in Dream pop (Steady); a Boom in Trance, Halftime and Driving, both in Heavy dubstep. Every other kind has the
     machine and none (Downtempo's Desk lamp too: its soft kick and rim are its sound). See "The drummer" in docs/drums.md, "The song's sweep" above.
+  - **More kinds of the newer sounds** (item 113; the maintainer's note 9 after PR 229), each heard beside today's on a listening page (`scripts/audition-rolls-113/`, 29 songs, 77 clips) and
+    built at the level it was heard at:
+    - **The drummer** in Noir (Dusty) and Gaze (Heavy, far behind the wall: its three drums' Level is 0.14, the recipe's `drummer.level`). Not in Chase.
+    - **Pump** in Progressive, Afro house and Night drive. Not in Sunset, Synth-pop or Hyperpop.
+    - **A sweep** in Progressive, Jungle and Final boss (a Boom, or the wind and a Boom: each song one of the two, `styleSweep()`), Jersey and Outrun (a Boom).
+    - **A moving bass** (Churn) in Boss, louder than its plain saw was (15 dB under the rest of the song). Not in Final boss or Hyperpop.
+    - **Drift's Strum** in a third of Gaze's songs. Everywhere else the chords stay as they were: Shimmer, Reverse, Strum and Trance were heard in eight kinds, each where it might suit, and only this one was picked.
+  - **A drum solo** (item 113; docs/drums.md, "Drum solos") in about one song in three of Trip hop, Jungle, Downtempo's Dusty break and Noir (either of the two), Liquid, Fuzz and Gaze (the groove
+    opening up alone; a recipe's `drummer.solos`). **A pattern of its own** (an energy, 'solo', in `songParts.ts`; its place reads "drum solo"), four bars, before the song's last round: the
+    Synth and Drift stop, the bass stays or stops, and **the main part comes back on a crash** (`crashCells()`). Its drum rows are the main pattern's without slot 3's, so there's a beat where the machine plays it. In `arrange.ts`
+    it's drawn only for a kind that has them (`SOLO_CHANCE`), so no other kind's songs changed; a song with one has no break and no interlude, no pair, and no intro of two steps, for its room. The pattern die
+    gives the other solo (in any kind: it's been asked for). Only Roll a song makes one: the Song dice, from your own pattern, doesn't.
   - **Snap** (item 68) on the snare's slot in some songs of Drum and bass, Driving,
     Industrial, Synth-pop, Boss and Final boss (`snap`, a chance on the slot's recipe).
   - **Drift's Strike** (item 43; "Strike: use"): Final boss (9 songs in 10) and Trance (Uplifting then; 3 in
@@ -1273,7 +1285,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
     until Chop is on and off (a fill at one or two changing cells, or a Cut in the builds) and
     Boss battle songs until Final boss strikes Drift's bars.
 - Tests: `src/lib/styles/styles.test.ts` (the names, saved values, item 85's moved and gone ones, item 87's
-  kinds in their styles, item 94's two names of three versions, item 101's kinds, sounds, tuned drums and weather, item 104's three, what makes each of them, item 105's basses and Pump, item 106's drummers and sweeps,
+  kinds in their styles, item 94's two names of three versions, item 101's kinds, sounds, tuned drums and weather, item 104's three, what makes each of them, items 105 and 113's basses and Pump, items 106 and 113's drummers and sweeps,
   (a browser test that needs a kind steers the die to it, `rollKind()`: sixty rolls in a row once missed Homemade; one rolls Kitchen, UK garage and Acid) Dub's move and its chords, their rows, Chop's `most` and scales, 400 seeded mash-ups, the flavour each die uses,
   forty seeded rolls of every flavour within the app's ranges, the grids, the trims; item 69's
   rows over forty rolls of each flavour: where the accents, slides, noise, ties, ghosts, chances,

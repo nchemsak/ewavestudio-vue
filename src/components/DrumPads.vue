@@ -30,7 +30,7 @@
             </div>
             <div v-for="(on, i) in row.steps" :key="i" class="dp-wrap" :class="{ on }">
                 <button type="button" class="dp-cell"
-                    :class="{ on, beat: i % 4 === 0, now: i === currentStep, dim: slots[k].muted, ghost: on && row.ghosts[i], chancy: on && (row.ghosts[i] || row.chances[i] < 100) }"
+                    :class="{ on, beat: i % 4 === 0, now: i === currentStep, dim: slots[k].muted || (solo && drummerPart(k) != null), ghost: on && row.ghosts[i], chancy: on && (row.ghosts[i] || row.chances[i] < 100) }"
                     :style="on ? { '--v': `${Math.round((row.ghosts[i] ? GHOST_VEL : (row.velocities[i] ?? 1)) * 100)}%` } : undefined"
                     :aria-pressed="on ? 'true' : 'false'" :aria-label="`${names[k]}, step ${i + 1}`"
                     :aria-description="on ? cellBits(k, i) : undefined" :title="cellTitle(k, i)"
@@ -49,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import { drummerPart } from '../lib/machines/drummer';
 import { EVERY_SHORT } from './everyChoices';
 import { computed, reactive } from 'vue';
 import DrumMarks from './DrumMarks.vue';
@@ -66,6 +67,7 @@ const props = defineProps<{
     hues: number[];    // each slot's colour
     picked: number;
     currentStep: number;
+    solo?: boolean;    // a drum solo plays in place of the kick, the snare and the hats (item 113): they're dimmed
     brush?: DrumBrush; // ×1–×4 repeats or Ghost, picked in the header
 }>();
 const emit = defineEmits<{

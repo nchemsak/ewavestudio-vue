@@ -259,6 +259,12 @@ describe('the MIDI file', () => {
 		expect(md().filter((n) => n === 45)).toHaveLength(4);
 		expect(md().filter((n) => n === 38 || n === 40).length).toBeGreaterThan(8);
 		expect(md([false, true, false, false]).filter((n) => n === 38 || n === 40)).toEqual([]);
+		// A drum solo (item 113) in bar 2 alone: its toms, slot 3's note still there
+		const solo = readMidi(patternToMidi({ ...base, active: steps([]), bars: 2, drums: { rows: [row([0, 10]), row([4, 12]), row([3]), row([0, 2, 4, 6, 8, 10, 12, 14])], drummer: { ...hand, solos: [null, { way: 'round', bar: 2 }] } } }))
+			.notes.filter((n) => n.channel === 9).map((n) => ({ bar: Math.floor((n.on + T / 2) / (16 * T)), note: n.note }));
+		const toms = (b: number) => solo.filter((n) => n.bar === b && [41, 43, 47, 48, 50].includes(n.note)).length;
+		expect([toms(0), toms(1)]).toEqual([0, 9]);
+		expect(solo.filter((n) => n.note === 45)).toHaveLength(2);
 		const m2 = readMidi(patternToMidi({ ...base, active: steps([]), bars: 2, drums: { rows, barRows: [[row([0]), row([]), row([]), row([])], [row([]), row([]), row([]), row([15])]] } }));
 		expect(m2.notes.filter((n) => n.channel === 9).map((n) => [n.on / T, n.note])).toEqual([[0, 36], [31, 42]]);
 		// Item 34: a step's repeats, each its share of the step; bar 2 of 2; a ghost at 30 %

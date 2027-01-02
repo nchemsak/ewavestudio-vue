@@ -12,6 +12,7 @@ import { createDrums } from '../machines/drums';
 import { createDrift, DRIFT_FOLLOW_LENGTH } from '../machines/drift';
 import { createMix } from '../machines/mix';
 import { noAmbience, type SlotAmbience } from '../machines/ambience';
+import { noSolos, type PatternSolos } from '../machines/drummer';
 import { createChop } from '../machines/chop';
 import type { SlotPart } from '../patterns/songParts';
 import { noOwnSounds, type OwnSounds } from '../machines/ownSound';
@@ -110,7 +111,8 @@ export function makeState(maxVoices = 4): ProjectState { // 4 on a computer, 3 o
 		patterns: { slots: ref<Slots>(emptySlots()), current: ref(0), chain: ref<Chain>(emptyChain()), chainOn: ref(false), repeats: ref<number[]>(emptyRepeats()),
 			style: ref('any'), styleFlavor: ref(''), rolled: ref(''), songParts: ref<(SlotPart | null)[]>(Array(SLOT_COUNT).fill(null)),
 			chainChop: ref<boolean[]>(emptyChainChop().map((_, i) => i === 0)), chainCrash: ref<boolean[]>(emptyChainChop()), crash: reactive(crashDefaults()), chainSweep: ref<boolean[]>(emptyChainChop()), sweep: reactive(sweepDefaults()), own: ref<OwnSounds>(noOwnSounds()), songSound: {}, ownAside: ref<OwnSounds>(noOwnSounds()),
-			ambience: ref<SlotAmbience>(noAmbience(SLOT_COUNT).map((l, i) => (i === 1 ? ['wind'] : l))) },
+			ambience: ref<SlotAmbience>(noAmbience(SLOT_COUNT).map((l, i) => (i === 1 ? ['wind'] : l))),
+			solos: ref<PatternSolos>(noSolos(SLOT_COUNT).map((w, i) => (i === 4 ? 'open' : w))) },
 		ambience: { level: 0.9, even: true, distance: 0.5, breathe: -0.5 },
 		melody: reactive({
 			keyRoot: 'C', keyScale: 'major', rangePreset: 'wide', arpPattern: 'down', arpRate: '1/16',
@@ -199,6 +201,7 @@ export function changeEverything(st: ProjectState) {
 	Object.assign(st.chop, { enabled: true, cut: 'trance', fill: 'spin', every: 8, depth: 0.6 });
 	// The ambient sounds (item 82)
 	st.patterns.ambience.value = [['rain', 'thunder'], [], ['waves'], [], ['crickets', 'wind'], []];
+	st.patterns.solos.value = [null, 'round', null, 'open', null, null];
 	st.ambience.level = 0.25;
 	st.ambience.even = false;
 	st.ambience.distance = -0.4;

@@ -695,7 +695,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
   - `melody/falling` (the Melody Maker's screen turned to falling notes, item 99)
   - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`, `tool/drum_file` (a file put in a Drums slot, item 118; never its name),
     `tool/chop` (Chop switched on, item 65), `tool/ambience` (an ambient sound switched on, item 82), `tool/master` (the master switch on, item 68),
-    `tool/snap` (a Drums slot's Snap on, item 68), `tool/drummer` (the drummer put on, item 106), `tool/drummer_kit` (its other kit picked), `tool/pad_every` (a Synth or Bass pad's Every
+    `tool/snap` (a Drums slot's Snap on, item 68), `tool/drummer` (the drummer put on, item 106), `tool/drummer_kit` (its other kit picked), `tool/drum_solo` (a pattern made a drum solo, item 113), `tool/pad_every` (a Synth or Bass pad's Every
     set, item 75), `tool/tempo_dial` (the tempo's dial opened, item 72), `project/save_as`, `project/backup` (File →
     Back up every song, item 74), `project/restore` (a backup, or several files, brought back
     with Open a song file, item 81), `project/backup_reminder` (the one reminder shown), `project/star` (a save starred, item 78), `project/starred_filter`

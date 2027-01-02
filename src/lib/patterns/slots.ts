@@ -21,6 +21,7 @@ import { clampRatchet, clampRepeatNotes, type RepeatNotes } from '../../audio/ra
 import type { BassPattern } from '../../audio/bass';
 import { DRUM_SLOTS, drumRow, everyUsed, fitDrumRow, fitEvery, savedDrumRow, type DrumEvery, type DrumRow, type SavedDrumRow } from '../../audio/drums';
 import { clampPulseMode, type PulseMode } from '../../audio/driftPulse';
+import { soloBarIn, type PatternSolos, type SoloBar } from '../machines/drummer';
 
 export const SLOT_NAMES = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 export const SLOT_COUNT = SLOT_NAMES.length;
@@ -480,20 +481,27 @@ export function sweepSongBars(chain: Chain, repeats: readonly number[], marks: r
 	}));
 }
 
+/** Each bar of the song, in order (the export's): the drum solo's it is (item 113), or null. `solos`: each pattern's */
+export function soloSongBars(chain: Chain, repeats: readonly number[], solos: PatternSolos): (SoloBar | null)[] {
+	return chainCells(chain).flatMap((c) => Array.from({ length: repeats[c] ?? 1 }, (_, rep) => { const way = solos[chain[c]!]; return way ? { way, bar: soloBarIn(repeats[c] ?? 1, rep) } : null; }));
+}
+
 /** Where each bar of the song, in order, is in a drummer's eight, 0 to 7 (item 106, src/audio/drummer.ts): the eighth
  * has the fill. It leads out of a part (the cells in a row that play one pattern), or comes every eighth bar of a
- * longer one, and never within eight bars of the last; the song's last bar has one after four, for it goes round. */
-export function songPhrases(chain: Chain, repeats: readonly number[]): number[] {
-	const parts: number[] = [];
+ * longer one, and never within eight bars of the last; the song's last bar has one after four, for it goes round.
+ * `solos`: each pattern's drum solo (item 113), which is a fill in itself: the count starts again after it. */
+export function songPhrases(chain: Chain, repeats: readonly number[], solos: readonly unknown[] = []): number[] {
+	const parts: number[] = [], solo: boolean[] = [];
 	let was: number | null = null;
 	for (const c of chainCells(chain)) {
 		const bars = repeats[c] ?? 1;
 		if (chain[c] === was) parts[parts.length - 1]! += bars;
-		else parts.push(bars);
+		else { parts.push(bars); solo.push(!!solos[chain[c]!]); }
 		was = chain[c]!;
 	}
 	let since = 0;
 	return parts.flatMap((of, p) => Array.from({ length: of }, (_, at) => {
+		if (solo[p]) { since = 0; return at % 8; }
 		const last = at === of - 1, fill = (last || at % 8 === 7) && since >= (last && p === parts.length - 1 ? 3 : 7);
 		const phrase = fill ? 7 : since % 8 === 7 ? 3 : since % 8;
 		since = fill ? 0 : since + 1;

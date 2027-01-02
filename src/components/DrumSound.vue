@@ -81,13 +81,13 @@
                 </div>
             </div>
             <div v-if="compact && $slots.mix" class="pt-card dsl dsl-mix"><slot name="mix" /></div>
-            <DrummerCard v-if="compact && drummer" small :drums="drums" :now="drummer" :hues="hues" @played-by="(on) => emit('played-by', on)" />
+            <DrummerCard v-if="compact && drummer" small :drums="drums" :now="drummer" :hues="hues" @played-by="(on) => emit('played-by', on)" @solo="emit('solo')" />
         </div>
 
         <input ref="fileEl" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,.aif,.aiff" class="dsl-pick" tabindex="-1" aria-hidden="true" @change="filePicked" />
 
         <!-- The drummer's card (item 106), under them while it plays -->
-        <DrummerCard v-if="!compact && drummer" v-show="drums.drummer.on" :drums="drums" :now="drummer" :hues="hues" style="grid-area: shelf" />
+        <DrummerCard v-if="!compact && drummer" v-show="drums.drummer.on" :drums="drums" :now="drummer" :hues="hues" style="grid-area: shelf" @solo="emit('solo')" />
     </div>
 </template>
 
@@ -124,6 +124,7 @@ const emit = defineEmits<{
     (e: 'preview', slot: number): void;
     (e: 'chosen', slot: number): void; // another sound in it, to be heard
     (e: 'played-by', drummer: boolean): void;
+    (e: 'solo'): void; // the pattern's drum solo on or off (item 113)
 }>();
 
 // The Full view's, with the room to itself: taller cards, larger knobs

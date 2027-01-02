@@ -395,6 +395,24 @@ sharpens the start of whatever the slot plays, a kit sound or a kept one.
 - **Each of its three drums has its own Tune (half steps), Decay and Level** (`drummer.parts`), which the slots' knobs turn while it
   plays (`knobsOf()`), so changing over and back leaves the machine's as they were. Its cards have no sound list and no Snap. The slots'
   mutes are its mutes.
+- **Drum solos** (item 113; the maintainer's note 2 after PR 234: "A drum solo would sound cool (if it's possible to implement well) on a song like Lofi
+  Downtempo for instance"). Two, **four bars each, written by hand** as the fills are, picked by ear of three (`scripts/mockups-234/`), then kind by kind
+  (`scripts/audition-rolls-113/`). Question and answer was turned down.
+  - **The groove opens up** (`open`): the beat never leaves, more and more between it, round the toms to the end; **the bass stays**. **Round the kit** (`round`): from almost
+    nothing, in threes over the beat, the toms, a roll that swells; **everything else stops**. They're in `src/audio/solo.ts`, in the drummer's chunk, played by `drummerBar()`
+    (its `solo`), so the live sound, the export, the MIDI file and the card have the same one. Each style plays them with its own looseness, tuning and Behind;
+    a muted slot leaves its drums out. Over about 150 BPM (a step under 0.1 s) the hits between two steps are left out. A solo is for 16 steps: a pattern of another length plays its beat.
+  - **A solo is a pattern's own** (`patternSolos` in `DrumSequencer.vue`, each pattern's `'open'`, `'round'` or null), not a mode over the song: so it's seen among the
+    song's cells, and can be moved, repeated, copied or taken out as any pattern. It plays in place of the kick's, the snare's and the hats' rows, whose pads are
+    dimmed; **slot 3 goes on being the machine's**. What else plays is the pattern's own.
+  - **The key**: **Drum solo** on the drummer's card, and in its row in the Simple view and on a phone (not under 655 px wide, where there's no room: a pad changed ends one there).
+    It gives the pattern showing the open one where it has a bass line, round the kit where it hasn't. Not "Solo", which is the mixer's word.
+  - **A pad of the kick's, the snare's or the hats' changed ends it** (a pad, a preset, a dice): what's written is what plays, or the pads would seem broken. One undo step with the change.
+  - **Which bar**: in a song its cell's, **counted from the cell's end** (`soloBarIn()`), so a cell of two bars has the solo's last two; in a loop from the bar its pattern came in. The bar after it
+    starts the drummer's eight again (`songPhrases()`), as a solo is a fill in itself.
+  - With the machine, or with the kit not here, the pattern's beat plays.
+  - **In Roll a song**: in about one song in three of the kinds with the recorded drummer (docs/patterns.md, "Styles").
+  - **Saved** as `patterns.solos`, only once a pattern has one; a project from before has none. Counted `tool/drum_solo`.
 - **Where** (look A of two): **Played by, Machine | Drummer** in Drums' Sound header (`PlayedBy.vue`); its card (`DrummerCard.vue`, a
   chunk of its own) is under the four slots' cards, which are lower while it's there, so the part is no taller: the bar as it's played, the pattern's hits filled and its own outlined,
   the kit, the four knobs, and by its name "Your beat, plus fills" ("Plays your pads, and adds to them" until item 116). Up to 700 px wide the knobs are under the screen. In the Simple view and the phone it's a row on the Sound
@@ -403,10 +421,11 @@ sharpens the start of whatever the slot plays, a kit sound or a kept one.
   twelve songs measured in the app; a slow Downtempo and a Trip hop are 2.6 and 1.6 dB quieter.
 - **The sound**: both engines' `createDrummer()`, into the Drums machine's bus, so its Level, pedals, FX, mute, solo, meter and stem are
   its too, and Pump still dips on the pattern's own kicks. Feel doesn't move it: it has a looseness of its own. **The MIDI file** has what
-  it plays, its own hits and timing with them (`DRUMMER_NOTES`; a half-open hat is the pedal's, 44).
+  it plays, its own hits and timing with them (`DRUMMER_NOTES`; a half-open hat is the pedal's, 44; its low tom 43 since item 113, as slot 3's Tom is 45).
 - **Saved** as `drums.drummer`, only once it isn't as every project starts (the machine). One undo step a change. Counted `tool/drummer`,
-  `tool/drummer_kit`, `preset/drummer`, `dice/drummer`. **Roll a song** has one in the six kinds it was picked for (docs/patterns.md, "Styles") and puts
+  `tool/drummer_kit`, `preset/drummer`, `dice/drummer`. **Roll a song** has one in the eight kinds it was picked for (docs/patterns.md, "Styles") and puts
   the machine back in the others; the Song dice leaves it as it is.
-- Tests: `src/audio/drummer.test.ts` (the pattern kept, what it adds, the fills' places, the same each time, the saved values), the MIDI file's
+- Tests: `src/audio/drummer.test.ts` (the pattern kept, what it adds, the fills' places, the same each time, the saved values), `solo.test.ts` (the solos,
+  their bars, a rolled song's), the MIDI file's
   in `export.test.ts`, `usePwa.test.ts` (the kits kept on first use), `styles.test.ts` (the kinds that have one); in the browser
-  "item 106: Machine | Drummer…", "…where its kit can't be fetched…", "item 116: the drummer's drums on their way…", "…in phone mode and the Simple view…", "…Roll a song has a drummer…".
+  "item 106: Machine | Drummer…", "…where its kit can't be fetched…", "item 116: the drummer's drums on their way…", "…in phone mode and the Simple view…", "items 106 and 113: Roll a song has a drummer…", "item 113: Drum solo on the drummer's card…", "…Roll a song has a drum solo…".

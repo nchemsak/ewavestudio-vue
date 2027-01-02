@@ -11,6 +11,7 @@
 //   first chord), a break (one bar where the band stops, the drums answer or everybody plays one
 //   rhythm), an interlude (some instruments alone), an ending (one chord left to ring), an intro
 //   (which may come back in the middle or at the end)
+// - a drum solo, four bars, in some songs with the recorded drummer (item 113)
 // No slot is kept for any of them: letters() names the patterns in the order they're heard, so a
 // song's A may be its intro and its F a second verse. Pure (no Vue), unit-tested.
 import { type KeyScale } from '../melody/theory';
@@ -18,6 +19,7 @@ import { CHAIN_LENGTH, SLOT_COUNT, emptyChain, emptyRepeats, type Chain } from '
 import type { Rng } from './random';
 import { BASS_LINES, type SynthVariation } from './parts';
 import { INTROS, SONG_GROOVES, SONG_VARIATIONS, introKinds, roundCells, type Cell, type IntroKind, type SongPlan } from './song';
+import { SOLO_BARS, SOLO_WAYS, type SoloWay } from '../machines/drummer';
 import { harmonyScale, part, type Energy, type IntroMachine, type SongHas, type SongLayoutRecipe, type SongPart } from './songParts';
 
 const pick = <T,>(r: Rng, list: readonly T[]) => list[Math.min(list.length - 1, Math.floor(r() * list.length))]!;
@@ -26,10 +28,14 @@ const mod = (n: number, m: number) => ((n % m) + m) % m;
 /** What the two patterns left over can be (weights by repeating one). `soft`: a style where nothing stops dead */
 export const PAIRS = ['chorus', 'chorus', 'chorus', 'key', 'key', 'period', 'period', 'ones', 'ones', 'ones', 'ones'] as const;
 export const ONES = ['bridge', 'bridge', 'bridge', 'verse2', 'verse2', 'break', 'break', 'interlude', 'interlude', 'ending', 'lastkey'] as const;
-export type SongShape = typeof PAIRS[number] | typeof ONES[number] | 'intro' | 'outro' | 'arc';
+export type SongShape = typeof PAIRS[number] | typeof ONES[number] | 'intro' | 'outro' | 'arc' | 'solo';
+/** The chance of a drum solo in a kind that has them (item 113: about one song in three, with those arranged the plain
+ * way, which have none) */
+export const SOLO_CHANCE = 0.38;
 
 export type ArrangeOpts = { scale: KeyScale; has: SongHas; own?: SongLayoutRecipe | null; introChance: number; kinds?: readonly IntroKind[];
-	soft?: boolean; shape?: SongShape }; // `shape`: this one alone (the tests')
+	soft?: boolean; shape?: SongShape; // `shape`: this one alone (the tests')
+	solos?: readonly SoloWay[] }; // the drum solos it may have one of
 
 /** Whether a chord of the scale is a plain major or minor one (harmonic minor's III and Phrygian's V aren't) */
 function steady(degree: number, scale: KeyScale): boolean {
@@ -89,12 +95,13 @@ export function arrange(base: { form: SongPlan['form']; minor: boolean; parts: r
 	const V = half ? loop.slice(0, loop.length / 2) : [...loop];
 	const from = V.reduce((at, slot, i) => (slot === V[0] && i <= V.length / 2 ? i : at), 0);
 	const T = V.length > 4 ? V.slice(from) : V; // (its second half, from its last A)
-	type Sec = { go: readonly number[]; at: 0 | 1 | 2; stop?: number } | { cells: readonly (readonly [number, 0 | 1 | 2 | 'two'])[] };
+	type At = 0 | 1 | 2 | 'two' | 'four'; // (one of the song's speeds, or two or four bars)
+	type Sec = { go: readonly number[]; at: 0 | 1 | 2; stop?: number } | { cells: readonly (readonly [number, At])[] };
 	const go = (list: readonly number[], at: 0 | 1 | 2, stop?: number): Sec => ({ go: list, at, ...(stop != null ? { stop } : {}) });
-	const cell = (slot: number, at: 0 | 1 | 2 | 'two' = 0): Sec => ({ cells: [[slot, at]] });
+	const cell = (slot: number, at: At = 0): Sec => ({ cells: [[slot, at]] });
 	const speeds = threeSpeeds(o.own ?? null), bars = o.own ? [o.own.bars[0], o.own.bars[1] + 4] as const : [32, 60] as const;
 	const lay = (secs: readonly Sec[], sp: readonly [number, number, number]): Cell[] => secs.flatMap((s) => {
-		if ('cells' in s) return s.cells.map(([slot, at]): Cell => [slot, at === 'two' ? 2 : sp[at]!]);
+		if ('cells' in s) return s.cells.map(([slot, at]): Cell => [slot, at === 'two' ? 2 : at === 'four' ? SOLO_BARS : sp[at]!]);
 		const out = roundCells(s.go, sp[s.at]!, parts);
 		if (s.stop == null) return out;
 		// A break on the round's last bar
@@ -133,12 +140,15 @@ export function arrange(base: { form: SongPlan['form']; minor: boolean; parts: r
 	if (form === 'build') return arcs();
 	if (form === 'swell') return null;
 
-	const kinds = introKinds(o.has).filter((k) => !o.kinds || o.kinds.includes(k));
+	// A drum solo (item 113), in some songs of a kind that has them: four bars of a pattern of its own, late in
+	// the song, one of the others with it at most
+	const solo = !!o.solos?.length && o.has.drums && (want ? want === 'solo' : chance(SOLO_CHANCE));
+	const kinds = introKinds(o.has).filter((k) => (!o.kinds || o.kinds.includes(k)) && (!solo || INTROS[k].length < 2));
 	const opens = (want ? want === 'intro' || want === 'outro' : chance(o.introChance)) && kinds.length ? pick(r, kinds) : null;
 	const opening: Sec[] = opens ? INTROS[opens].map((keep) => cell(intro(keep))) : [];
 	if (opens) shapes.push('intro');
 	const left = 2 - opening.length;
-	const pairShape = want && (PAIRS as readonly string[]).includes(want) ? want as typeof PAIRS[number] : left === 2 && !want ? pick(r, PAIRS) : 'ones';
+	const pairShape = want && (PAIRS as readonly string[]).includes(want) ? want as typeof PAIRS[number] : left === 2 && !want && !solo ? pick(r, PAIRS) : 'ones';
 
 	if (left === 2 && pairShape === 'chorus') {
 		shapes.push('chorus');
@@ -177,14 +187,17 @@ export function arrange(base: { form: SongPlan['form']; minor: boolean; parts: r
 	const ones: SongShape[] = [];
 	if (want && (ONES as readonly string[]).includes(want)) ones.push(want);
 	// (chosen from those that can be, so it ends whatever the numbers: never thrown again until one fits)
-	const could = (w: SongShape) => !ones.includes(w) && !(w === 'break' && (o.soft || !o.has.drums)) && !(w === 'interlude' && opens)
+	// (nor do the others stop twice: no break and no interlude in a song with a drum solo)
+	const could = (w: SongShape) => !ones.includes(w) && !(solo && (w === 'break' || w === 'interlude')) && !(w === 'break' && (o.soft || !o.has.drums)) && !(w === 'interlude' && opens)
 		&& !(w === 'ending' && ones.includes('lastkey')) && !(w === 'lastkey' && ones.includes('ending'));
-	while (ones.length < left) ones.push(pick(r, ONES.filter(could)));
+	while (ones.length < left - (solo ? 1 : 0)) ones.push(pick(r, ONES.filter(could)));
+	if (solo) ones.push('solo');
 	const mids: Sec[] = [];
 	const ends: Sec[] = [];
 	let stop: number | undefined, second: readonly number[] = V, secondT: readonly number[] = T;
 	for (const w of ones) {
 		if (w === 'bridge') mids.push(cell(bridge()));
+		else if (w === 'solo') mids.push(cell(add(part(0, 'solo', { how: SOLO_WAYS.indexOf(pick(r, o.solos!)) })), 'four'));
 		else if (w === 'interlude') { const s = interlude(); if (s == null) continue; mids.push(cell(s)); }
 		else if (w === 'verse2') {
 			const s = add({ ...fresh(0, 'main', { role: 'verse2' }, has('tune') ? undefined : ['line', 'rhythm', 'response', 'over', 'filled']), ...(!has('beat') && chance(0.5) ? { groove: pick(r, SONG_GROOVES) } : {}) });

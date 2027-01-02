@@ -78,7 +78,7 @@
 				</div>
 				<div v-else-if="drumsChosen" class="pl-drum-sound" :class="{ 'pv-page pv-drums': playActive }">
 					<DrumSound compact :play="playActive" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying" :names="drumNames" :drummer="drummerNow"
-						@played-by="setDrummerOn"
+						@played-by="setDrummerOn" @solo="toggleDrumSolo"
 						@preview="previewDrum" @chosen="hearDrum">
 						<template v-if="!playActive" #mix>
 							<div class="pl-dmix" role="group" aria-label="Drums mix">
@@ -570,7 +570,7 @@
 						:picked="driftPick" :playing="isPlaying ? driftBarNow : -1"
 						:strikes="drift.strikes" :lifts="drift.lifts" @mark="setDriftMark"
 						:follow="drift.follow" @toggle="toggleDriftPlate" @pick="pickDriftBar" @length="setDriftLength" @follow="followPatterns" />
-					<DrumPads v-else-if="drumsChosen" :brush="drumBrush" @open-step="openDrumStep" :rows="drums.rows" :slots="drums.slots" :names="drumNames" :sources="drumSources"
+					<DrumPads v-else-if="drumsChosen" :brush="drumBrush" :solo="drums.drummer.on && !!patternSolos[currentSlot]" @open-step="openDrumStep" :rows="drums.rows" :slots="drums.slots" :names="drumNames" :sources="drumSources"
 						:hues="drumHues" :picked="drumPick" :current-step="currentStep" @update:rows="setDrumRows"
 						@pick="(k: number) => { drumPick = k; }" @toggle-mute="toggleDrumSlotMute" />
 					<BassPads v-else-if="bassChosen" :lane="bassLane" :wave="bass.wave.value" :current-step="currentStep" :narrow="narrowPads"
@@ -666,7 +666,7 @@
 					:steps="stepLength" @preview="previewDrift()" />
 				<!-- The Drums machine's: a card per slot, the drummer's under them while it plays. Kept mounted
 					 (v-show) so MIDI learn sees its knobs -->
-				<DrumSound v-show="drumsChosen" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying" :names="drumNames" :drummer="drummerNow"
+				<DrumSound v-show="drumsChosen" @solo="toggleDrumSolo" :drums="drums" :kit="drumKit" :picked="drumPick" :playing="isPlaying" :names="drumNames" :drummer="drummerNow"
 					@preview="previewDrum" @chosen="hearDrum" />
 				<!-- The Bass machine's: wave tiles and Sub, its screen, its knobs; the pedals stay (the Pedals card) -->
 				<BassSound v-show="bassChosen" :sound="bass" :noteHz="bassScreenHz" :noteName="nearestNote(bassScreenHz)" @preview="auditionBass(bassScreenHz)" />
@@ -1057,7 +1057,7 @@ import { DRUM_KITS, DRUM_PATTERNS, drumKitKey, followBass, drumRowsFrom, drumRow
 import { loadDrumKit } from '../audio/drumKit';
 import { feelKind } from '../audio/feel';
 import { sweepDefaults, type SongSweep } from '../lib/machines/sweep';
-import { DRUMMER_STYLES, STYLE_KNOBS, drummerPart, drummerSaved, knobsOf, PART_NAMES, rolledDrummer, setDrummerStyle, type DrummerStyle } from '../lib/machines/drummer';
+import { DRUMMER_STYLES, STYLE_KNOBS, drummerPart, drummerSaved, knobsOf, noSolos, PART_NAMES, rolledDrummer, setDrummerStyle, SOLO_BARS, SOLO_WAYS, soloBarIn, type DrummerStyle, type PatternSolos, type SoloBar, type SoloWay } from '../lib/machines/drummer';
 import { CRASH_KIT, crashDefaults, type SongCrash } from '../audio/crash';
 import { clampEvery, copyDrumRow, drumStepRepeats, fitEvery, hitPeaks, type DrumEvery, type DrumRow, type KitId } from '../audio/drums';
 import type { DrumBrush } from './DrumPads.vue';
@@ -1079,7 +1079,7 @@ import { moveList, moveLinks, MOVED_LANE_FIELDS, LINKED_LANE_FIELDS, type MoveKi
 import { bassOf, drumRowsOf, drumsOf, emptyBass, loadBassIntoLane } from '../lib/patterns/slots';
 import { bassDefaultHz } from '../lib/project/snapshot';
 import { BASS_MAX_HZ, BASS_MIN_HZ } from '../audio/bass';
-import { barsToMark, chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSongBar, chopSongBars, crashSongBar, crashSongBars, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyChainChop, emptyChainCrash, emptyChainSweep, emptyRepeats, emptyRhythm, emptySlots, jumpChainPos, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotColour, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots, songPhrases, sweepSongBars } from '../lib/patterns/slots';
+import { barsToMark, chainBarAt, chainBarSlots, chainCells, chainLength, chainText, chopSongBar, chopSongBars, crashSongBar, crashSongBars, cycleCell, cycleRepeat, driftPulseOf, emptyChain, emptyChainChop, emptyChainCrash, emptyChainSweep, emptyRepeats, emptyRhythm, emptySlots, jumpChainPos, loadIntoLane, mapSlotPitches, nextChainPos, rhythmOf, setSlotPulse, slotFromLane, slotColour, slotHasSteps, SLOT_NAMES, type Chain, type DriftPulse, type PatternSlot, type Slots, songPhrases, soloSongBars, sweepSongBars } from '../lib/patterns/slots';
 import { addTap, tapBpm } from '../lib/tapTempo';
 import { padHue, spectrumColour, spectrumHue } from '../lib/padColour';
 import { randomPattern } from '../lib/patterns/random';
@@ -1454,17 +1454,19 @@ function showKeptNote(text: string) {
 }
 // What the export plays: each slot's recording and settings, the rows (or one set per bar)
 // With the chain, `crash`: each bar's crash mark (item 79), and the song's crash (item 104)
-function drumsExport(barRows?: DrumRow[][], crash?: boolean[], sweep?: { ahead: number; lands: boolean }[], phrases?: number[]) {
+function drumsExport(barRows?: DrumRow[][], crash?: boolean[], sweep?: { ahead: number; lands: boolean }[], phrases?: number[], solos?: (SoloBar | null)[]) {
 	if (!isHeard('drums')) return undefined;
 	const rowsPlay = (rows: DrumRow[]) => rows.some((r, k) => !drums.slots[k]?.muted && r.steps.some(Boolean));
 	const crashes = !!crash?.some(Boolean) && !!drumKit.value;
 	const sweeps = !!sweep?.some((b) => b.lands);
-	if (!(barRows ?? [drums.rows]).some(rowsPlay) && !crashes && !sweeps) return undefined;
+	// The drum solo's bars (item 113): the song's, or the pattern showing's, if it's one
+	const way = patternSolos.value[currentSlot.value], solo = barRows ? solos : way ? Array.from({ length: SOLO_BARS }, (_, bar) => ({ way, bar })) : undefined;
+	if (!(barRows ?? [drums.rows]).some(rowsPlay) && !crashes && !sweeps && !(drums.drummer.on && solo?.some(Boolean))) return undefined;
 	return {
 		...(crashes ? { crash: { ...songCrash, data: drumKit.value![CRASH_KIT] ?? null, bars: crash! } } : {}),
 		...(sweeps ? { sweep: { ...songSweep, song: sweep! } } : {}),
 		// (`takes`: its kit, which runExport() waits for)
-		...(drums.drummer.on ? { drummer: { ...drummerSaved(drums.drummer), phrases } } : {}),
+		...(drums.drummer.on ? { drummer: { ...drummerSaved(drums.drummer), phrases, solos: solo } } : {}),
 		slots: drums.slots.map((sl, k) => ({ data: slotData(drums, k, drumKit.value), tune: sl.tune, decay: sl.decay, level: sl.level, muted: sl.muted, snap: sl.snap, note: drumNote(slotSound(drums, k), k), feel: feelKind(slotSound(drums, k), k) })),
 		level: drums.level, pedals: drums.pedals,
 		rows: (barRows?.[0] ?? drums.rows).map(copyDrumRow),
@@ -2348,6 +2350,25 @@ function toggleAmbientIn(slot: number, sound: AmbientSound) {
 	if (on) count('tool/ambience');
 }
 watch(slotAmbience, (lists) => { for (const sound of new Set(lists.flat())) loadAmbient(sound); }, { immediate: true });
+// A drum solo in a pattern (saved, item 113; docs/drums.md, "Drum solos"): four bars of the drummer's own in place
+// of its beat. Roll a song makes one in some songs, and the drummer's card turns the pattern showing's on or off: the
+// groove opening up where it has a bass line, round the kit where the drums are alone. The pattern's kick, snare
+// or hats changed while it's on (a pad, a preset, a dice): what was written is what plays, so the solo ends
+const patternSolos = ref<PatternSolos>(noSolos(SLOT_NAMES.length));
+const soloOf = (p: { energy: Energy; how?: number } | null | undefined): SoloWay | null => (p?.energy === 'solo' ? SOLO_WAYS[p.how ?? 0] ?? 'open' : null);
+const setSolo = (slot: number, way: SoloWay | null) => { patternSolos.value = patternSolos.value.map((w, i) => (i === slot ? way : w)); };
+function toggleDrumSolo() {
+	const s = currentSlot.value, on = !patternSolos.value[s];
+	setSolo(s, !on ? null : bassLane.steps.some(Boolean) ? 'open' : 'round');
+	say(on ? `A drum solo in pattern ${SLOT_NAMES[s]}, four bars` : `Pattern ${SLOT_NAMES[s]} plays its beat again`);
+	if (on) count('tool/drum_solo');
+}
+watch(() => [currentSlot.value, patternSolos.value, drumRowsKey(drums.rows.filter((_, k) => drummerPart(k) != null))] as const, ([s, solos, rows], [s0, solos0, rows0]) => {
+	// (another pattern, project, undo or roll comes with a list of its own)
+	if (s !== s0 || solos !== solos0 || rows === rows0 || !solos[s]) return;
+	setSolo(s, null);
+	say(`The drum solo is over: pattern ${SLOT_NAMES[s]} plays its beat`);
+});
 // A PATTERN'S OWN START (item 73; src/lib/project/ownSoundState.ts, docs/effects.md, "A pattern's
 // own pedals and mix"): JUST B (the Pedals card's switch, the Simple view's key under the lo-fi
 // deck, phone mode's SONG | JUST B on its FX page) gives the pattern showing pedals and a mix of
@@ -3076,7 +3097,7 @@ const projectState: ProjectState = {
 	mixer: { rhythmPedals, mix: machineMix },
 	chop,
 	master: { enabled: masterEnabled },
-	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, rolled: rolledSong, songParts, chainChop, chainCrash, crash: songCrash, chainSweep, sweep: songSweep, own: ownSounds, songSound, ownAside, ambience: slotAmbience },
+	patterns: { slots: patternSlots, current: currentSlot, chain, chainOn, repeats: chainRepeats, style: songStyle, styleFlavor, rolled: rolledSong, songParts, chainChop, chainCrash, crash: songCrash, chainSweep, sweep: songSweep, own: ownSounds, songSound, ownAside, ambience: slotAmbience, solos: patternSolos },
 	ambience,
 	melody: melodyUi,
 	selectedWaveform,
@@ -3149,6 +3170,7 @@ const {
 	sweep: songSweep,
 	// The drummer's fills lead out of a part of the song (item 106)
 	phrase: () => drummerPhrase(),
+	solo: () => soloNow(),
 	// The ambient sounds (item 82): the pattern showing's, the one playing
 	ambience,
 	ambientSounds: () => ambientNow.value,
@@ -3161,7 +3183,7 @@ const {
 	reverb: projectState.fx.reverb,
 	tape: projectState.fx.tape,
 	pump: projectState.fx.pump,
-	onBarStart: (time: number) => { chainBar(); runQueued(); take.barStart(time); playBar.value++; },
+	onBarStart: (time: number) => { chainBar(); runQueued(); take.barStart(time); playBar.value++; soloBarStart(); },
 });
 
 // While playing, Drift's plates show the bar playing (item 59, the maintainer's 7: the bars lit
@@ -3184,15 +3206,29 @@ const viewSource: ViewSource = markRaw({
 });
 
 // Where the song's bar is in the drummer's eight (item 106; null: a loop's, counted from Play)
-const songPhraseList = computed(() => songPhrases(chain.value, chainRepeats.value));
+const songPhraseList = computed(() => songPhrases(chain.value, chainRepeats.value, patternSolos.value));
 function drummerPhrase(): number | null {
 	return chainOn.value ? songPhraseList.value[chainBarAt(chain.value, chainRepeats.value, { cell: chainCell.value, rep: chainRep.value })] ?? null : null;
+}
+// The drum solo's bar (item 113), where the pattern showing has one: in the song its cell's, else counted from the
+// bar its pattern came in; stopped, its first
+const soloFrom = ref(0);
+let soloSlot = -1;
+function soloBarStart() {
+	if (playBar.value === 0 || soloSlot !== currentSlot.value) { soloFrom.value = playBar.value; soloSlot = currentSlot.value; }
+}
+function soloNow(): SoloBar | null {
+	const way = patternSolos.value[currentSlot.value];
+	if (!way) return null;
+	if (chainOn.value && chainCell.value >= 0) return { way, bar: soloBarIn(chainRepeats.value[chainCell.value] ?? 1, chainRep.value) };
+	return { way, bar: Math.max(0, playBar.value - soloFrom.value) % SOLO_BARS };
 }
 // What the drummer's card shows (item 106, DrummerCard.vue): the bar playing, or the first
 const drummerNow = reactive({
 	state: drummerState,
 	bar: computed(() => Math.max(0, playBar.value)),
 	phrase: computed(() => (isPlaying.value && playBar.value >= 0 ? drummerPhrase() : null)),
+	solo: computed(() => soloNow()),
 	step: currentStep,
 	swing, tempo,
 });
@@ -3402,7 +3438,7 @@ function onPlayClick() {
 // the same, so a pad tapped is heard, and a notice says what to do (ShareNotice.vue); a phone held
 // upright has no Play key then (PhoneHint.vue, through App.vue)
 const nothingToPlay = computed(() => !slotView.value.some((s) => s.filled) && !driftHasNotes(drift.chords, drift.length)
-	&& !slotAmbience.value.some((sounds) => sounds?.length));
+	&& !slotAmbience.value.some((sounds) => sounds?.length) && !(drums.drummer.on && patternSolos.value.some(Boolean)));
 defineExpose({ isPlaying, nothingToPlay, play: onPlayClick });
 // The share notice's Play: the tap that lets audio start (only starts, never stops)
 function onSharePlay() {
@@ -3561,7 +3597,8 @@ const exportChain = computed(() => {
 		crashSong: crashSongBars(chain.value, chainRepeats.value, chainCrash.value),
 		// The song's sweep (item 106): each bar, how far the next marked cell is, round the end in a loop; and the drummer's eights
 		sweepSong: sweepSongBars(chain.value, chainRepeats.value, chainSweep.value, songSweep.bars, exportOptions.ending === 'loop'),
-		phrases: songPhrases(chain.value, chainRepeats.value),
+		phrases: songPhrases(chain.value, chainRepeats.value, patternSolos.value),
+		solos: soloSongBars(chain.value, chainRepeats.value, patternSolos.value),
 	};
 });
 
@@ -3595,7 +3632,7 @@ async function runExport(options: ExportOptions) {
 		await renderMadeHits().catch(() => { });
 		// (without its kit, offline before its first time, the slots play, as live)
 		const takes = drums.drummer.on ? await import('../audio/drummerKit').then((m) => m.loadDrummerKit(drums.drummer.kit, audioCtx.sampleRate)).catch(() => null) : null;
-		const drumsNow = chainNow ? drumsExport(chainNow.drumRows, chainNow.crashSong, chainNow.sweepSong, chainNow.phrases) : drumsExport();
+		const drumsNow = chainNow ? drumsExport(chainNow.drumRows, chainNow.crashSong, chainNow.sweepSong, chainNow.phrases, chainNow.solos) : drumsExport();
 		const files = await (await exportEngine()).buildExportFiles({ ...exportState.value, barPatterns: chainNow?.patterns, chopSong: chainNow?.chopSong,
 			barSounds: chainNow?.barSounds, ambience: ambienceExport(chainNow?.ambience),
 			bass: chainNow ? bassChain : exportState.value.bass, kicks: pumpKicks(chainNow?.drumRows),
@@ -4122,6 +4159,7 @@ function copySlotTo(to: number, evolving = copyEvolve.value) {
 	// the pattern's own pedals and mix too (item 73), so it sounds the same
 	copyOwnSound(projectState, from, to);
 	copyAmbience(from, to);
+	patternSolos.value = patternSolos.value.map((w, i, all) => (i === to ? all[from]! : w)); // (and its drum solo: item 113)
 	if (evolving) {
 		const key = evolveKey(melodyUi.keyRoot, melodyUi.keyScale as KeyScale, [MIN_PAD_HZ, MAX_PAD_HZ]);
 		slots[to] = S!.evolveSlot(slots[from]!, stepLength.value, key, drumRoles(drumSlotKinds()), Math.random);
@@ -4326,7 +4364,8 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 		// The song's patterns named in the order they're heard, any of the six in any part (item 90); the
 		// Song dice's own pattern stays in its slot
 		const plan = S.letters(S.rollSong(scale, Math.random, { drifting, forms: rc?.forms, has, intro: rc?.intro, changing, layout: rc?.layout, soon,
-			keeps: rc?.keeps, arrange: true, soft: rc?.soft, bounce: rc?.synthPattern.notes === 'bounce' }), changing ? null : from);
+			keeps: rc?.keeps, arrange: true, soft: rc?.soft, bounce: rc?.synthPattern.notes === 'bounce',
+			solos: changing ? rc?.drummer?.solos : undefined }), changing ? null : from); // (the drum solos Roll a song's alone: item 113)
 		const main = plan.main ?? 0;
 		if (rc?.handmade) S.inMetres(plan);
 		if (main !== currentSlot.value) { // (Roll a song's: every pattern is new)
@@ -4342,6 +4381,7 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 		patternSlots.value = S.makeSong(a, plan, ctx, before.map((x, i) => (keeps(i) ? x : null)));
 		// each slot's place, for the pattern die
 		songParts.value = S.slotParts(plan);
+		patternSolos.value = patternSolos.value.map((w, i) => (keeps(i) || (i === main && !changing) ? w : soloOf(plan.parts[i])));
 		// The intro, the breakdown and the build with pedals and a mix of their own, or not, rolled
 		// (item 73, src/lib/patterns/partSounds.ts); the main pattern keeps its own, if it has one
 		const keepOwn = ownNow(projectState)[main] ?? null;
@@ -4376,9 +4416,10 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 		// The drop's crash (item 79): the drop's cells; a new song has the Sizzle as it is, as its kinds were
 		// heard (item 104: the Song dice leaves the one you picked)
 		if (changing) Object.assign(songCrash, crashDefaults());
-		chainCrash.value = plan.chain.map((c) => c != null && plan.parts[c]?.energy === 'drop');
+		// (and as the song comes back after a drum solo: item 113)
+		chainCrash.value = S.crashCells(plan.chain, plan.parts);
 		// The sweep into it (item 106), in the kinds it was picked for; the Song dice leaves which one you picked, and marks none
-		if (changing) Object.assign(songSweep, sweepDefaults(), rc?.sweep && { sound: rc.sweep });
+		if (changing) Object.assign(songSweep, sweepDefaults(), rc && R().styleSweep(rc, Math.random));
 		chainSweep.value = rc?.sweep ? S.sweepCells(plan.chain, plan.parts) : emptyChainSweep();
 		chainOn.value = true;
 		restartChain(); // from A: on Play, or at the next bar while playing
@@ -4392,7 +4433,7 @@ function rollSongDice(track = true, changing = false, rolled: StyleRecipe | null
 			drift.follow = true;
 			// In a style, some songs strike its chords (item 76): each bar but an intro's starts them again
 			const strike = !!rc?.drift.strike && Math.random() < rc.drift.strike;
-			drift.strikes = emptyMarks().map((_, i) => strike && !!plan.parts[i] && plan.parts[i]!.energy !== 'intro');
+			drift.strikes = emptyMarks().map((_, i) => strike && !!plan.parts[i] && !['intro', 'solo'].includes(plan.parts[i]!.energy));
 			drift.lifts = emptyMarks();
 		}
 		const names = S.songNames(plan, root, scale);
@@ -4505,6 +4546,7 @@ function rollSlotDie() {
 				drift.chords = chords;
 			}
 		}
+		setSolo(s, soloOf(parts[s])); // (a drum solo's: the other one, item 113)
 		slotNote.value = `${SLOT_NAMES[s]} again · ${place}`;
 		say(`Pattern ${SLOT_NAMES[s]} rolled again (${place})`);
 		if (slotNoteTimer) clearTimeout(slotNoteTimer);
