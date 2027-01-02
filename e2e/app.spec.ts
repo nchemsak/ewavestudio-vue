@@ -3403,8 +3403,14 @@ test('laid out like hardware: the pads\' piece, four boxes, the open part, their
 		const last = pedals[2];
 		const sideL = pedals[0].x - fx.left, sideR = fx.right - (last.x + last.width);
 		expect(Math.abs(sideL - sideR), `${at}: pedals centred`).toBeLessThanOrEqual(2);
-		// The arrow keys move between the tabs, round to the first
+		// The arrow keys move between the tabs, round to the first (past Song, a fourth under 720 px: item 112)
 		await page.keyboard.press('ArrowRight');
+		await expect(tab('Song'), at).toHaveCount(width < 720 ? 1 : 0);
+		if (width < 720) {
+			await expect(tab('Song')).toBeFocused();
+			await expect(page.locator('.ds-rail'), at).toBeVisible();
+			await page.keyboard.press('ArrowRight');
+		}
 		await expect(tab('Compose')).toBeFocused();
 		await expect(tab('Compose')).toHaveAttribute('aria-selected', 'true');
 		await expect(page.locator('.module.melody'), at).toBeVisible();
