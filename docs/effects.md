@@ -151,7 +151,16 @@ until then, as in most of these notes.
   them). No makeup gain: a kick loses most of itself, as on a phone. `phoneGainAt(hz)` is the
   band's response (unit-tested). Saved as `fx.tape.phone` (older projects off); a sound
   setting, so presets and File → New put it off; **not rolled by the Sounds dice** (every
-  seeded roll stays the sound it was). Not MIDI-learnable (a switch). **The switch** (the plan's
+  seeded roll stays the sound it was). Not MIDI-learnable (a switch).
+  - **It's a red telephone to press** (item 117; B of three, the maintainer's note 5 after PR 234: "an image that looks like an
+    old telephone that you click on and it goes to on and off … the handset either lifted up or down"; A was a black one on a
+    cream cap, C a candlestick one). By itself, no cap round it, so three things say it can be pressed: the pointer's hand, the
+    handset lifting a touch under the mouse, and the whole of it sinking as it's pressed. On, the handset is off its
+    hook with sound coming out of it and its light is lit. An inline drawing in `TapeEffect.vue` (`.tel`), 58 px on the deck,
+    84 in the Simple view, as wide as its half of the stomp box on a phone (where the pedal's own light is enough, so it
+    has none). The same red in every theme. On a narrow deck (a phone held upright, in the
+    Full view) the reels' window goes, as there's no room for both. Still one `role="switch"`, "Phone line". With reduced motion it's just up or down.
+  - **The switch** it was (the plan's
   item 28; the pedals' small toggle, `PedalSwitch`, until then, smaller and higher than TAPE |
   VINYL): the same slide switch as TAPE | VINYL (`.mode-switch.phone-switch`, one `role="switch"`
   button), PHONE over the lever over OFF, the lever up while on, the word that's set full ink.
@@ -159,7 +168,8 @@ until then, as in most of these notes.
   other pedals' `'tone sw'`), both upright, level; on the deck after TAPE | VINYL
   (`'age wobble mode sw'`), both upright at every width (TAPE | VINYL lay flat on a deck over
   400 px until item 28, where PHONE, as wide, ran off the deck), the deck's window and gaps
-  narrower under 360 px (a phone held upright) so it fits. A browser test checks the switch (greyed out while off, beside VINYL,
+  narrower under 360 px (a phone held upright) so it fits. Browser tests: the telephone (its handset at rest, under the mouse and
+  on; inside the deck and clear of VINYL from 1600 to 360 px), and the switch (greyed out while off, beside VINYL,
   saved, undone) and an export: 110 Hz all but gone, 880 Hz kept, left and right the same, the
   stems adding up.
 - **Live** (`liveEngine.ts`, the `Tape` section): the switch crossfades between round the

@@ -15,14 +15,16 @@
      pad, or records while there's none.
      Item 48: no readout while Length turns (it read "40% · 330 ms" in the caption's place, and
      the picture, which follows the caption's width, jumped about): the shaded part of the picture
-     shows the cut, and the knob's title and screen-reader text say the value. -->
+     shows the cut, and the knob's title and screen-reader text say the value.
+     Item 117: in the Full view a key among the waves (`tile`), two of them wide: the microphone or the
+     recording over its name, REC and Length at its right corners, its tick at the left. -->
 <template>
-    <div class="st" :class="{ 'is-lit': lit, 'is-busy': busy }">
+    <div class="st" :class="{ 'is-lit': lit, 'is-busy': busy, 'is-tile': tile }">
         <button ref="pickEl" type="button" class="st-pick hw-cap" :class="{ 'is-active': lit }" :disabled="busy"
             :aria-pressed="lit ? 'true' : 'false'" :aria-label="hasSample ? 'Sample: play the recording on every pad' : 'Sample: record a sound'"
             :title="hasSample ? `Sample: the recording (${seconds} s) on every pad, as recorded on A3` : 'Sample: record a sound from the microphone'"
             @click="hasSample ? emit('pick') : emit('record')">
-            <span class="st-label"><span class="hw-led" aria-hidden="true" />{{ caption }}</span>
+            <span class="st-label" :class="{ said: status }"><span class="hw-led" aria-hidden="true" />{{ caption }}</span>
             <span ref="picEl" class="st-pic" aria-hidden="true">
                 <svg v-if="hasSample" :viewBox="`0 0 ${PIC_W} ${PIC_H}`" preserveAspectRatio="none">
                     <path :d="picPath" />
@@ -81,6 +83,7 @@ const props = defineProps<{
     length: number;    // how much of it plays, 0.05–1 (v-model:length)
     randomIncluded: boolean; // Random may pick it (its tick box)
     playing?: boolean; // the sequencer plays: the picture doesn't (its title says so)
+    tile?: boolean;    // a key among the waves, its picture over its name (the Full view's, item 117)
     noTick?: boolean;  // no tick box (the Play view's: Random's choices are the Full view's)
 }>();
 const emit = defineEmits<{
@@ -137,7 +140,8 @@ const STATUS: Partial<Record<RecorderState, string>> = {
     unsupported: 'No microphone',
 };
 const status = computed(() => STATUS[props.state] ?? '');
-const caption = computed(() => status.value || 'Sample');
+// (a key among the waves has less room for it: the whole words are its role="status")
+const caption = computed(() => (props.tile ? status.value.replace('the microphone', 'the mic').replace(/microphone/i, props.state === 'denied' ? 'Mic' : 'mic') : status.value) || 'Sample');
 
 // The recording's picture: the highest and lowest sample in each column
 const PIC_W = 120;
@@ -393,6 +397,55 @@ const picPath = computed(() => {
     outline: 2px solid var(--pt-ring);
     outline-offset: 2px;
 }
+
+/* THE KEY AMONG THE WAVES (`tile`) START */
+.is-tile .st-pick {
+    flex-direction: column-reverse;
+    justify-content: center;
+    gap: 7px;
+    padding: 4px 38px;
+    border-radius: 14px;
+}
+
+.is-tile .st-label {
+    min-width: 0;
+}
+
+.is-tile .st-label.said {
+    font-size: 10px;
+}
+
+.is-tile .st-pic {
+    flex: none;
+    width: 100%;
+    height: 44px;
+}
+
+.is-tile .st-pic .st-mic {
+    width: 44px;
+    height: 44px;
+    opacity: .8;
+}
+
+.is-tile .st-rec {
+    left: auto;
+    right: 9px;
+    top: 9px;
+    margin: 0;
+}
+
+.is-tile .st-length {
+    top: auto;
+    bottom: 7px;
+    transform: none;
+}
+
+.is-tile .st-tick {
+    left: 7px;
+    top: 7px;
+    margin: 0;
+}
+/* THE KEY AMONG THE WAVES END */
 
 /* The input's level while listening and recording, under REC */
 .st-meter {

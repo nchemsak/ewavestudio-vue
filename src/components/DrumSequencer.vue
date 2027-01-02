@@ -189,7 +189,7 @@
 								@update:modelValue="() => applyWaveToAll(t.value)" />
 						</div>
 					</div>
-					<div class="pv-wguitar"><GuitarStrip tiles :waves="guitarKeys" :lit="litWave" @pick="applyWaveToAll" /></div>
+					<div class="pv-wguitar"><GuitarStrip :waves="guitarKeys" :lit="litWave" @pick="applyWaveToAll" /></div>
 					<div class="pv-wtile pv-rtile">
 						<RandomWaveTile :waves="padWaves" :palettes="WAVE_PALETTES" :mixed="wavesMixed"
 							:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
@@ -378,6 +378,7 @@
 			 as tabs. `data-tab` says which part shows, `data-cables` whether the backs do. -->
 		<div v-show="!phoneActive" ref="gridEl" class="ds-grid" :data-tab="openPart" :data-cables="wideFull ? (turned ? 'all' : 'off') : undefined" :data-turning="turning ? '' : undefined">
 
+			<TopCord v-if="wideFull" :clock="cableClock" />
 			<!-- The machine rail (PR 108, where the big screen was): the scope and the spectrogram,
 				 then a row per machine (its LED mutes it, its level is the lane's volume, its steps in
 				 their colours), Chop, the ambient sounds, the patterns and the chain. From 1200 px it's
@@ -588,13 +589,17 @@
 							openPadSettings(name, index, { currentTarget: { getBoundingClientRect: () => anchorRect } } as any)">
 						<template #split>
 							<StepStrips :rows="SYNTH_STRIPS" :values="synthStripValues" :steps="synthInstrument.steps" :pitches="synthInstrument.pitches"
-								:noiseOn="noiseEnabled" :noiseTint="noiseHexFromMorph(noiseColor)" :cols="8" :from="0" :to="8" class="synth-strips strips-half" @set="setSynthStrip" />
+								:noiseOn="noiseEnabled" :noiseTint="noiseHexFromMorph(noiseColor)" :cols="8" :from="0" :to="8" class="synth-strips strips-half" @set="setSynthStrip">
+								<template #noise><NoiseSteps :mask="noiseMask" :steps="synthInstrument.steps" :velocities="synthInstrument.velocities" @lay="layNoise" /></template>
+							</StepStrips>
 						</template>
 					</SynthStepGrid>
 					<!-- The Synth's rows (the plan's item 42): Accent, Slide and Noise, strips under the pads -->
 					<StepStrips :rows="SYNTH_STRIPS" :values="synthStripValues" :steps="synthInstrument.steps" :pitches="synthInstrument.pitches"
 						:noiseOn="noiseEnabled" :noiseTint="noiseHexFromMorph(noiseColor)" :cols="narrowPads ? 8 : 16" :from="narrowPads ? 8 : 0"
-						class="synth-strips" @set="setSynthStrip" />
+						class="synth-strips" @set="setSynthStrip">
+						<template v-if="!narrowPads" #noise><NoiseSteps :mask="noiseMask" :steps="synthInstrument.steps" :velocities="synthInstrument.velocities" @lay="layNoise" /></template>
+					</StepStrips>
 					</template>
 
 				</div>
@@ -663,12 +668,14 @@
 				<!-- The Bass machine's: wave tiles and Sub, its screen, its knobs; the pedals stay (the Pedals card) -->
 				<BassSound v-show="bassChosen" :sound="bass" :noteHz="bassScreenHz" :noteName="nearestNote(bassScreenHz)" @preview="auditionBass(bassScreenHz)" />
 
-				<!-- Row 1: the waves, beside FM and Unison -->
+				<!-- The waves: twelve places the same size (item 117, A of three mockups; until then eight tiles, a narrow
+					 Random beside them and two strips under them): the eight, the guitar, Sample, two wide, and Random.
+					 Then two rows, in the order the eye and Tab go: the shapes and Noise, over FM, Unison and the LFO -->
 				<div class="sound-row sound-row-1">
 					<div class="module generators">
 						<SectionWrap id="generators" title="" v-model="collapsibleState['generators']">
-							<div class="gen-panel osc-panel">
-								<div class="wave-row" role="radiogroup" aria-label="Waveforms">
+							<div class="wave-row">
+								<div class="wave-set" role="radiogroup" aria-label="Waveforms">
 									<div v-for="t in WAVE_TILES" :key="t.value" class="wave-cell">
 										<WaveButton :modelValue="litWave" :value="t.value" :label="t.label"
 											:palette="t.palette" :pulseWidth="pulseWidth"
@@ -686,42 +693,28 @@
 											<span v-if="pulseWidthTip" class="custom-tooltip">Width {{ pulseWidth }}%</span>
 										</div>
 									</div>
-									<!-- Random (PR 83, option B of two mockups): a tall tile in a narrow ninth
-										 column. It never stays down; while the pads play a mix it shows it -->
-									<div class="wave-cell rw-cell">
-										<RandomWaveTile :waves="padWaves" :palettes="WAVE_PALETTES" :mixed="wavesMixed"
-											:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
-									</div>
 								</div>
-								<!-- The guitar's long note (item 95), a strip over the Sample one -->
-								<div class="gs-strip"><GuitarStrip :waves="guitarKeys" :lit="litWave" @pick="applyWaveToAll" /></div>
-								<!-- Sample: a sound recorded from the microphone, a strip under the tiles (PR 95,
-									 option B of two mockups; A was a tall tile beside Random) -->
-								<div class="st-strip">
-									<SampleTile :sample="sample" :state="recorder.state.value" :level="recorder.level.value"
+								<!-- The guitar's long note (item 95); a song from before item 104 may have three -->
+								<div class="wave-cell gs-cell" :data-guitars="guitarKeys.length"><GuitarStrip :waves="guitarKeys" :lit="litWave" @pick="applyWaveToAll" /></div>
+								<!-- Sample: a sound recorded from the microphone (PR 95) -->
+								<div class="wave-cell st-cell">
+									<SampleTile tile :sample="sample" :state="recorder.state.value" :level="recorder.level.value"
 										:lit="litWave === 'sample'" v-model:length="sampleLength"
 										:randomIncluded="randomPool.sample" @toggle-random="onToggleRandom"
 										@pick="applyWaveToAll('sample')" @record="recordSample()" :playing="isPlaying" @hear="hearSample()" />
 								</div>
+								<!-- Random (PR 83) never stays down; while the pads play a mix it shows it -->
+								<div class="wave-cell rw-cell">
+									<RandomWaveTile :waves="padWaves" :palettes="WAVE_PALETTES" :mixed="wavesMixed"
+										:disabled="!randomPoolArray.length" :title="randomTooltip" @roll="applyRandomWaves()" />
+								</div>
 							</div>
 						</SectionWrap>
 					</div>
-
-					<div class="sound-stack">
-						<!-- FM and Unison: a ribbon switch, a screen you drag, keys and mini knobs (PR 77) -->
-						<div class="module fm">
-							<FMModule :color="'#3F51B5'" :showToggle="false" :lfoView="lfoView" v-model:enabled="fmEnabled"
-								v-model:modFreq="fmModFreq" v-model:index="fmIndex" v-model:ratio="fmRatio" />
-						</div>
-
-						<div class="module unison">
-							<UnisonEffect :showToggle="false" v-model:enabled="unisonEnabled" v-model:voices="unisonVoices"
-								v-model:detune="detuneCents" v-model:spread="stereoSpread" />
-						</div>
-					</div>
 				</div>
 
-				<!-- Row 2: Envelope, Pitch and Filter, each a screen you drag with mini knobs beside it (PR 77) -->
+				<!-- Envelope and Filter, each a screen you drag with mini knobs beside it (PR 77); Pitch, and FM and
+					 Unison under them, their knobs and keys alone since item 117 -->
 				<div class="sound-row sound-row-2">
 					<div class="module envelope">
 						<EnvelopeModule :color="'#4CAF50'" :showToggle="false" v-model:enabled="envelopeEnabled"
@@ -730,7 +723,7 @@
 					</div>
 
 					<div class="module pitch-env">
-						<PitchEnvModule :enabled="pitchEnvEnabled" v-model:semitones="pitchEnvSemitones"
+						<PitchEnvModule plain :enabled="pitchEnvEnabled" v-model:semitones="pitchEnvSemitones"
 							v-model:decayMs="pitchEnvDecayMs" v-model:mode="pitchMode" />
 					</div>
 
@@ -745,87 +738,96 @@
 							</template>
 						</FilterModule>
 					</div>
-				</div>
 
-				<!-- Row 3: Noise over the LFO, beside the pedals (Pedals is its own tab under 1200 px) -->
-				<div class="sound-row sound-row-3">
-					<div class="sound-stack">
-						<div class="module noise">
-							<div class="noise-tv-bg" :class="{ on: noiseEnabled }" :style="noiseModuleStyle">
-								<!-- vertical ribbon toggle -->
-								<button type="button" class="noise-ribbon" :class="{ 'is-on': noiseEnabled }"
-									:aria-pressed="noiseEnabled" aria-label="Toggle noise"
-									@click="noiseEnabled = !noiseEnabled">
-									<!-- An LED, so the ribbon reads as the card's switch, not a label (PR 74) -->
-									<span class="noise-ribbon-led" aria-hidden="true"></span>
-									<span class="noise-ribbon-label">NOISE</span>
-								</button>
+					<!-- Noise: which pads have it is set at the Noise row under them (NoiseSteps.vue) -->
+					<div class="module noise">
+						<div class="noise-tv-bg" :class="{ on: noiseEnabled }" :style="noiseModuleStyle">
+							<!-- vertical ribbon toggle -->
+							<button type="button" class="noise-ribbon" :class="{ 'is-on': noiseEnabled }"
+								:aria-pressed="noiseEnabled" aria-label="Toggle noise"
+								@click="noiseEnabled = !noiseEnabled">
+								<!-- An LED, so the ribbon reads as the card's switch, not a label (PR 74) -->
+								<span class="noise-ribbon-led" aria-hidden="true"></span>
+								<span class="noise-ribbon-label">NOISE</span>
+							</button>
 
-								<div v-if="noiseEnabled" class="noise-overlay mode-static" aria-hidden="true">
-									<div class="grain"></div>
-								</div>
-
-								<SectionWrap id="noise" title="" v-model="collapsibleState['noise']">
-									<div class="gen-panel noise-panel">
-										<div class="noise-inline">
-											<NoiseModule :showToggle="false" v-model:enabled="noiseEnabled"
-												v-model:amount="noiseAmount" v-model:colorMorph="noiseColor"
-												v-model:mask="noiseMask" :steps="steps" :velocities="velocities" v-model:attackBurst="noiseAttackBurst"
-												v-model:burstMs="noiseBurstMs" :color="'#9C27B0'" />
-										</div>
-									</div>
-								</SectionWrap>
+							<div v-if="noiseEnabled" class="noise-overlay mode-static" aria-hidden="true">
+								<div class="grain"></div>
 							</div>
-						</div>
 
-						<!-- LFO -->
-						<!-- No header: the card's ribbon is its name and its switch, and RETRIG is on the
-						     card (LFOGroup.vue, PR 75). SectionWrap stays for the card's frame. -->
-						<div class="module mod lfo-card">
-							<SectionWrap id="mod" title="LFO" v-model="collapsibleState['mod']">
-								<LFOGroup :showToggle="false" :pulseInUse="pulseInUse" :fmInUse="fmInUse" v-model="lfoEnabled"
-									v-model:depth="lfoDepth" :target="lfoTarget" @update:target="chooseLfoTarget" v-model:waveform="lfoWaveform"
-									v-model:division="lfoDivision"
-									v-model:retrigger="lfoRetrigger" v-model:bipolar="lfoBipolar" :depthMax="lfoDepthMax"
-									:steps="steps" color="#00BCD4" />
+							<SectionWrap id="noise" title="" v-model="collapsibleState['noise']">
+								<div class="gen-panel noise-panel">
+									<div class="noise-inline">
+										<NoiseModule :showToggle="false" v-model:enabled="noiseEnabled"
+											v-model:amount="noiseAmount" v-model:colorMorph="noiseColor"
+											v-model:attackBurst="noiseAttackBurst"
+											v-model:burstMs="noiseBurstMs" :color="'#9C27B0'" />
+									</div>
+								</div>
 							</SectionWrap>
 						</div>
 					</div>
+				</div>
 
-					<div id="effects-panel" class="module fx">
-						<SectionWrap id="fx" title="Pedals" v-model="collapsibleState['fx']">
-							<!-- The master switch (the plan's item 68): the whole song, after the pedals -->
-							<template #tools>
-								<!-- A pattern's own pedals and mix (item 73): SONG | JUST B; and the patterns A-F, to
-								     go between them without leaving the pedals (item 102) -->
-								<PedalPatterns :keys="wideFull" :slots="slotView" :current="currentSlot" :queued="queuedSlot" :own="ownMarks" :kept="keptMarks" :differ="notTheSongs.map((k) => PEDAL_NAMES[k])"
-									@pick="(i, now) => { copyArmed = false; chooseSlot(i, now); }" @just="setJust" />
-								<PillSwitch v-model="masterEnabled" class="fx-master" label="MASTER" name="Master"
-									tip="The whole song mastered: a low cut, gentle glue, a touch of air, and as loud as released music" />
-							</template>
-							<!-- (data-own: "not the song's" under a pedal) -->
-							<div class="fx-pair pedalboard" :style="slotColour(currentSlot)">
-								<DelayEffect :data-own="ownTag('delay')" :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
-									:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
-									v-model:delayFeedback="delayFeedback"
-									v-model:delayMix="delayMix" v-model:toneEnabled="delayToneEnabled"
-									v-model:toneHz="delayToneHz" v-model:toneType="delayToneType" v-model:pingPong="delayPingPong" />
-								<DriveEffect :data-own="ownTag('drive')" :showToggle="false" v-model:enabled="driveEnabled" :driveType="'overdrive'"
-									v-model:driveAmount="driveAmount" v-model:driveTone="driveTone"
-									v-model:driveMix="driveMix" v-model:crush="driveCrush" />
-								<ReverbEffect :data-own="ownTag('reverb')" :showToggle="true" :audioCtx="audioCtx" v-model:enabled="reverbEnabled"
-									v-model:mix="reverbMix" v-model:decay="reverbDecay" v-model:tone="reverbTone"
-									v-model:reverse="reverbReverse"
-									v-model:swell="reverbSwell" />
-								<!-- The tape pedal, last in the chain: a low deck under the three pedals
-								     (option C of three mockups; the phone's FX page has it as a pedal) -->
-								<TapeEffect :data-own="ownTag('tape')" v-model:enabled="tapeEnabled" v-model:age="tapeAge" v-model:wobble="tapeWobble"
-									v-model:mode="tapeMode" v-model:phone="tapePhone" :playing="isPlaying" layout="deck" />
-								<!-- Pump (item 105): the same deck again, under it -->
-								<PumpEffect :data-own="ownTag('pump')" v-model:enabled="pumpEnabled" v-model:amount="pumpAmount" :kick="hasKick" layout="deck" />
-							</div>
+				<div class="sound-row sound-row-3">
+					<!-- FM and Unison: a ribbon switch, mini knobs over keys -->
+					<div class="module fm">
+						<FMModule plain :color="'#3F51B5'" :showToggle="false" :lfoView="lfoView" v-model:enabled="fmEnabled"
+							v-model:modFreq="fmModFreq" v-model:index="fmIndex" v-model:ratio="fmRatio" />
+					</div>
+
+					<div class="module unison">
+						<UnisonEffect plain :showToggle="false" v-model:enabled="unisonEnabled" v-model:voices="unisonVoices"
+							v-model:detune="detuneCents" v-model:spread="stereoSpread" />
+					</div>
+
+					<!-- No header: the card's ribbon is its name and its switch, and RETRIG is on the
+					     card (LFOGroup.vue, PR 75). SectionWrap stays for the card's frame. -->
+					<div class="module mod lfo-card">
+						<SectionWrap id="mod" title="LFO" v-model="collapsibleState['mod']">
+							<LFOGroup column :showToggle="false" :pulseInUse="pulseInUse" :fmInUse="fmInUse" v-model="lfoEnabled"
+								v-model:depth="lfoDepth" :target="lfoTarget" @update:target="chooseLfoTarget" v-model:waveform="lfoWaveform"
+								v-model:division="lfoDivision"
+								v-model:retrigger="lfoRetrigger" v-model:bipolar="lfoBipolar" :depthMax="lfoDepthMax"
+								:steps="steps" color="#00BCD4" />
 						</SectionWrap>
 					</div>
+				</div>
+
+				<!-- The pedals: a part, or a tab, of their own, in the Sound section with Sound's cards hidden -->
+				<div id="effects-panel" class="module fx">
+					<SectionWrap id="fx" title="Pedals" v-model="collapsibleState['fx']">
+						<!-- The master switch (the plan's item 68): the whole song, after the pedals -->
+						<template #tools>
+							<!-- A pattern's own pedals and mix (item 73): SONG | JUST B; and the patterns A-F, to
+							     go between them without leaving the pedals (item 102) -->
+							<PedalPatterns :keys="wideFull" :slots="slotView" :current="currentSlot" :queued="queuedSlot" :own="ownMarks" :kept="keptMarks" :differ="notTheSongs.map((k) => PEDAL_NAMES[k])"
+								@pick="(i, now) => { copyArmed = false; chooseSlot(i, now); }" @just="setJust" />
+							<PillSwitch v-model="masterEnabled" class="fx-master" label="MASTER" name="Master"
+								tip="The whole song mastered: a low cut, gentle glue, a touch of air, and as loud as released music" />
+						</template>
+						<!-- (data-own: "not the song's" under a pedal) -->
+						<div class="fx-pair pedalboard" :style="slotColour(currentSlot)">
+							<DelayEffect :data-own="ownTag('delay')" :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
+								:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
+								v-model:delayFeedback="delayFeedback"
+								v-model:delayMix="delayMix" v-model:toneEnabled="delayToneEnabled"
+								v-model:toneHz="delayToneHz" v-model:toneType="delayToneType" v-model:pingPong="delayPingPong" />
+							<DriveEffect :data-own="ownTag('drive')" :showToggle="false" v-model:enabled="driveEnabled" :driveType="'overdrive'"
+								v-model:driveAmount="driveAmount" v-model:driveTone="driveTone"
+								v-model:driveMix="driveMix" v-model:crush="driveCrush" />
+							<ReverbEffect :data-own="ownTag('reverb')" :showToggle="true" :audioCtx="audioCtx" v-model:enabled="reverbEnabled"
+								v-model:mix="reverbMix" v-model:decay="reverbDecay" v-model:tone="reverbTone"
+								v-model:reverse="reverbReverse"
+								v-model:swell="reverbSwell" />
+							<!-- The tape pedal, last in the chain: a low deck under the three pedals
+							     (option C of three mockups; the phone's FX page has it as a pedal) -->
+							<TapeEffect :data-own="ownTag('tape')" v-model:enabled="tapeEnabled" v-model:age="tapeAge" v-model:wobble="tapeWobble"
+								v-model:mode="tapeMode" v-model:phone="tapePhone" :playing="isPlaying" layout="deck" />
+							<!-- Pump (item 105): the same deck again, under it -->
+							<PumpEffect :data-own="ownTag('pump')" v-model:enabled="pumpEnabled" v-model:amount="pumpAmount" :kick="hasKick" layout="deck" />
+						</div>
+					</SectionWrap>
 				</div>
 			</section>
 
@@ -1025,6 +1027,7 @@ import AmbienceRow from './AmbienceRow.vue';
 import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundKey, bassSoundOf, randomBassPattern, randomBassSound, type BassStep } from '../lib/machines/bassPresets';
 import BassPads from './BassPads.vue';
 import StepStrips from './StepStrips.vue';
+import NoiseSteps from './NoiseSteps.vue';
 import DrumPads from './DrumPads.vue';
 import { motionLoopBars } from '../audio/driftMotion';
 import { createDrift, DRIFT_FOLLOW_LENGTH, driftMotion, driftVoice, togglePlate, copyToNextBar, emptyMarks, setBarMark, type Drift } from '../lib/machines/drift';
@@ -1088,6 +1091,7 @@ const exportEngine = () => import('../audio/export/exportFiles');
 const ExportDialog = defineAsyncComponent(() => import('./ExportDialog.vue'));
 // The About panel too, fetched when first opened (item 79, the main chunk at 800 kB again)
 const AboutPanel = defineAsyncComponent(() => import('./AboutPanel.vue'));
+const TopCord = defineAsyncComponent(() => import('./TopCord.vue'));
 const GuitarHelper = defineAsyncComponent(() => import('./GuitarHelper.vue'));
 // A pad's ⋮ pop-up and the hidden ?perf readout, chunks of their own too (item 80: the main chunk
 // had reached the build's limit): the pop-ups load at start, beside the app, and open on a tap
@@ -2060,6 +2064,12 @@ function setSynthStrip(id: string, i: number, on: boolean) {
 	if (!inst || (id !== 'accents' && id !== 'slides')) return;
 	const n = inst.steps.length;
 	inst[id] = Array.from({ length: n }, (_, j) => (j === i ? on : !!inst[id]?.[j]));
+}
+// The six ways to lay it (the key at the Noise row's name, NoiseSteps.vue): the card comes on with them
+function layNoise(mask: boolean[]) {
+	noiseMask.value = mask;
+	if (!noiseEnabled.value && !(noiseAmount.value > 0)) noiseAmount.value = 0.25;
+	noiseEnabled.value = true;
 }
 // A step's noise: while the Noise card is off, turning one on turns the card on with only that
 // step's noise (its Amount up to 25 % if it's at 0)
@@ -5193,6 +5203,7 @@ useAudioRest(audioCtx, {
    phone mode and the Simple view keep). Their colours: _themes.scss */
 .in-pieces {
 	--piece-gap: 28px;
+	--top-gap: var(--piece-gap); /* under the top bar, where its cord hangs (TopCord.vue) */
 	--piece-r: 18px;
 	--piece-body: linear-gradient(165deg, var(--piece-from, var(--pt-surface-1)), var(--piece-to, var(--pt-surface-2)) 75%);
 	--piece-drop: 0 2px 0 rgb(0 0 0 / .55), 0 12px 24px rgb(0 0 0 / .42);
@@ -5227,7 +5238,7 @@ useAudioRest(audioCtx, {
 }
 
 .in-pieces .ds-topbar {
-	margin-bottom: var(--piece-gap);
+	margin-bottom: var(--top-gap);
 	padding: 8px 10px;
 }
 
@@ -5467,7 +5478,7 @@ useAudioRest(audioCtx, {
 	opacity: .85;
 }
 
-/* Sound: three rows, each filled edge to edge */
+/* Sound: the waves, and two rows of cards, each filled edge to edge */
 .sound-row {
 	display: grid;
 	gap: 14px;
@@ -5475,28 +5486,19 @@ useAudioRest(audioCtx, {
 	min-width: 0;
 }
 
-.sound-row-1 {
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-}
-
+/* Envelope, Pitch, Filter and Noise: the screens take what the knobs leave */
 .sound-row-2 {
-	grid-template-columns: minmax(0, 2fr) minmax(0, 2.2fr) minmax(0, 4.2fr);
+	grid-template-columns: minmax(0, 1.9fr) minmax(114px, 1fr) minmax(0, 2.23fr) minmax(158px, 1.36fr);
 }
 
+/* FM, Unison and the LFO */
 .sound-row-3 {
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-	flex: 1 1 auto;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2.45fr);
 }
 
-.sound-stack {
-	display: flex;
-	flex-direction: column;
-	gap: 14px;
-	min-width: 0;
-}
-
-.sound-stack>.module {
-	flex: 1 1 auto;
+.sound-row-2>.module,
+.sound-row-3>.module {
+	min-height: 150px;
 }
 
 /* Every module fills its cell; a stretched card keeps its controls centred */
@@ -5545,9 +5547,7 @@ useAudioRest(audioCtx, {
 .ds-grid[data-tab="sound"] .module.fx,
 .ds-grid[data-tab="fx"] .ds-compose,
 .ds-grid[data-tab="fx"] .ds-sound-head,
-.ds-grid[data-tab="fx"] .sound-row-1,
-.ds-grid[data-tab="fx"] .sound-row-2,
-.ds-grid[data-tab="fx"] .sound-row-3>.sound-stack {
+.ds-grid[data-tab="fx"] .sound-row {
 	display: none;
 }
 
@@ -5732,7 +5732,8 @@ useAudioRest(audioCtx, {
 	   four boxes' names are in sight under the pads (item 85; the cord is thinner: PartBoxes.vue) */
 	@media (max-height: 719.98px) {
 		.ds-grid { --parts-gap: 56px; }
-		.in-pieces .ds-topbar { margin: -8px 0 14px; }
+		.in-pieces { --top-gap: 14px; }
+		.in-pieces .ds-topbar { margin-top: -8px; }
 		.ds-play { margin-top: 5px; }
 	}
 
@@ -5742,11 +5743,11 @@ useAudioRest(audioCtx, {
 		grid-template-columns: minmax(0, .52fr) minmax(0, 1fr);
 	}
 
-	/* Sound: the waves, FM and Unison at the left; the shapes over Noise and the LFO at the right */
+	/* Sound: the waves at the left, as tall as the two rows of cards beside them */
 	.ds-sound {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
-		grid-template-rows: auto auto minmax(0, 1fr);
+		grid-template-columns: 420px minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
 		grid-template-areas: "head head" "one two" "one three";
 	}
 
@@ -5754,51 +5755,14 @@ useAudioRest(audioCtx, {
 	.ds-sound-head { grid-area: head; margin-bottom: -4px; }
 	.ds-sound:is([data-bass], [data-drums], [data-drift]) > .ds-sound-head { margin-bottom: -2px; }
 
-	.sound-row-1 {
-		grid-area: one;
-		grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
-	}
+	.sound-row-1 { grid-area: one; }
+	.sound-row-1 :deep(.pt-card) { padding: 10px; }
+	.sound-row-2 { grid-area: two; }
+	.sound-row-3 { grid-area: three; }
 
-	.sound-row-2 {
-		grid-area: two;
-		grid-template-columns: minmax(0, 1.12fr) minmax(0, 1.24fr) minmax(0, 1.56fr);
-	}
-
-	.sound-row-3 {
-		grid-area: three;
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.sound-row-3>.sound-stack {
-		display: grid;
-		grid-template-columns: minmax(0, .78fr) minmax(0, 1fr);
-	}
-
-	/* The waves, FM and Unison share half the page: closer together and smaller letters, so no name
-	   runs over its cap; the tiles a little taller, in the card's taller room */
-	.ds-grid .module.generators :deep(.pt-card) {
-		padding-inline: 10px;
-	}
-
-	.ds-grid .wave-row {
-		grid-template-columns: repeat(4, minmax(0, 1fr)) 50px;
-		gap: 7px;
-	}
-
-	.ds-grid .wave-row :deep(.wave-btn) {
-		padding: 9px 1px 8px;
-	}
-
-	.ds-grid .wave-row :deep(.wave-svg) {
-		width: 46px;
-		height: 46px;
-	}
-
-	.ds-grid .wave-row :deep(.wave-label) {
-		gap: 3px;
-		font-size: 10px;
-		line-height: 13.5px;
-		letter-spacing: -.02em; /* TRIANGLE and its LED clear of the key's edges */
+	/* (the same size on every card: ShapePad.vue's plain ones have it) */
+	.sound-row-2 :deep(.sp-card:not(.sp-plain) .sp-minis) {
+		zoom: 1.16;
 	}
 
 	/* Pedals: larger, in one row with the lo-fi deck */
@@ -5807,10 +5771,6 @@ useAudioRest(audioCtx, {
 	}
 
 	/* (the pedals' panel fills the part on every instrument, so switching doesn't move them) */
-	.ds-grid[data-tab="fx"] .sound-row-3 {
-		display: contents;
-	}
-
 	.ds-grid[data-tab="fx"] #effects-panel {
 		grid-area: fx;
 	}
@@ -5842,43 +5802,8 @@ useAudioRest(audioCtx, {
 
 /* A small laptop: the page is narrower than its widest (1302 px), Sound's cards with it */
 @media (min-width: 1200px) and (max-width: 1333px) {
-	/* (Detune and Spread are named by their knobs) */
-	.ds-grid :deep(.uni-unit .sp-hint) {
-		display: none;
-	}
-
-	/* No room for "voices" on each of Unison's keys: once, before them. FM's keys as wide as their words */
-	.ds-grid :deep(.uni-unit .sp-key-unit) {
-		display: none;
-	}
-
-	.ds-grid :deep(.uni-unit .sp-keys::before) {
-		content: "Voices";
-		align-self: center;
-		margin-right: 3px;
-		font-size: 10px;
-		text-transform: uppercase;
-		opacity: .75;
-	}
-
-	.ds-grid :deep(.fm-unit .sp-key) {
-		flex: 1 1 auto;
-	}
-
-	/* The waves' LEDs over their names, as on the keys with a light on top: TRIANGLE is as wide as its cap */
-	.ds-grid .wave-row :deep(.wave-label) {
-		flex-direction: column;
-		gap: 1px;
-		margin-top: -5px;
-		letter-spacing: -.03em;
-	}
-
-	.ds-grid .module.mod :deep(.lfo-row) {
-		gap: 7px;
-	}
-
-	.ds-grid .module.mod :deep(.lk-key) {
-		width: 46px;
+	.ds-sound {
+		grid-template-columns: 364px minmax(0, 1fr);
 	}
 }
 
@@ -5978,16 +5903,6 @@ useAudioRest(audioCtx, {
 		outline-offset: 2px;
 	}
 
-	/* Sound tab: Noise and the LFO side by side under Envelope, Pitch and Filter */
-	.sound-row-3 {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.sound-row-3>.sound-stack {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
 	/* Pedals tab: the pedals at their desktop size (118 px wide at 1600 px), centred, the tape
 	   deck under them as wide as the three: wider, they looked stretched (190 px) */
 	.module.fx .fx-pair {
@@ -6078,17 +5993,18 @@ useAudioRest(audioCtx, {
 		align-self: auto;
 	}
 
-	.sound-row-1,
-	.sound-row-3>.sound-stack {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.sound-row-2 {
+	/* (two by two: the filter, Noise and the LFO each a line of their own) */
+	.sound-row-2,
+	.sound-row-3 {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
-	.sound-row-2>.module.filter {
+	.sound-row>.module:is(.filter, .noise, .mod) {
 		grid-column: 1 / -1;
+	}
+
+	.sound-row-2>.module {
+		min-height: 115px;
 	}
 
 	/* Pedals tab: the three pedals still across (about 110 px each), the deck under them */
@@ -6202,10 +6118,7 @@ useAudioRest(audioCtx, {
 	grid-template-areas: "title title title" "osc big big" "knobs knobs knobs";
 }
 .ds-sound[data-bass] > .ds-sound-head { grid-area: title; }
-.ds-sound[data-bass] .sound-row-1,
-.ds-sound[data-bass] .sound-row-2,
-.ds-sound[data-bass] .sound-row-3 > .sound-stack { display: none; }
-.ds-sound[data-bass] .sound-row-3 { display: contents; }
+.ds-sound[data-bass] .sound-row { display: none; }
 .ds-sound[data-bass] #effects-panel { grid-area: fx; }
 /* One column: the tiles across, the screen, the knobs */
 @media (max-width: 719.98px) {
@@ -6222,10 +6135,7 @@ useAudioRest(audioCtx, {
 	grid-template-areas: "title" "slots" "shelf";
 }
 .ds-sound[data-drums] > .ds-sound-head { grid-area: title; }
-.ds-sound[data-drums] .sound-row-1,
-.ds-sound[data-drums] .sound-row-2,
-.ds-sound[data-drums] .sound-row-3 > .sound-stack { display: none; }
-.ds-sound[data-drums] .sound-row-3 { display: contents; }
+.ds-sound[data-drums] .sound-row { display: none; }
 .ds-sound[data-drums] #effects-panel { grid-area: fx; }
 @media (max-width: 1199.98px) {
 	.ds-sound[data-drums] { grid-template-rows: auto; }
@@ -6242,10 +6152,7 @@ useAudioRest(audioCtx, {
 	grid-template-areas: "title title" "swarm chord" "move move";
 }
 .ds-sound[data-drift] > .ds-sound-head { grid-area: title; }
-.ds-sound[data-drift] .sound-row-1,
-.ds-sound[data-drift] .sound-row-2,
-.ds-sound[data-drift] .sound-row-3 > .sound-stack { display: none; }
-.ds-sound[data-drift] .sound-row-3 { display: contents; }
+.ds-sound[data-drift] .sound-row { display: none; }
 .ds-sound[data-drift] #effects-panel { grid-area: fx; }
 @media (max-width: 719.98px) {
 	.ds-sound[data-drift] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "title" "swarm" "chord" "move"; }
@@ -6835,14 +6742,6 @@ useAudioRest(audioCtx, {
 	min-height: 0;
 }
 
-/* Beside Noise from 1200 px (item 83; beside Effects, under Noise, until then), as tall as the row:
-   its screen takes what the knobs leave */
-@media (min-width: 1200px) {
-	.sound-stack>.module.mod.lfo-card {
-		min-height: 0;
-	}
-}
-
 .noise-ribbon {
 	position: absolute;
 	top: 0;
@@ -6968,17 +6867,16 @@ useAudioRest(audioCtx, {
 }
 
 /* One tile per cell; the Pulse cell also holds the width knob in the tile's top-left corner
-   (the dice badge is top-right) */
+   (its tick is top-right) */
 .wave-cell {
 	position: relative;
-	width: 100%;
-	max-width: 84px;
+	min-width: 0;
 }
 
 .pulse-width-knob {
 	position: absolute;
-	top: 2px;
-	left: 3px;
+	top: 5px;
+	left: 6px;
 	z-index: 3;
 }
 
@@ -7011,75 +6909,99 @@ useAudioRest(audioCtx, {
 	transform: none;
 }
 
+/* Twelve places the same size (item 117): four across beside the cards and on a phone, six on a tablet */
 .wave-row {
+	flex: 1 1 auto;
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-auto-rows: minmax(84px, 1fr);
 	gap: 8px;
-	justify-items: center;
 }
 
-/* Eight tiles in two rows: smaller than the four used to be */
-.wave-row :deep(.wave-btn) {
-	--w: 100%;
-	max-width: 84px;
-	padding: 4px 4px 5px;
+@media (min-width: 720px) and (max-width: 1199.98px) {
+	.wave-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
-.wave-row :deep(.wave-svg) {
+/* (a small tablet: the LFO on a line of its own, or its sockets' names run into each other) */
+@media (min-width: 720px) and (max-width: 819.98px) {
+	.sound-row-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.sound-row-3>.module:not(.mod) { min-height: 115px; }
+	.sound-row-3>.mod { grid-column: 1 / -1; }
+}
+
+.wave-set {
+	display: contents;
+}
+
+.st-cell,
+.gs-cell:not([data-guitars="1"]) {
+	grid-column: span 2;
+}
+
+.gs-cell:not([data-guitars="1"])+.st-cell {
+	grid-column: auto;
+}
+
+.wave-row :deep(:is(.wave-btn, .gs-key, .rw-tile)) {
+	width: 100%;
+	height: 100%;
+	padding: 4px 2px;
+	border-radius: 14px;
+	justify-content: center;
+	gap: 7px;
+}
+
+/* (the third row's three in the waves' own colours) */
+.wave-row :deep(:is(.gs-key, .st-pick, .rw-tile)) {
+	--cap-hi: color-mix(in oklab, var(--pt-tile-1, var(--pt-surface-1)), white 7%);
+	--cap-lo: var(--pt-tile-2, var(--pt-surface-2));
+	color: var(--pt-text);
+}
+
+.wave-row :deep(.gs-word) {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.wave-row :deep(.gs-key .hw-led) {
+	position: static;
+	width: 4px;
+	height: 4px;
+}
+
+/* Random rolls: a ring in the accent, as what makes something; its die as tall as the pictures beside it
+   (RandomWaveTile.vue lays a mix out by the cell's size) */
+.rw-cell {
+	container: rw / size;
+}
+
+.wave-row :deep(.rw-tile)::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border: 1.5px solid hsl(var(--pt-accent) 85% 62% / .75);
+	border-radius: inherit;
+	pointer-events: none;
+}
+
+.wave-row :deep(.rw-top) {
+	height: 44px;
+	justify-content: center;
+}
+
+.wave-row :deep(:is(.wave-svg, .gs-pic)) {
+	flex: none;
 	width: 44px;
 	height: 44px;
 }
 
-.wave-row :deep(.wave-label) {
-	gap: 3px;
-	font-size: 10px;
-	line-height: 14.88px;
-	letter-spacing: -.02em;
-}
-
-/* A small tablet's keys are no wider than TRIANGLE: the LED over the name, as at 1200 px */
-@media (min-width: 720px) and (max-width: 819.98px) {
-	.wave-row :deep(.wave-label) {
-		flex-direction: column;
-		gap: 1px;
-		margin-top: -5px;
-		letter-spacing: -.03em;
-	}
-}
-
-.wave-row :deep(.dice-badge) {
-	top: 3px;
-	right: 3px;
-	width: 18px;
-	height: 18px;
-}
-
-/* Random (PR 83): a narrow ninth column beside the 4×2 tiles, as tall as both rows */
-.wave-row {
-	grid-template-columns: repeat(4, minmax(0, 1fr)) 58px;
-}
-
-.wave-row .rw-cell {
-	grid-column: 5;
-	grid-row: 1 / span 2;
-	align-self: stretch;
-}
-
-/* The guitar's keys (GuitarStrip.vue, item 95), then Sample (SampleTile.vue, PR 95): strips under
-   the tiles, as wide as them */
-.gs-strip {
-	height: 30px;
-	margin-top: 8px;
-}
-
-.st-strip {
-	height: 40px;
-	margin-top: 8px;
-}
-
-.wave-row :deep(.dice-badge svg) {
-	width: 16px;
-	height: 16px;
+.wave-row :deep(:is(.wave-label, .gs-key, .st-label, .rw-label)) {
+	font-size: 12px;
+	font-weight: 400;
+	line-height: 14px;
+	letter-spacing: 0;
+	text-transform: uppercase;
 }
 
 .mm-menu {

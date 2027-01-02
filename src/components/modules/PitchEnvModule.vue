@@ -6,11 +6,13 @@
      centre the note starts above its pitch and drops into it (mode 'up'), left of centre it
      starts below and rises (mode 'down'). Random (mode 'random') gives each note its own offset
      within ±Amount: called Scatter since item 50 (only dice roll; it's a setting, not a roll), its
-     saved value still 'random'. The saved settings stay `semitones` (0–48) and `mode`. -->
+     saved value still 'random'. The saved settings stay `semitones` (0–48) and `mode`. The Full view's is
+     `plain` since item 117 (A of three mockups): its name, the two knobs and Scatter, no screen. -->
 <template>
-    <section id="pitch-env" class="pt-card sp-card" aria-label="Pitch envelope">
+    <section id="pitch-env" class="pt-card sp-card" :class="{ 'sp-plain': plain }" aria-label="Pitch envelope">
+        <b v-if="plain" class="sp-cap" aria-hidden="true">Pitch</b>
         <div class="sp-body">
-            <ShapePad :w="PAD_W" :h="PAD_H" title="Pitch" titleRight :readout="readout" :handles="handles" :active="grip"
+            <ShapePad v-if="!plain" :w="PAD_W" :h="PAD_H" title="Pitch" titleRight :readout="readout" :handles="handles" :active="grip"
                 :disabled="!enabled" @start="onPadStart" @move="onPadMove" @end="knobEnd">
                 <line x1="0" :x2="PAD_W" :y1="PAD_H / 2" :y2="PAD_H / 2" class="sp-axis" />
                 <path v-for="(d, i) in shapes" :key="i" :d="d" class="sp-line" />
@@ -21,12 +23,14 @@
                         :step="1" :value-text="amountText" :disabled="!enabled" :color="color"
                         @knobStart="knobStart('amt')" @knobEnd="knobEnd" />
                     <span>Amount</span>
+                    <span v-if="plain && activeKnob === 'amt'" class="custom-tooltip">{{ amountTip }}</span>
                 </div>
                 <div class="sp-mini">
                     <Knob midi-id="pitchEnv.decay" v-model="decay" label="Decay" hideLabel size="mini" :min="5" :max="2000" :step="1" taper="log"
                         :value-text="`${Math.round(decay)} ms`" :disabled="!enabled" :color="color"
                         @knobStart="knobStart('decay')" @knobEnd="knobEnd" />
                     <span>Decay</span>
+                    <span v-if="plain && activeKnob === 'decay'" class="custom-tooltip">{{ Math.round(decay) }} ms</span>
                 </div>
                 <button type="button" class="sp-pill hw-cap hw-cap-sm hw-led-left" :class="{ on: isRandom }" :aria-pressed="isRandom"
                     :disabled="!enabled" aria-label="Scatter"
@@ -53,6 +57,7 @@ const props = withDefaults(defineProps<{
     decayMs: number
     mode: Mode
     color?: string
+    plain?: boolean // no screen: the Full view's
 }>(), {
     color: '#3F51B5',
 })

@@ -361,8 +361,8 @@ sharpens the start of whatever the slot plays, a kit sound or a kept one.
     song of two-bar parts doesn't fill every other bar; the song's own last bar after four. In a loop, every eighth bar from Play.
   - **It leaves alone** a bar with no kick or no snare (an intro, a break), one with more than five loud snares (a build's roll), and
     a pattern that isn't 16 steps long: only what's written is played.
-- **Two kits**, a switch on its card: **Recorded | Made**. 67 takes each of nine drums (kick, snare, rim shot, three hats, ride, two
-  toms), soft to hard, by the close microphones and by the room's, so a hit plays a take as hard as it is and **never the same take
+- **Two kits**, a switch on its card: **Recorded | Made**. Each has 67 takes in all, of nine drums (kick 8, snare 16, rim shot 5, closed hat 12, half-open 6,
+  open 4, ride 6, the two toms 5 each), soft to hard, by the close microphones and by the room's, so a hit plays a take as hard as it is and **never the same take
   twice running**.
   - **Recorded**: a real drummer's, from Virtuosity Drums (CC0 1.0, so free for any use; played by Austin McMahon in Boston; credited in
     About and in `src/assets/drummer/README.md`). **Made**: every hit worked out in code, from numbers measured on the recorded ones.

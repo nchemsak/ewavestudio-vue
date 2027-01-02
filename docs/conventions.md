@@ -362,12 +362,11 @@ its pips along a wave. Until then: a violet picture of palms and a grid, the sam
   provided by DrumSequencer and counted up at each Roll a song): the steppers' dice, the Song
   dice and the Play view's Pads page's two, the dice whose settings Roll a song rolls. The dice:
   each header's Sound and Pattern dice (24 px), the rail's Song dice (24), Roll a song (30), the
-  Random wave tile (30; 26 until then), Pattern Tools' Random steps and Random velocities (20),
+  Random wave tile (30; 26 until then), Pattern Tools' two (until item 117, which took them out),
   Generate's for a melody (20; an arpeggio's Generate shows rising notes: it isn't rolled), the
   phone's two (30). **Only dice roll, and nothing that isn't a dice looks like one**: "Random"
   meant seven things, so the Pitch card's Random is **Scatter** (each note its own offset, a
-  setting, not a roll), the arpeggio's Random order **Shuffle**, Pattern Tools' two Random
-  buttons are dice, and the wave tiles' and the Sample strip's dice badges are **tick boxes**
+  setting, not a roll), the arpeggio's Random order **Shuffle**, and the wave tiles' and the Sample strip's dice badges are **tick boxes**
   (`.mix-tick`, 16 px, a mint tick while the wave is in Random's mix). Their saved values stay
   `'random'` (names that are saved are never renamed). The dice and the steppers' caps are at
   least 32 px on a touch screen in one column (`_hardware.scss`).
@@ -482,9 +481,13 @@ own, and on a phone Back up lay under the Phone view key.
     inside a frame of their own, Song none. The instrument's name keeps its colour ("SYNTH Sound", "BASS
     Pattern Tools"). A browser test measures the names in every part.
   - **Compose**: Pattern Tools (its screen over its keys) beside the Melody Maker, twice as wide.
-  - **Sound**: the waves beside FM over Unison at the left; at the right Envelope, Pitch and
-    Filter (three screens on one line, their mini knobs beside them; see "The shape cards") over Noise
-    and the LFO. Every row is filled edge to edge, and the two columns end on one line.
+  - **Sound** (item 117, A of three mockups after PR 233, "all on one page"): **the waves at the left**, 420 px (364 under 1334 px),
+    as one set of large keys, four across: the eight waves, then Sing, Sample (as wide as two) and Random. At the right
+    **two straight rows**: Envelope, Pitch, Filter and Noise; FM, Unison and the LFO. Envelope, Filter and the LFO have
+    screens, the other four their knobs and keys (docs/synth.md, "The shape cards"), and the LFO is as wide as FM and Unison
+    together, its knobs, waves and RETRIG in a column beside its screen and its sockets (`LFOGroup`'s `column`). Every row
+    is filled edge to edge, and the two columns end on one line. Until then: the waves beside FM over Unison, Random a tall ninth
+    column, Sing and Sample strips under them, and at the right three screens over Noise, its six keys and the LFO.
   - **Pedals**: the three pedals and the two decks, lo-fi over Pump (item 105), in one row, in the middle, 1.32 times their
     size in a narrower window.
   - **Song** (the machine rail, `song`): Mixer, the instruments' rows over the scope and spectrogram,
@@ -492,21 +495,21 @@ own, and on a phone Back up lay under the Phone view key.
     (docs/rail.md, "The machine rail").
   - A card stretched taller than its controls keeps them centred. FM and Unison are cards of their own;
     their ribbon is the on/off switch.
-  - **No name runs over its key**: Sound's waves, FM and Unison share 549 px at 1200 px (615 at 1600),
-    so there the tiles and FM's keys have smaller letters, Random is 50 px wide (58 elsewhere), and
-    under 1334 px Unison's Detune and Spread are named by their knobs alone. A browser test measures
+  - **No name runs over its key**: a browser test measures
     every key of every part at 1600, 1280 and 1200 px.
 - **Under 1200 px**: the rail (the big screen until PR 108) beside the transport, the steps across, then
   tabs (Compose, Sound, Pedals: the boxes' order since item 96, and it still opens on Sound; not saved) and the one they show (`data-tab` on the grid; the arrow keys
   move between tabs), which are one piece; under 720 px one column, the rail on top. The gaps are 22 px,
   18 under 720.
-  - Sound is three rows: Waveforms | FM over Unison; Envelope | Pitch | Filter; Noise | LFO.
+  - Sound is three rows (item 117): the waves, six across with Sing, Sample and Random after them; Envelope, Pitch, Filter,
+    Noise; FM, Unison, LFO. From 720 to 819 px the LFO has a line of its own; under 720 px the waves are four across and
+    the cards two by two, Filter, Noise and the LFO the whole width.
   - The Pedals tab's (Effects until item 85: one name for each thing) are 120 px wide, centred, three across with the tape deck and Pump's (item 105) under them (PR 78;
     they were stretched); under 720 px still three across, about 110 px each (PR 90; one under another
     before, when each had its tall footswitch).
 - **Cards that change shape with their width** use container queries on their own width, not the
   window's: Pattern Tools (its screen over its two rows of keys; beside them from 600 px wide; under
-  340 px Octave in a row of its own), Noise (mask buttons beside the knobs, under them
+  340 px Octave and More in a row of their own), Noise (on the Mod pages, its keys beside the knobs, under them
   below 320 px), and Melody Maker (its screen beside the keyboard and controls from 640 px; that
   left column stops at 400 px and a one-column card's keyboard at 420 px, centred, so the keys keep about
   the desktop's shape: PR 78).
@@ -544,7 +547,8 @@ own, and on a phone Back up lay under the Phone view key.
   Unison's keys...; `.ds-grid` three times to beat the components' scoped sizes), and a pad's ⋮ is
   32 × 28 px (`SynthStepGrid.vue`). Held sideways (844 px) nothing changes but the screens' touch (see
   "The shape cards"). Small corner badges (the tick boxes, TAP, REC) are left as they were.
-- **The Waveforms card** shows its eight tiles as a 4×2 grid, and **Random** as a tall tile in a narrow
+- **The Waveforms card**: since item 117 Random is a key like the waves', the last of the row under them, with the accent's ring.
+  Until then its eight tiles were a 4×2 grid, and **Random** a tall tile in a narrow
   ninth column beside them (PR 83, option B of two mockups; A was a 3×3 grid, whose tiles came out wider
   than tall; `RandomWaveTile.vue`, as tall as both rows). It replaced a long button under the tiles that
   stayed down while the pads played a mix, so it didn't read as something to press again.

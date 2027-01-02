@@ -1,0 +1,537 @@
+diff --git a/index.html b/index.html
+index 3977ba4..3bb391f 100644
+--- a/index.html
++++ b/index.html
+@@ -1,7 +1,7 @@
+ <!doctype html>
+ <html lang="en">
+ 
+-<head>
++<head><script>document.documentElement.dataset.m=(new URLSearchParams(location.search).get("m")||"").replace(/,/g," ")</script>
+ 	<meta charset="UTF-8" />
+ 	<!-- Opened over plain http (an old link, or the address typed without https), the app moves to
+ 		 https before anything loads (item 74, note 16): the browser marks an http page "Not
+diff --git a/src/audio/drummer.ts b/src/audio/drummer.ts
+index 7919c2c..3458101 100644
+--- a/src/audio/drummer.ts
++++ b/src/audio/drummer.ts
+@@ -13,6 +13,7 @@
+ //
+ // createDrummer() sounds them: each hit a take as hard as the hit, never the same one twice running,
+ // by the close microphones and the room's, through a drive (Grit) and a worn record's missing highs.
++import { SOLOS } from './solo';
+ import type { DrumRow } from './drums';
+ import { drumHitsForBar } from './drums';
+ import type { DrummerTakes, Take } from './drummerKit';
+@@ -85,6 +86,7 @@ const ROLL_SNARES = 5; // more loud snares in a bar than this: a roll, a build's
+  * every eighth from Play). The pattern's third row isn't in it: the machine plays that one */
+ export function drummerBar(rows: DrumRow[], muted: readonly boolean[], n: number, barStart: number, stepS: number, swing: number, bar: number, play: DrummerPlay, place?: number | null): DrummerHit[] {
+ 	const how = DRUMMER_HOW[play.style], busy = play.busy;
++	const solo = (globalThis as any).__solo as { way: string; from: number } | undefined, sb = solo ? bar - solo.from : -1;
+ 	const at = (step: number) => {
+ 		const i = Math.floor(step), part = step - i;
+ 		return barStart + step * stepS + (i % 2 ? swing * stepS * (1 - part) : part * swing * stepS) * (part ? .66 : 1);
+@@ -95,6 +97,7 @@ export function drummerBar(rows: DrumRow[], muted: readonly boolean[], n: number
+ 	const out: DrummerHit[] = [];
+ 	const put = (drum: DrummerDrum, step: number, vel: number, added = true, time = at(step)) => { if (step < n) out.push({ drum, step, vel, time, added }); };
+ 
++	if (solo && sb >= 0 && sb < 4) return SOLOS[solo.way]![sb]!.map(([step, drum, vel]) => ({ drum, step, added: true, vel: Math.min(1, vel * (1 + .06 * b(Math.floor(step * 2), 3))), time: Math.max(barStart - .002, at(step) + (how.loose * .8 * b(Math.floor(step * 2), 5) + play.behind * .4) / 1000) })).sort((x, y) => x.time - y.time);
+ 	const kicks = new Set(frame.filter((h) => h.slot === 0).map((h) => h.step)), snares = new Set(frame.filter((h) => h.slot === 1 && h.vel > .45).map((h) => h.step));
+ 	const beat = n === 16 && kicks.size > 0 && snares.size > 0 && snares.size <= ROLL_SNARES;
+ 	const phrase = place ?? bar % 8, fill = beat && phrase === 7 ? FILLS[how.fills][Math.floor(r(0, 9) * 3)]! : null;
+diff --git a/src/audio/export/scheduleStepSequencer.ts b/src/audio/export/scheduleStepSequencer.ts
+index 4a7a40a..44cbc18 100644
+--- a/src/audio/export/scheduleStepSequencer.ts
++++ b/src/audio/export/scheduleStepSequencer.ts
+@@ -882,6 +882,7 @@ export function scheduleStepSequencer(
+ 				{ amount: state.feel ?? 0, kinds: d.slots.map((x) => x.feel ?? 'hat') }, { bar, n: state.stepsCount, stepS: stepDuration })) {
+ 				const sl = d.slots[hit.slot], buffer = buffers[hit.slot];
+ 				if (!sl || !buffer || (drummer && drummerPart(hit.slot) != null)) continue;
++				{ const so = (globalThis as any).__solo; if (so && bar >= so.from && bar < so.from + 4) continue; }
+ 				sounding[hit.slot]?.cut(hit.time);
+ 				sounding[hit.slot] = playDrumHit(ctx, buffer, {
+ 					time: hit.time, amp: hit.vel * clamp01(sl.level) * barMix(bar).drums.level, tune: sl.tune, decay: sl.decay, snap: sl.snap === true,
+diff --git a/src/audio/solo.ts b/src/audio/solo.ts
+new file mode 100644
+index 0000000..155366a
+--- /dev/null
++++ b/src/audio/solo.ts
+@@ -0,0 +1,34 @@
++// SKETCHES (notes after PR 234, note 2): a four-bar drum solo, three ways. Each a list of hits a bar: step, drum, how hard.
++// Written by hand, as the fills are; `window.__solo = { way: 'A', from: 4 }` puts one in place of bars 4 to 7
++import type { DrummerDrum } from './drummer';
++type Hit = readonly [step: number, drum: DrummerDrum, vel: number];
++const k = (...s: [number, number][]): Hit[] => s.map(([a, v]) => [a, 'kick', v]);
++const sn = (...s: [number, number][]): Hit[] => s.map(([a, v]) => [a, 'snare', v]);
++const h = (v: number, ...s: number[]): Hit[] => s.map((a, i) => [a, 'closed', v * (i % 2 ? .7 : 1)]);
++const o = (...s: [number, number][]): Hit[] => s.map(([a, v]) => [a, 'open', v]);
++const hi = (...s: [number, number][]): Hit[] => s.map(([a, v]) => [a, 'hitom', v]);
++const lo = (...s: [number, number][]): Hit[] => s.map(([a, v]) => [a, 'tom', v]);
++const ri = (v: number, ...s: number[]): Hit[] => s.map((a, i) => [a, 'ride', v * (i % 2 ? .7 : 1)]);
++export const SOLOS: Record<string, Hit[][]> = {
++	// The groove goes on and opens up: the beat never leaves, more and more between it, round the toms to the end
++	A: [
++		[...k([0, .95], [7, .6], [10, .85]), ...sn([4, .92], [12, .95], [3, .14], [6, .2], [6.5, .14], [9, .24], [11, .16], [15, .26]), ...h(.75, 0, 1, 2, 5, 8, 10, 13), ...o([14, .6])],
++		[...k([0, .95], [3, .6], [10, .88], [11, .6]), ...sn([4, .95], [12, .92], [1, .16], [7, .3], [7.5, .18], [9, .26], [14, .5], [14.5, .2], [15, .3]), ...h(.75, 0, 2, 5, 8, 9, 13), ...o([6, .62])],
++		[...k([0, .95], [6, .7], [8, .85], [15, .6]), ...sn([4, .95], [2, .2], [3, .28], [7, .25], [10, .9], [11, .3], [13, .9]), ...h(.75, 0, 1, 5, 9, 12), ...hi([14, .7]), ...lo([14.67, .7], [15.33, .8])],
++		[...k([0, .95], [4, .7], [8, .9], [12, .85]), ...sn([1, .3], [2, .6], [3, .88], [5, .4], [12, .55], [12.67, .7], [13.33, .82], [14, .98], [15.5, .4]), ...hi([6, .85], [7, .7], [9, .6]), ...lo([8, .8], [10, .95], [11, .7], [14.67, .85], [15, 1])],
++	],
++	// A question and an answer, twice: a bar of beat, a bar that breaks it and leaves a hole
++	B: [
++		[...k([0, .95], [3, .6], [10, .85]), ...sn([4, .92], [12, .95], [7, .22], [9, .25], [15, .24]), ...h(.8, 0, 2, 5, 6, 8, 10, 13, 14)],
++		[...k([0, .9], [6, .8], [11, .85]), ...sn([1, .35], [2, .7], [3, .95], [13, .3], [13.5, .4], [14, .6], [14.5, .7], [15, .9]), ...hi([4, .75], [5, .9]), ...lo([7, .9], [8, .75], [10, 1])],
++		[...k([0, .95], [2, .55], [10, .9], [11, .6]), ...sn([4, .95], [12, .95], [6, .2], [6.5, .15], [7, .3], [9, .26]), ...h(.8, 0, 1, 5, 8, 9, 13), ...o([14, .7])],
++		[...k([0, .95], [3, .8], [6, .85], [9, .9]), ...sn([1, .5], [2, .8], [4, .55], [5, .85], [13.33, .45], [14, .7], [14.67, .85], [15.33, .95]), ...hi([7, .8], [8, .95]), ...lo([10, 1], [10.67, .7], [11.33, .8])],
++	],
++	// Round the kit: from almost nothing, in threes over the beat, the toms, a roll that swells
++	C: [
++		[...k([0, .9], [4, .5], [8, .6], [12, .5]), ...lo([3, .5], [6, .65], [11, .5], [14, .7]), ...hi([7, .5], [15, .55]), ...sn([10, .16], [10.5, .16], [13, .2]), ...ri(.45, 0, 2, 4, 6, 8, 10, 12, 14)],
++		[...k([0, .9], [6, .75], [12, .8]), ...sn([1, .25], [2, .3], [3, .8], [4, .25], [5, .3], [7, .25], [8, .3], [9, .85], [10, .25], [11, .3], [13, .3], [14, .6], [15, .9]), ...o([6, .55])],
++		[...k([0, .95], [3, .7], [8, .9], [11, .7]), ...sn([0, .9], [1, .5], [6, .5], [7, .7], [8, .9], [9, .5], [15, .6]), ...hi([2, .8], [3, .65], [10, .85], [11, .7]), ...lo([4, .9], [5, .75], [12, 1], [13, .8], [14, .9])],
++		[...k([0, .9], [4, .8], [8, .85], [12, .9], [14, .9]), ...sn([0, .3], [.5, .25], [1, .32], [1.5, .28], [2, .38], [2.5, .32], [3, .42], [3.5, .36], [4, .6], [4.5, .4], [5, .48], [5.5, .44], [6, .55], [6.5, .48], [7, .6], [7.5, .55], [8, .85], [8.5, .6], [9, .66], [10, .9], [12, .95], [15, 1]), ...hi([9.5, .7], [11, .9]), ...lo([11.5, .85], [13, .95], [14, 1])],
++	],
++};
+diff --git a/src/components/DrumSequencer.vue b/src/components/DrumSequencer.vue
+index 3cea31a..26678d7 100644
+--- a/src/components/DrumSequencer.vue
++++ b/src/components/DrumSequencer.vue
+@@ -378,6 +378,7 @@
+ 			 as tabs. `data-tab` says which part shows, `data-cables` whether the backs do. -->
+ 		<div v-show="!phoneActive" ref="gridEl" class="ds-grid" :data-tab="openPart" :data-cables="wideFull ? (turned ? 'all' : 'off') : undefined" :data-turning="turning ? '' : undefined">
+ 
++			<TopCord v-if="wideFull" />
+ 			<!-- The machine rail (PR 108, where the big screen was): the scope and the spectrogram,
+ 				 then a row per machine (its LED mutes it, its level is the lane's volume, its steps in
+ 				 their colours), Chop, the ambient sounds, the patterns and the chain. From 1200 px it's
+@@ -495,7 +496,7 @@
+ 			</section>
+ 
+ 			<!-- The four instruments, down the pads' left side (item 83) -->
+-			<InstrumentKeys v-if="wideFull" class="ds-instruments" :machines="railMachines" :chosen="machine" :meter="meterOf" :active="viewSource.active"
++			<InstrumentKeys v-if="wideFull || mockPhone" class="ds-instruments" :machines="railMachines" :chosen="machine" :meter="meterOf" :active="viewSource.active"
+ 				@choose="chooseMachine" @toggle-mute="onRailMute" />
+ 
+ 			<!-- Step Sequencer -->
+@@ -603,10 +604,11 @@
+ 			<!-- Tabs (under 1200 px): which of Sound, Pedals and Compose shows -->
+ 			<div class="ds-tabs" role="tablist" aria-label="Panels" @keydown="onTabKeydown">
+ 				<button v-for="t in PANEL_TABS" :key="t.id" :id="`tab-${t.id}`" type="button" role="tab" class="ds-tab"
+-					:class="{ on: activeTab === t.id }" :aria-selected="activeTab === t.id"
+-					:aria-controls="t.panel" :tabindex="activeTab === t.id ? 0 : -1" @click="activeTab = t.id">
++					:class="{ on: openPart === t.id }" :aria-selected="activeTab === t.id"
++					:aria-controls="t.panel" :tabindex="activeTab === t.id ? 0 : -1" @click="activeTab = t.id; songOpen = false">
+ 					{{ t.label }}
+ 				</button>
++				<button v-if="mockPhone" type="button" class="ds-tab" :class="{ on: openPart === 'song' }" @click="songOpen = true">Song</button>
+ 			</div>
+ 
+ 			<!-- The boxes (from 1200 px): the open part's cord, and All cables -->
+@@ -885,6 +887,8 @@
+ 			<!-- The backs, once they've been asked for: all four, with the cables between them -->
+ 			<CableBacks v-if="backsUsed" :open="turned" :state="cableState" :clock="cableClock" :hits="playsAt" @patch="patch" />
+ 			<!-- LAYOUT END -->
++			<div v-if="MOCK.includes('p2')" class="mk-foot"><InstrumentKeys :machines="railMachines" :chosen="machine" :meter="meterOf" :active="viewSource.active" @choose="chooseMachine" @toggle-mute="onRailMute" />
++				<button type="button" class="mk-play" :class="{ playing: isPlaying }" @click="onPlayClick"><svg viewBox="0 0 24 24"><path :d="isPlaying ? 'M6 6h12v12H6z' : 'M7 4l13 8-13 8z'" /></svg></button></div>
+ 		</div>
+ 		<!-- A share link's project just opened, or work left unsaved (ShareNotice.vue) -->
+ 		<ShareNotice :playing="isPlaying" :empty="nothingToPlay" @play="onSharePlay" @save="projectControls?.saveNow()" />
+@@ -937,6 +941,7 @@ import MachineRail from './MachineRail.vue';
+ import TransportKeys from './TransportKeys.vue';
+ import LoopSong from './LoopSong.vue';
+ import InstrumentKeys from './InstrumentKeys.vue';
++import TopCord from './TopCord.vue';
+ import PartBoxes from './PartBoxes.vue';
+ import type { Act, PartId, PatchState } from '../lib/cables';
+ import { useTakeRecorder } from '../composables/useTakeRecorder';
+@@ -4841,7 +4846,9 @@ const phoneCtx = reactive({
+ // rail is always in sight there), so it's a flag of its own. Not saved.
+ const wideFull = computed(() => wideLayout.value && !phoneActive.value);
+ const songOpen = ref(false);
+-const openPart = computed<PartId>(() => (songOpen.value && wideFull.value ? 'song' : activeTab.value));
++const MOCK = (document.documentElement.dataset.m ?? '').split(' ');
++const mockPhone = MOCK.includes('p1') || MOCK.includes('p2');
++const openPart = computed<PartId>(() => (songOpen.value && (wideFull.value || mockPhone) ? 'song' : activeTab.value));
+ function openThePart(part: PartId) {
+ 	count(`part/${part === 'fx' ? 'pedals' : part}`);
+ 	songOpen.value = part === 'song';
+diff --git a/src/components/GuitarNeck.vue b/src/components/GuitarNeck.vue
+index e83f8ca..67d9e49 100644
+--- a/src/components/GuitarNeck.vue
++++ b/src/components/GuitarNeck.vue
+@@ -8,7 +8,9 @@
+      larger, a little house on the key's. GuitarHelper.vue has the rest. -->
+ <template>
+     <div ref="host" class="gn">
+-        <svg class="gn-svg" :class="{ still }" :viewBox="`0 0 ${W} 320`" role="img" :aria-label="label">
++        <svg class="gn-svg" :class="{ still }" :viewBox="`0 0 ${W} ${HT}`" role="img" :aria-label="label">
++            <!-- The frets' numbers, the neck's own, under it -->
++            <template v-if="HT > 320"><text v-for="f in numbered" :key="`n${f}`" :x="mid(f)" y="350" class="gn-fretno" :class="{ mark: [3, 5, 7, 9, 12].includes(f + off) }">{{ f + off }}</text></template>
+             <!-- The wood -->
+             <rect v-if="hand" x="0" y="6" :width="W" height="308" rx="16" class="gn-board" />
+             <rect v-else :x="left ? z - 30 : 0" y="6" :width="(left ? W - z : a) + 30" height="308" rx="24" :class="capo ? 'gn-board' : 'gn-head'" />
+@@ -72,13 +74,16 @@ const label = computed(() => (props.hand ? `Frets ${props.hand.from} to ${props.
+ // As wide as the room it has, 320 units high, so the drawing is never stretched. As it opens, or its window is pulled
+ // larger, the fingers are at their places at once (`still`): they only slide from chord to chord
+ const host = ref<HTMLElement | null>(null);
++const HT = / ?gn/.test(document.documentElement.dataset.m ?? '') ? 358 : 320;
++const off = computed(() => (props.hand ? 0 : props.capo));
++const numbered = computed(() => Array.from({ length: last.value - first.value }, (_, i) => first.value + i + 1));
+ const W = ref(1200), still = ref(true);
+ let frame = 0;
+ let watcher: ResizeObserver | undefined;
+ function measure() {
+     const r = host.value?.getBoundingClientRect();
+     if (!r?.width || !r.height) return;
+-    W.value = Math.round(Math.min(2300, Math.max(760, (320 * r.width) / r.height)));
++    W.value = Math.round(Math.min(2300, Math.max(760, (HT * r.width) / r.height)));
+     still.value = true;
+     cancelAnimationFrame(frame);
+     frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { still.value = false; }); });
+@@ -135,6 +140,8 @@ const fingers = computed(() => [1, 2, 3, 4].map((k) => {
+ <style scoped>
+ .gn { width: 100%; height: 100%; min-height: 0; }
+ .gn-svg { display: block; width: 100%; height: 100%; font-family: var(--pt-font); }
++.gn-fretno { fill: var(--pt-muted, #a79d8a); font-size: 25px; font-weight: 600; text-anchor: middle; }
++.gn-fretno.mark { fill: var(--pt-text, #f1e6d2); font-weight: 800; }
+ .gn-head { fill: #6b3a1d; }
+ .gn-board { fill: #3b2117; }
+ .gn-shine { fill: #fff; opacity: .05; }
+diff --git a/src/components/SongDisplay.vue b/src/components/SongDisplay.vue
+index c3d800b..bddfa36 100644
+--- a/src/components/SongDisplay.vue
++++ b/src/components/SongDisplay.vue
+@@ -52,7 +52,7 @@
+                 :class="{ now: p.cell === chainCell, lift: p.cell === aimed, next: p.cell === next }"
+                 :style="[slotColour(p.slot), { left: `${p.from * 100}%`, width: `calc(${p.bars * 100}% - 2px)` }]"
+                 :tabindex="p.cell === tabCell ? 0 : -1" :aria-label="partLabel(p)" :aria-pressed="p.cell === next ? 'true' : 'false'"
+-                @focus="onFocus($event, p.cell)" @blur="focused = null" @click.stop="emit('jump', p.cell)">{{ p.cell === aimed ? letter(p.slot) : '' }}</button>
++                @focus="onFocus($event, p.cell)" @blur="focused = null" @click.stop="emit('jump', p.cell)">{{ p.cell === aimed || (MOCKT && p.bars > .045) ? letter(p.slot) : '' }}</button>
+             <b v-if="songBar >= 0" class="sd-head" :style="{ left: `${headAt * 100}%` }"></b>
+             <span v-if="aimedPart" class="sd-tip" aria-hidden="true"
+                 :style="{ left: `clamp(52px, ${(aimedPart.from + aimedPart.bars / 2) * 100}%, calc(100% - 52px))` }">{{ tipText }}</span>
+@@ -66,6 +66,7 @@ import { clockText, songSeconds as songLength } from '../lib/patterns/songClock'
+ import type { Rolled } from '../lib/styles/rolled';
+ import { SLOT_NAMES, slotColour, type Chain } from '../lib/patterns/slots';
+ 
++const MOCKT = / t\d|^t\d/.test(document.documentElement.dataset.m ?? '');
+ const emit = defineEmits<{ jump: [cell: number] }>();
+ const props = defineProps<{
+     playing: boolean;
+diff --git a/src/components/TopCord.vue b/src/components/TopCord.vue
+new file mode 100644
+index 0000000..6a10b75
+--- /dev/null
++++ b/src/components/TopCord.vue
+@@ -0,0 +1,101 @@
++<!-- MOCKUP (notes after PR 234, note 1): five ways to join the top bar to the pads' piece, by ?m=c1 ... c5 -->
++<template>
++    <div ref="host" class="tc" :class="m" aria-hidden="true">
++        <!-- c1: a short patch lead with flat angled plugs, lying in the gap -->
++        <svg v-if="m === 'c1'" :width="W" height="28" class="tc-svg">
++            <g :transform="`translate(${W / 2 - 120} 0)`">
++                <path v-for="k in 4" :key="k" d="M24 9.500 C 92 9.500 146 21 214 21" class="sh" :style="{ strokeWidth: 6 + k * 3 }" transform="translate(1 5)" />
++                <g class="k"><path class="e" d="M24 9 C 92 9 146 19.500 214 19.500" /><path class="b" d="M24 9 C 92 9 146 19.500 214 19.500" /><path class="s" d="M24 7.800 C 92 7.800 146 18.300 214 18.300" /></g>
++                <rect x="6" y="-1" width="13" height="5" rx="1" class="nut" /><rect x="-1" y="3.500" width="27" height="11.500" rx="4.500" class="mould" /><path d="M3 6.200h16" class="gl" /><path d="M20.500 5v8.500M23 5.200v8" class="gr" />
++                <rect x="219" y="24" width="13" height="5" rx="1" class="nut" /><rect x="212" y="13" width="27" height="11.500" rx="4.500" class="mould" /><path d="M219 15.700h16" class="gl" /><path d="M217.500 14.500v8.500M215 14.700v8" class="gr" />
++            </g>
++        </svg>
++        <!-- c2: a ribbon cable, a strand for each instrument -->
++        <svg v-else-if="m === 'c2'" :width="W" height="28" class="tc-svg">
++            <g :transform="`translate(${W / 2 - 92} 0)`">
++                <path d="M4 7 L164 7 L180 24 L20 24 Z" class="rsh" transform="translate(2 5)" />
++                <path v-for="(c, i) in STRANDS" :key="i" :d="`M${6 + i * 9.9} 5 C ${6 + i * 9.9} 14 ${22 + i * 9.9} 14 ${22 + i * 9.9} 23`" :style="{ stroke: c }" class="strand" />
++                <path v-for="(c, i) in STRANDS" :key="`h${i}`" :d="`M${4 + i * 9.9} 5 C ${4 + i * 9.9} 14 ${20 + i * 9.9} 14 ${20 + i * 9.9} 23`" class="strand-hi" />
++                <rect x="-4" y="-1" width="172" height="7.500" rx="2" class="head" /><path d="M0 1.300H164" class="headhi" />
++                <rect x="14" y="21.500" width="172" height="7.500" rx="2" class="head" /><path d="M18 23.800H182" class="headhi" />
++            </g>
++        </svg>
++        <!-- c3: a curly cord, as an old telephone's, lying in the gap -->
++        <svg v-else-if="m === 'c3'" :width="W" height="28" class="tc-svg">
++            <g :transform="`translate(${W / 2 - 150} 0)`">
++                <rect x="30" y="12" width="240" height="17" rx="8" class="csh" />
++                <g class="k"><path class="e" d="M25 9 C 34 9 34 14 40 14" /><path class="b" d="M25 9 C 34 9 34 14 40 14" /><path class="e" d="M260 14 C 268 14 268 19.500 276 19.500" /><path class="b" d="M260 14 C 268 14 268 19.500 276 19.500" /></g>
++                <g v-for="i in 22" :key="i" :transform="`translate(${32 + i * 10} 14)`">
++                    <path d="M-5 -7 C 2 -10 8 -6 3 7" class="cb" />
++                </g>
++                <g v-for="i in 22" :key="`f${i}`" :transform="`translate(${32 + i * 10} 14)`"><path d="M-5 -7 C -9 0 -4 10 3 7" class="ce" /><path d="M-5 -7 C -9 0 -4 10 3 7" class="cf" /><path d="M-6.300 -4 C -7.500 0 -5.500 4 -4 5.500" class="ch" /></g>
++                <rect x="6" y="-1" width="13" height="5" rx="1" class="nut" /><rect x="-1" y="3.500" width="27" height="11.500" rx="4.500" class="mould" /><path d="M3 6.200h16" class="gl" />
++                <rect x="281" y="24" width="13" height="5" rx="1" class="nut" /><rect x="274" y="13" width="27" height="11.500" rx="4.500" class="mould" /><path d="M281 15.700h16" class="gl" />
++            </g>
++        </svg>
++        <!-- c4: no cord: two steel hinges, as the lid of a case -->
++        <template v-else-if="m === 'c4'">
++            <svg v-for="s in ['l', 'r']" :key="s" width="84" height="60" viewBox="-42 -30 84 60" class="tc-hinge" :class="s">
++                <rect x="-36" y="-24" width="72" height="43" rx="4" class="hsh" transform="translate(1 3)" />
++                <path d="M-36 -2V-20a4 4 0 0 1 4-4H32a4 4 0 0 1 4 4V-2Z" class="plate" /><path d="M-36 2V15a4 4 0 0 0 4 4H32a4 4 0 0 0 4-4V2Z" class="plate" />
++                <rect v-for="(x, i) in [-38, -22.600, -7.200, 8.200, 23.600]" :key="i" :x="x" y="-6.500" width="14.400" height="13" rx="3" class="knuckle" />
++                <g v-for="(p, i) in [[-25, -15], [25, -15], [-25, 11.5], [25, 11.5]]" :key="`s${i}`" :transform="`translate(${p[0]} ${p[1]}) rotate(${i * 37 + 20})`"><circle r="4" class="screw" /><path d="M-2.800 0H2.800" class="slot" /></g>
++            </svg>
++        </template>
++        <!-- c5: the same cord as the middle's: out of a socket on the top bar's face, into the edge below -->
++        <svg v-else-if="m === 'c5'" :width="W" height="120" class="tc-svg tc-face">
++            <g :transform="`translate(${W / 2 + 10} 0)`">
++                <circle cx="0" cy="42" r="13" class="jack" /><circle cx="0" cy="42" r="9.500" class="jack2" />
++                <CordShape shadow :d="D" :width="10" :plugs="PL" />
++                <CordShape :d="D" colour="var(--cord-front)" :width="10" :plugs="PL" />
++                <rect x="165" y="92" width="26" height="8" rx="2" class="nut" />
++            </g>
++        </svg>
++    </div>
++</template>
++
++<script setup lang="ts">
++import { onMounted, ref } from 'vue';
++import CordShape from './CordShape.vue';
++const m = (document.documentElement.dataset.m ?? '').split(' ').find((x) => /^c\d$/.test(x)) ?? '';
++const STRANDS = ['#5fb0ff', '#5fb0ff', '#5fb0ff', '#5fb0ff', '#f2d14b', '#f2d14b', '#f2d14b', '#f2d14b', '#ff7d6b', '#ff7d6b', '#ff7d6b', '#ff7d6b', '#7fe3a8', '#7fe3a8', '#7fe3a8', '#7fe3a8', '#9a93a8'];
++const D = 'M0 42 C 6 88 74 92 104 58 C 124 34 170 18 178 56';
++const PL = [{ x: 0, y: 42, kind: 'front' as const }, { x: 178, y: 94, kind: 'side' as const, turn: -90 }];
++const host = ref<HTMLElement | null>(null), W = ref(1302);
++onMounted(() => { W.value = host.value?.clientWidth ?? 1302; });
++</script>
++
++<style scoped>
++.tc { position: absolute; left: 0; right: 0; top: -28px; height: 28px; z-index: 5; pointer-events: none; --k: var(--cord-front); }
++.tc-svg { display: block; overflow: visible; }
++.tc-face { position: absolute; left: 0; top: -66px; }
++.sh { fill: none; stroke: rgb(6 3 10 / .1); stroke-linecap: round; }
++.e, .b, .s { fill: none; stroke-linecap: round; }
++.e { stroke: color-mix(in oklab, var(--k), black 56%); stroke-width: 8.4px; }
++.b { stroke: color-mix(in oklab, var(--k), black 10%); stroke-width: 6.6px; }
++.s { stroke: color-mix(in oklab, var(--k), white 26%); stroke-width: 1.7px; opacity: .7; }
++.nut { fill: #c6cad3; stroke: #2b2d36; stroke-width: .8; }
++.mould { fill: var(--k); stroke: color-mix(in oklab, var(--k), black 62%); }
++.gl { stroke: rgb(255 255 255 / .35); stroke-width: 1.6; stroke-linecap: round; fill: none; }
++.gr { stroke: rgb(0 0 0 / .35); stroke-width: 1.2; }
++.rsh { fill: rgb(0 0 0 / .35); }
++.strand { fill: none; stroke-width: 9.9px; filter: none; }
++.strand-hi { fill: none; stroke: rgb(255 255 255 / .28); stroke-width: 1.6px; }
++.head { fill: #17171b; stroke: #3c3d45; stroke-width: 1; }
++.headhi { stroke: rgb(255 255 255 / .16); stroke-width: 1; }
++.csh { fill: rgb(0 0 0 / .3); }
++.cb { fill: none; stroke: color-mix(in oklab, var(--k), black 48%); stroke-width: 4.6px; stroke-linecap: round; }
++.ce { fill: none; stroke: color-mix(in oklab, var(--k), black 60%); stroke-width: 6.4px; stroke-linecap: round; }
++.cf { fill: none; stroke: color-mix(in oklab, var(--k), black 4%); stroke-width: 4.8px; stroke-linecap: round; }
++.ch { fill: none; stroke: rgb(255 255 255 / .4); stroke-width: 1.3px; stroke-linecap: round; }
++.tc-hinge { position: absolute; top: -16px; }
++.tc-hinge.l { left: 23.5%; }
++.tc-hinge.r { right: 23.5%; }
++.hsh { fill: rgb(0 0 0 / .45); }
++.plate { fill: #8b8f98; stroke: #33353c; }
++.knuckle { fill: #b7bbc4; stroke: #33353c; }
++.screw { fill: #5d6069; stroke: #2a2c32; }
++.slot { stroke: #1b1c20; stroke-width: 1.4; }
++.jack { fill: #b9bdc6; stroke: #2b2d36; }
++.jack2 { fill: #0b0b0e; }
++</style>
+diff --git a/src/components/modules/TapeEffect.vue b/src/components/modules/TapeEffect.vue
+index 53a0895..dfd2339 100644
+--- a/src/components/modules/TapeEffect.vue
++++ b/src/components/modules/TapeEffect.vue
+@@ -30,7 +30,29 @@
+ 
+                 <!-- PHONE: the same slide switch as TAPE | VINYL (the plan's item 28; the pedals' small
+                      toggle until then, smaller and higher), PHONE over the lever over OFF: up is on -->
+-                <button type="button" role="switch" class="mode-switch phone-switch" :class="{ disabled: !localEnabled, on: localPhone }"
++<button v-if="TEL" type="button" role="switch" class="tel" :class="[TEL, { on: localPhone, off: !localPhone, disabled: !localEnabled }]"
++                    :aria-checked="localPhone ? 'true' : 'false'" aria-label="Phone line" title="Phone: only the band a telephone carries, in mono"
++                    :disabled="!localEnabled" @click="localPhone = !localPhone">
++                    <!-- f1, f2: the rotary desk telephone; f3: a candlestick, its earpiece on the hook -->
++                    <svg v-if="TEL !== 'f3'" viewBox="0 0 64 56" class="tel-pic">
++                        <path d="M14 50 C14 40 17 31 23 27 H41 C47 31 50 40 50 50 C50 52.500 48.500 54 46 54 H18 C15.500 54 14 52.500 14 50Z" class="t-body" />
++                        <path d="M22 27V22.500c0-1 .6-1.500 1.500-1.500H26v3h12v-3h2.500c.9 0 1.500.5 1.500 1.500V27Z" class="t-body" />
++                        <circle cx="32" cy="40" r="10.500" class="t-dial" /><circle v-for="i in 9" :key="i" :cx="32 + 7.300 * Math.cos((i * 32 - 76) * Math.PI / 180)" :cy="40 + 7.300 * Math.sin((i * 32 - 76) * Math.PI / 180)" r="1.650" class="t-hole" /><circle cx="32" cy="40" r="3.300" class="t-hub" />
++                        <path d="M17 50.500H47" class="t-shine" />
++                        <path class="t-cord" :d="localPhone ? 'M10 19 C 2 26 4 32 7 36 C 10 40 6 44 9 48 C 11 51 13 50 15 50' : 'M11 22 C 7 28 8 34 9 38 C 10 43 7 45 10 49 C 12 51 13 50 15 50'" />
++                        <g class="t-hand"><path d="M9 20.500 C7 14.500 11 11 18 10.200 C27 9 37 9 46 10.200 C53 11 57 14.500 55 20.500 C54.400 22.500 45.500 22.500 44.500 20.500 C44 18.800 43.500 17.500 42 17.200 C36 16.300 28 16.300 22 17.200 C20.500 17.500 20 18.800 19.500 20.500 C18.500 22.500 9.600 22.500 9 20.500Z" /><path d="M15 12.700C25 11 39 11 49 12.700" class="t-shine" /></g>
++                        <g class="t-waves"><path d="M52 20.500c2.600 1.300 2.600 4.700 0 6" /><path d="M55.500 17.800c5 2.500 5 9 0 11.500" /></g>
++                    </svg>
++                    <svg v-else viewBox="0 0 64 56" class="tel-pic">
++                        <path d="M19 53c0-5 6-7.500 13-7.500S45 48 45 53Z" class="t-body" /><rect x="29.500" y="18" width="5" height="29" rx="2" class="t-body" />
++                        <path d="M24 4.500h12c2 0 3 1 3 2.500l-3.500 8.500c-.6 1.600-1.600 2.500-3.500 2.500s-2.900-.9-3.500-2.500L21 7c0-1.500 1-2.500 3-2.500Z" class="t-body" /><ellipse cx="30" cy="6.800" rx="7.500" ry="2" class="t-dial" />
++                        <path d="M34 24h9M43 20.500v7" class="t-hook" /><path class="t-cord" :d="localPhone ? 'M55 27 C 60 36 52 42 55 47 C 56 51 49 51.500 44 51.500' : 'M46 42 C 50 45 51 49 49 51 C 47.500 52 46 51.500 44 51.500'" />
++                        <g class="t-hand"><path d="M42.800 17.500h6.400l1.300 21c.2 3.400-1.300 4.700-4.500 4.700s-4.700-1.300-4.500-4.700Z" /><path d="M41 14.500h10v4H41z" /></g>
++                        <g class="t-waves"><path d="M17 5c-2.600 1.500-2.600 5 0 6.500" /><path d="M13.500 2.300c-5 2.800-5 9.600 0 12.400" /></g>
++                    </svg>
++                    <span class="tel-word" aria-hidden="true"><i class="tel-led"></i>PHONE</span>
++                </button>
++                                <button v-else type="button" role="switch" class="mode-switch phone-switch" :class="{ disabled: !localEnabled, on: localPhone }"
+                     :aria-checked="localPhone ? 'true' : 'false'" aria-label="Phone line"
+                     title="Phone: only the band a telephone carries, 300 Hz–3.4 kHz, in mono"
+                     :disabled="!localEnabled" @click="localPhone = !localPhone">
+@@ -110,6 +132,7 @@ const localMode = ref<TapeMode>(clampTapeMode(props.mode));
+ const localPhone = ref<boolean>(!!props.phone);
+ const activeKnob = ref<null | 'age' | 'wobble'>(null);
+ 
++const TEL = (document.documentElement.dataset.m ?? '').split(' ').find((x) => /^f\d$/.test(x)) ?? '';
+ const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+ 
+ function flipMode() {
+diff --git a/src/lib/guitar.ts b/src/lib/guitar.ts
+index 71e78db..0118ed1 100644
+--- a/src/lib/guitar.ts
++++ b/src/lib/guitar.ts
+@@ -94,12 +94,51 @@ function slid(c: ChordAt, shapes: Record<string, Slide>, open: number): GuitarSh
+ export function shapeFor(chord: ChordAt, capo = 0): GuitarShape | null {
+ 	const c = { pc: mod12(chord.pc - capo), quality: SIMPLER[chord.quality] ?? chord.quality };
+ 	const open = OPEN[`${c.pc}${c.quality ? ` ${c.quality}` : ''}`];
+-	if (open) return open;
++	if (open && !(MOCKG.includes('g1') && c.pc === 5)) return open;
++	if (MOCKG.includes('g1')) { const s = smallShape(c); if (s) return s; }
+ 	const ways = [slid(c, ON_A, 9), slid(c, ON_E, 4), slid(c, ON_D, 2)].filter((s): s is GuitarShape => !!s);
+ 	const top = (s: GuitarShape) => Math.max(...s.frets.map((f) => f ?? 0));
+ 	return ways.sort((a, b) => top(a) - top(b))[0] ?? null;
+ }
+ 
++const MOCKG = typeof document !== 'undefined' ? document.documentElement.dataset.m ?? '' : '';
++const smallOf = new Map<string, GuitarShape | null>();
++/** MOCKUP: the easiest way with three or four strings, one finger a string (or laid over two or three) */
++function smallShape(c: ChordAt): GuitarShape | null {
++	const key = `${c.pc} ${c.quality}`; if (smallOf.has(key)) return smallOf.get(key)!;
++	const s = small(c); let out: GuitarShape | null = null;
++	if (s) { const lo = Math.min(...s.f.filter((v): v is number => !!v)); const fl = s.f.flatMap((v, i) => (v === lo ? [i] : [])); const bar = fl.length > 1 && s.fingers < s.f.filter((v) => !!v).length;
++		const rest = s.f.flatMap((v, i) => (v && !(bar && v === lo) ? [[v, i]] : [])).sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!); const fingers = s.f.map(() => 0); let k = 1;
++		if (bar) { for (const i of fl) fingers[i] = 1; k = 2; } for (const [, i] of rest) fingers[i!] = k++;
++		out = { frets: s.f, fingers }; }
++	smallOf.set(key, out); return out;
++}
++export function small(ch: ChordAt) {
++	const q = SIMPLER[ch.quality] ?? ch.quality, pcs = CHORD_NOTES[q]!.map((n) => mod12(ch.pc + n)), need = pcs.slice(0, Math.min(3, pcs.length));
++	if (pcs.length > 3) need.splice(2, 1, pcs[3]!); // (a seventh rather than the fifth)
++	const out: { f: (number | null)[]; cost: number; fingers: number }[] = [];
++	const opts = STRINGS.map((o) => Array.from({ length: 11 }, (_, f) => f).filter((f) => pcs.includes(mod12(o + f))));
++	for (const from of [2, 3]) {
++		const walk = (s: number, f: (number | null)[]) => {
++			if (s === 6) {
++				const on = f.filter((x): x is number => !!x), lo = Math.min(...on), hi = Math.max(...on);
++				const have = new Set(f.flatMap((x, i) => (x == null ? [] : [mod12(STRINGS[i]! + x)])));
++				if (!need.every((p) => have.has(p)) || (on.length && hi - lo > 2)) return;
++				// one finger over neighbours at the lowest fret, two or three strings
++				const low = f.map((x, i) => (x === lo ? i : -1)).filter((i) => i >= 0), bar = low.length > 1 && low[low.length - 1]! - low[0]! === low.length - 1 && !f.slice(low[0]!).includes(0);
++				const fingers = bar ? on.length - low.length + 1 : on.length;
++				if (fingers > 3) return;
++				out.push({ f, fingers, cost: hi * 1 + fingers * 1.2 + (bar ? low.length * .9 : 0) + (from === 3 ? 1.2 : 0) + (hi - lo) * .5 + (f.find((x) => x != null) !== undefined && mod12(STRINGS[from]! + f[from]!) === ch.pc ? -.8 : 0) });
++				return;
++			}
++			if (s < from) return walk(s + 1, [...f, null]);
++			for (const x of opts[s]!) walk(s + 1, [...f, x]);
++		};
++		walk(0, []);
++	}
++	return out.sort((a, b) => a.cost - b.cost)[0] ?? null;
++}
++
+ /** Whether a shape is an easy one: open strings, no barre */
+ export const isEasy = (s: GuitarShape | null) => !!s && !s.barre && s.frets.includes(0);
+ const isF = (s: GuitarShape) => s === OPEN['5'];
+diff --git a/src/main.ts b/src/main.ts
+index 31b98c4..59319bc 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -1,3 +1,4 @@
++import './mock.scss';
+ import { createApp } from 'vue';
+ import { createPinia } from 'pinia';
+ import App from './App.vue';
+diff --git a/src/mock.scss b/src/mock.scss
+new file mode 100644
+index 0000000..1b6439a
+--- /dev/null
++++ b/src/mock.scss
+@@ -0,0 +1,96 @@
++// MOCKUPS after PR 234 (by ?m=...)
++@media (max-width: 719.98px) {
++	html[data-m~="p1"], html[data-m~="p2"] {
++		.ds-grid.ds-grid { grid-template-areas: "transport" "instruments" "steps" "tabs" "panel"; }
++		.ds-grid .ds-rail { grid-area: panel; margin-top: calc(-1 * var(--piece-gap)); border-top: 0; border-radius: 0 0 var(--piece-r) var(--piece-r); padding-top: 12px; }
++		.ds-grid:not([data-tab="song"]) .ds-rail { display: none; }
++		.ds-tab { padding: 12px 4px; letter-spacing: .08em; }
++		// the instruments: four across, joined to the pads
++		.ds-instruments { grid-area: instruments; border: 1px solid var(--piece-edge); border-bottom: 0; border-radius: var(--piece-r) var(--piece-r) 0 0; background: var(--piece-body); box-shadow: inset 0 1px 0 var(--piece-hi); padding: 10px 10px 4px; margin-bottom: calc(-1 * var(--piece-gap)); z-index: 1; }
++		.ds-steps { border-top: 0 !important; border-radius: 0 0 var(--piece-r) var(--piece-r) !important; box-shadow: var(--piece-drop) !important; }
++		.ds-steps .mute-dot, .ds-steps .ds-head-pic { display: none; }
++		// the transport: where the song is and Play first
++		.transport-display { order: -2 !important; }
++		.transport-right { order: -1; }
++		.transport-right .tk { flex-direction: row; }
++		.transport-right .tk-plays { order: -1; }
++		.transport-right .tk-rec { order: 1; }
++		.transport-right .tk-songs { order: 2; }
++	}
++	html[data-m~="p2"] { .ds-grid.ds-grid { grid-template-areas: "transport" "steps" "tabs" "panel"; } .ds-instruments { display: none; } .ds-steps { border-radius: var(--piece-r) !important; } .ds-grid { padding-bottom: 84px; } }
++}
++html .ds-instruments.ik, html .mk-foot .ik { @media (max-width: 719.98px) { grid-template: 64px / repeat(4, minmax(0, 1fr)) !important; gap: 7px !important;
++	.ik-pick { grid-template: 1fr auto / 1fr; justify-items: center; gap: 2px; padding: 6px 2px 9px; }
++	.ik-pic { width: 46px; height: 31px; } .ik-pick b { font-size: 12px; } .ik-led { top: 0; right: 0; } .ik-meter { display: none; } } }
++.mk-foot { position: fixed; z-index: 90; left: 0; right: 0; bottom: 0; display: none; grid-template-columns: minmax(0, 1fr) 74px; gap: 9px; padding: 8px 12px 10px; border-top: 1px solid var(--piece-edge, #444); background: var(--pt-surface-1, #24231f); box-shadow: 0 -8px 20px rgb(0 0 0 / .5);
++	@media (max-width: 719.98px) { display: grid; }
++	.ik { padding: 0 !important; grid-template: 56px / repeat(4, minmax(0, 1fr)) !important; } .ik-pic { width: 40px !important; height: 26px !important; } }
++.mk-play { border: 0; border-radius: 12px; background: linear-gradient(var(--cap-hi), var(--cap-lo)); box-shadow: inset 0 0 0 1.5px var(--hw-led), 0 2px 0 rgb(0 0 0 / .55); svg { width: 30px; fill: var(--hw-led); } }
++// note 4: the transport at 720-1199 px. t1: keys on one grid of four; t2: keys down the right; t3: four equal keys
++@media (min-width: 720px) and (max-width: 1199.98px) {
++	html[data-m~="t1"], html[data-m~="t2"], html[data-m~="t3"] {
++		.ds-transport.ds-transport { padding: 14px; }
++		.transport-row { display: grid; grid-template-columns: minmax(0, 1fr); align-content: space-between; gap: 14px; height: 100%; }
++		.transport-display.sd { order: 0; max-width: none; box-sizing: border-box; padding: 13px 16px 46px; grid-template-columns: 1fr 1fr 1.3fr; }
++		.sd .sd-k { font-size: 11px; } .sd .sd-v { font-size: 33px; letter-spacing: .02em; } .sd .sd-key { font-size: 23px; line-height: 33px; } .sd .sd-sub { font-size: 12.5px; }
++		.sd .sd-strip { height: 22px; left: 14px; right: 14px; bottom: 13px; width: auto; }
++		.sd .sd-part { border-radius: 4px; height: 22px; top: 0; font: 700 11px/22px var(--pt-font); color: rgb(255 255 255 / .8); text-align: center; }
++		.transport-knobs { order: 1; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; align-items: center; justify-items: center; margin: 0; width: 100%; flex: none; }
++		.transport-knobs > div { zoom: 1.25; margin: 0 !important; }
++		.transport-right { order: 2; width: 100%; margin: 0; }
++		.transport-right .ls .ls-side { width: auto; flex: 1; }
++		.transport-right .tk { display: grid; gap: 9px; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
++		.transport-right .tk-plays { display: contents; }
++		.transport-right :is(.tk-songs, .tk-play, .tk-rec, .ls) { width: auto !important; min-width: 0 !important; margin: 0 !important; }
++		.transport-right .ls { grid-column: 1 / 3; grid-row: 1; } .transport-right .tk-songs { grid-column: 3 / 5; grid-row: 1; }
++		.transport-right .tk-rec { grid-column: 1; grid-row: 2; } .transport-right .tk-play { grid-column: 2 / 5; grid-row: 2; }
++	}
++	html[data-m~="t1"] {
++		.transport-row { align-content: stretch; grid-template-rows: auto minmax(0, 1fr) auto; }
++		.transport-knobs { gap: 6px; align-content: space-evenly; justify-items: stretch; }
++		.transport-knobs > div { zoom: 1; position: relative; display: block !important; width: 100%; height: 84px; text-align: left !important; }
++		.transport-knobs .knob-wrapper { position: absolute; inset: 0; width: 76px; height: 84px; margin: 0; display: block; }
++		.transport-knobs .knob-wrapper .knob-dial { zoom: 1.42; position: absolute; left: 0; top: 3px; margin: 0; }
++		.transport-knobs .knob-label { position: absolute; left: 88px; top: 13px; font-size: 13px !important; white-space: nowrap; text-align: left; }
++		.transport-knobs > div > .stepper-value { position: absolute; left: 86px; top: 37px; margin: 0; font-size: 16px; padding: 3px 10px; }
++		.transport-knobs .tempo-stepper { position: absolute; left: 84px; top: 39px; margin: 0; gap: 3px; } .transport-knobs .tempo-stepper .stepper-value { font-size: 15px; padding: 2px 6px; margin: 0; }
++		.transport-knobs .tap-btn { position: absolute; left: 140px; right: auto; top: 10px; }
++	}
++	html[data-m~="t2"] {
++		.transport-row { grid-template-columns: minmax(0, 1fr) minmax(0, 156px); align-content: stretch; align-items: stretch; grid-template-rows: auto minmax(0, 1fr); gap: 16px 12px; }
++		.transport-right { align-self: stretch; } .transport-right .tk-song { gap: 7px; padding: 0 0 0 9px !important; justify-content: start; } .transport-right .tk-song-text { letter-spacing: .02em; } .transport-right .tk-songs:not(.list-open) { overflow: hidden; }
++		.transport-knobs > div { margin-left: -6px !important; }
++		.transport-display.sd { grid-column: 1 / -1; }
++		.transport-knobs { align-content: space-evenly; } .transport-knobs > div { zoom: 1.18; }
++		.transport-right .tk { grid-template-columns: 54px minmax(0, 1fr); grid-template-rows: 62px 62px minmax(0, 1fr); height: 100%; gap: 13px 9px; }
++		.transport-right .tk-songs { grid-column: 1 / -1; grid-row: 1; } .transport-right .ls { grid-column: 1 / -1; grid-row: 2; }
++		.transport-right .tk-rec { grid-column: 1; grid-row: 3; height: auto; } .transport-right .tk-play { grid-column: 2; grid-row: 3; height: auto; }
++		.transport-right .tk-play { height: auto !important; min-height: 96px; } .transport-right .tk-rec { height: auto !important; }
++		.transport-right .tk-play .tk-label { flex-direction: column; gap: 5px; .tk-icon { width: 38px; height: 38px; } }
++	}
++	html[data-m~="t3"] {
++		.transport-right .tk { grid-template-columns: repeat(4, minmax(0, 1fr)); }
++		.transport-right .tk-song { flex-direction: column; justify-content: center; gap: 4px; padding: 0 !important; } .transport-right .tk-songs:not(.list-open) { overflow: hidden; } .transport-right .tk-song-text { text-align: center; letter-spacing: .02em; } .transport-right .tk-songs > :last-child { width: 20px; flex: none; } .transport-right .tk-song { min-width: 0; flex: 1 1 0; }
++		.transport-right .tk-play .tk-label { flex-direction: column; gap: 5px; .tk-icon { width: 32px; height: 32px; } }
++		.transport-right .tk-rec { grid-column: 1; grid-row: 1; height: 84px; } .transport-right .tk-songs { grid-column: 2; grid-row: 1; height: 84px; }
++		.transport-right .ls { grid-column: 3; grid-row: 1; height: 84px; display: grid; grid-template: 1fr 1fr / 1fr; } .transport-right .tk-play { grid-column: 4; grid-row: 1; height: 84px; }
++	}
++}
++// note 5: the telephone
++.tel { grid-area: sw; align-self: center; justify-self: start; display: grid; justify-items: center; align-content: end; gap: 1px; width: 74px; height: 66px; margin: 0; padding: 3px 2px 4px; border: 0; border-radius: 9px; cursor: pointer; color: #1c1a18; font-family: var(--pt-font); transition: translate .08s, box-shadow .08s;
++	.tel-pic { width: 54px; height: 47px; overflow: visible; }
++	.t-body { fill: #2a2622; stroke: #0d0b0a; stroke-width: 1; } .t-dial { fill: #e9dfc9; stroke: #0d0b0a; stroke-width: 1; } .t-hole { fill: #2a2622; } .t-hub { fill: #c9452f; } .t-shine { fill: none; stroke: rgb(255 255 255 / .28); stroke-width: 1.3; stroke-linecap: round; }
++	.t-hand { transform-box: fill-box; transform-origin: 10% 90%; transition: transform .32s cubic-bezier(.3, 1.5, .5, 1); } .t-hand > path:first-child, .t-hand > path:nth-child(2):not(.t-shine) { fill: #2a2622; stroke: #0d0b0a; stroke-width: 1; }
++	.t-cord, .t-hook { fill: none; stroke: #0d0b0a; stroke-width: 1.8; stroke-linecap: round; } .t-hook { stroke-width: 2.4; }
++	.t-waves { fill: none; stroke: #0a7a4a; stroke-width: 2.2; stroke-linecap: round; opacity: 0; transition: opacity .2s .15s; }
++	.tel-word { display: inline-flex; align-items: center; gap: 4px; font: 700 10px/10px var(--pt-font); letter-spacing: .02em; } .tel-led { width: 6px; height: 6px; border-radius: 50%; background: #4a2320; box-shadow: inset 0 1px 1px rgb(0 0 0 / .6); }
++	&.on .t-waves { opacity: 1; } &.on .tel-led { background: #ff4b33; box-shadow: 0 0 7px #ff4b33; }
++	&.on:not(.f3) .t-hand { transform: translate(-2px, -5px) rotate(-16deg); } &.f2.on .t-hand { transform: translate(-1px, -3px) rotate(-15deg); } &.f3.on .t-hand { transform: translate(6px, -13px) rotate(14deg); }
++	&:hover:not(.on) .t-hand { transform: translateY(-2px); }
++	&.disabled { opacity: .55; } }
++// a cap, as every key on the panel is: raised, and sunk with its LED lit while it's on
++.tel:not(.f2) { background: linear-gradient(#f3ead6, #cfc3aa); box-shadow: inset 0 1px 0 rgb(255 255 255 / .8), 0 3px 0 #6d6350, 0 5px 7px rgb(0 0 0 / .4); &.on { translate: 0 2px; background: linear-gradient(#d9ceb6, #e9dfc9); box-shadow: inset 0 2px 4px rgb(0 0 0 / .35), inset 0 0 0 1.5px #c9452f, 0 1px 0 #6d6350; } }
++// f2: the telephone itself, red, no cap
++.tel.f2 { background: none; .tel-pic { width: 62px; height: 54px; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .45)); } .t-body, .t-hand > path:first-child { fill: #b8321f !important; stroke: #4d100a !important; } .t-hole { fill: #4d100a; } .t-hub { fill: #e9dfc9; } .tel-word { color: var(--pedal-ink, #1c1a18); } &.on .tel-pic { filter: drop-shadow(0 0 7px rgb(255 190 120 / .8)); } }
++html:is([data-m~="f1"], [data-m~="f2"], [data-m~="f3"]) .deck-pedal.is-deck { .deck-window { width: 76px; padding: 0 7px; } .panel-seam { padding: 0 6px; } .panel-top { column-gap: 9px; padding-right: 18px; grid-template-columns: auto auto auto minmax(0, 1fr); } .tel { justify-self: end; margin-top: -4px; height: 62px; } }
++.is-pedal .tel { width: 46px; height: 46px; justify-self: center; align-self: center; .tel-pic { width: 38px; height: 33px; } .tel-led { display: none; } .tel-word { letter-spacing: -.02em; } }

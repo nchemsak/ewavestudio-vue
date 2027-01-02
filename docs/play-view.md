@@ -138,7 +138,7 @@ files.
     filling Bass's column, and Drums' five in rows. One list says which knobs (`MACROS`, PhoneLayout.vue,
     phone mode's too), one `v-for` draws them.
   - **The Synth's box: twelve keys, each its picture over its name** (four by three; twelve in a row
-    upright): the eight waves, the guitar's as keys like them (three until item 104, Sing alone since) (`GuitarStrip`'s `tiles`, a small guitar
+    upright): the eight waves, the guitar's as keys like them (three until item 104, Sing alone since) (`GuitarStrip`, a small guitar
     in three colours; its "Guitar" caption went) and Random; the Sample strip under them. They were 44 px
     tall without words.
   - **Bass's box** (`BassWaves.vue`): its Saw and Square keys, Churn, Growl and Wobble under them (item 105), and Sub, the ones on its Sound page; there

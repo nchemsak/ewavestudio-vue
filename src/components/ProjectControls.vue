@@ -1735,6 +1735,11 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); });
     color: var(--pc-text);
 }
 
+/* (the top bar's cord comes after it, at its shortest: TopCord.vue) */
+@media (min-width: 1200px) {
+    .pc-center { margin-right: 114px; }
+}
+
 .pc-song.none {
     font-weight: 500;
     font-style: italic;

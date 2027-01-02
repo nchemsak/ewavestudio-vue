@@ -10,12 +10,13 @@
      The phone (PhoneLayout, option P1) shows one row at a time (`only`), `compact`, a strip of 8
      under each row of pads (`from`, `to`). A narrow Full view (item 71) has a strip of 8 under
      each row of pads too, named under both (item 109, the maintainer's note 7 after PR 229: named under the
-     first alone, it looked like a mistake). -->
+     first alone, it looked like a mistake). A row's name is a slot: the Synth's Noise is a key there
+     (NoiseSteps.vue, item 117). -->
 <template>
     <div class="rs" :class="{ compact }">
         <div v-for="row in shown" :key="row.id" class="rs-row" role="group" :aria-label="row.label"
             :title="row.hint && !compact ? `${row.label}: ${row.hint}${waits(row) ? '. The Noise card is off: a click here turns it on' : ''}` : undefined">
-            <span v-if="!compact" class="rs-cap">{{ row.label }}<em v-if="waits(row)" class="rs-off">· off</em></span>
+            <span v-if="!compact" class="rs-cap"><slot :name="row.id">{{ row.label }}</slot><em v-if="waits(row)" class="rs-off">· off</em></span>
             <div class="rs-strip" :data-row="row.id" :style="{ '--cols': cols }"
                 @pointerdown="down($event, row)" @pointermove="move($event, row)" @pointerup="up" @pointercancel="up">
                 <button v-for="i in indices" :key="i" type="button" class="rs-key"

@@ -783,7 +783,7 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
     }
 }
 // The little switches for a finger: PING PONG and CRUSH (PedalSwitch.vue) a bigger lever over
-// 10 px words; TAPE | VINYL and PHONE (TapeEffect.vue) bigger words and slots
+// 10 px words; TAPE | VINYL (TapeEffect.vue) bigger words and slot, its telephone larger
 .pv-page.pv-fx .pedal-switch {
     width: 56px;
     min-height: var(--touch);
@@ -825,9 +825,11 @@ html.theme-sunrise & .pv-page.pv-mod .lv-ribbon.is-on {
     width: 10px;
     height: 10px;
 }
-.pv-page.pv-fx .tape-pedal.mode-vinyl .mode-switch:not(.phone-switch) .ms-lever,
-.pv-page.pv-fx .tape-pedal .phone-switch:not(.on) .ms-lever {
+.pv-page.pv-fx .tape-pedal.mode-vinyl .ms-lever {
     left: 17.5px;
+}
+.pv-page.pv-fx .tape-pedal .tel {
+    --tel-w: 84px;
 }
 
 // The lo-fi deck, for a finger: its stripe at the left with the treadle (96 × 52) over its name,

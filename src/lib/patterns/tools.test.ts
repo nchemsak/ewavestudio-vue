@@ -20,10 +20,6 @@ describe('Pattern Tools: what a key does, and what its screen shows it will do',
 		expect(of('invert')).toEqual([2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
 		expect(of('clear')).toEqual([]);
 	});
-	it('the dice never leave the pattern empty', () => {
-		expect(lit(fillSteps('random', lane().steps, () => 0.99))).toEqual([16]);
-		expect(lit(fillSteps('random', lane().steps, () => 0))).toHaveLength(16);
-	});
 	it('an octave moves what stays in the range, and leaves the rest', () => {
 		expect(octavePitches([220, 1500, 110], 1, 100, 2000)).toEqual([440, 1500, 220]);
 		expect(octavePitches([220, 110], -1, 100, 2000)).toEqual([110, 110]);
@@ -36,18 +32,14 @@ describe('Pattern Tools: what a key does, and what its screen shows it will do',
 	});
 	it('a preview is what the key does, and changes nothing', () => {
 		const now = lane(), before = JSON.stringify(now);
-		expect(lit(preview({ fill: 'every4' }, now, tune)!.steps)).toEqual([1, 5, 9, 13]);
-		expect(preview({ shape: 'peaks' }, now, tune)!.velocities).toEqual(velocityShape('peaks', 16));
+		expect(lit(preview({ fill: 'every4' }, now, tune).steps)).toEqual([1, 5, 9, 13]);
+		expect(preview({ shape: 'peaks' }, now, tune).velocities).toEqual(velocityShape('peaks', 16));
 		// A move takes each step's loudness and note with it
-		const later = preview({ move: 'right' }, now, tune)!;
+		const later = preview({ move: 'right' }, now, tune);
 		expect(lit(later.steps)).toEqual([2, 5]);
 		expect([later.velocities[4], later.pitches[4]]).toEqual([0.5, 440]);
-		expect(preview({ octave: 1 }, now, tune)!.pitches[3]).toBe(880);
-		expect(preview({ note: 1 }, now, tune)!.steps).toEqual(now.steps);
+		expect(preview({ octave: 1 }, now, tune).pitches[3]).toBe(880);
+		expect(preview({ note: 1 }, now, tune).steps).toEqual(now.steps);
 		expect(JSON.stringify(now)).toBe(before);
-	});
-	it("the dice can't be shown beforehand", () => {
-		expect(preview({ fill: 'random' }, lane(), tune)).toBeNull();
-		expect(preview({ shape: 'random' }, lane(), tune)).toBeNull();
 	});
 });

@@ -3,14 +3,14 @@
 	 maintainer's note 4 after PR 217: "hard to know what each function does") a screen shows the
 	 pattern, each step a bar as tall as it's loud with its note on it, and what a key will do while the
 	 pointer is on it, or the keyboard, before it's pressed: a step that comes is half lit, one that goes
-	 is red. Every key has a small picture of what it does. Since item 111 (A of two mockups, the
-	 maintainer's note 16 after PR 229) the keys are as large as they're used: Octave up and down beside the
-	 screen, and under it a low row of the five used least (earlier, reverse, later, a note down, a note up);
-	 and the two rows of pictures are told apart: little pads and "Quick draw", bars on a warmer cap
-	 and "Loudness". What each key does: src/lib/patterns/tools.ts -->
+	 is red. Every key has a small picture of what it does. Since item 117 (D of four mockups, the
+	 maintainer's note 9b after PR 233) Quick draw, Loudness and Octave are always in sight, and the five
+	 moves used least (earlier, later, reverse, a note up, a note down) are behind More, beside the screen: the row
+	 it opens takes its room from the screen, so no other key moves. The two dice went with it.
+	 What each key does: src/lib/patterns/tools.ts -->
 <template>
 	<div ref="root" class="pattern-tools" @pointerover="onOver" @pointerleave="pointed = null" @focusin="onFocus" @focusout="focused = null">
-		<div class="pt-live">
+		<div class="pt-live" :class="{ 'is-more': more }">
 			<div class="pt-lcd" role="img" :aria-label="`${title}, ${onCount} of ${steps.length} steps on`">
 				<span class="pt-lcd-cap" :class="{ aim: !!aim }"><b>{{ aim ? aim.says : title }}</b><span>{{ aim ? hint : stepsText }}</span></span>
 				<div class="pt-cols">
@@ -22,38 +22,32 @@
 			</div>
 
 			<!-- Drums have no notes to move: Octave and Note rest -->
-			<div class="pt-pitch" role="group" aria-label="Octave">
-				<button v-for="k in OCTAVES" :key="k.id" type="button" class="pt-btn pt-key" :data-tool="k.id" :aria-label="k.name" :disabled="noOctave"
-					:title="noOctave ? NO_NOTE : k.tip" @click="k.go"><svg viewBox="0 0 10 10" aria-hidden="true"><path :d="k.icon" /></svg>{{ k.label }}</button>
+			<div class="pt-side">
+				<div class="pt-pitch" role="group" aria-label="Octave">
+					<button v-for="k in OCTAVES" :key="k.id" type="button" class="pt-btn pt-key" :data-tool="k.id" :aria-label="k.name" :disabled="noOctave"
+						:title="noOctave ? NO_NOTE : k.tip" @click="k.go"><svg viewBox="0 0 10 10" aria-hidden="true"><path :d="k.icon" /></svg>{{ k.label }}</button>
+				</div>
+				<button type="button" class="pt-btn pt-key pt-more" :class="{ on: more }" :aria-expanded="more" :aria-controls="`${id}-moves`"
+					title="Earlier, later, reverse, and a note up or down" @click="more = !more">{{ more ? 'Less' : 'More' }}<svg viewBox="0 0 10 10" aria-hidden="true"><path
+						:d="more ? 'M1.500 7L5 3.500 8.500 7' : 'M1.500 3L5 6.500 8.500 3'" /></svg></button>
 			</div>
-			<!-- The five used least: arrows alone, as the screen says what one does before it's pressed;
-				 with their words where there's no pointer to ask it with -->
-			<div class="pt-moves" role="group" aria-label="Move">
-				<button v-for="k in MOVES" :key="k.id" type="button" class="pt-btn pt-key pt-small" :data-tool="k.id" :aria-label="k.name" :disabled="k.note && noOctave"
-					:title="k.note && noOctave ? NO_NOTE : `${k.name}: ${k.tip}`" @click="k.go"><svg viewBox="0 0 10 10" aria-hidden="true"><path :d="k.icon" /></svg><span>{{ k.label }}</span></button>
+			<div v-show="more" :id="`${id}-moves`" class="pt-moves" role="group" aria-label="Move">
+				<button v-for="k in MOVES" :key="k.id" type="button" class="pt-btn pt-key" :data-tool="k.id" :aria-label="k.name" :disabled="k.note && noOctave"
+					:title="k.note && noOctave ? NO_NOTE : `${k.name}: ${k.tip}`" @click="k.go"><svg viewBox="0 0 10 10" aria-hidden="true"><path :d="k.icon" /></svg>{{ k.label }}</button>
 			</div>
 
 			<div class="pt-row pt-fills" role="group" :aria-labelledby="`${id}-on`">
 				<span :id="`${id}-on`" class="pt-cap">Quick draw</span>
-				<template v-for="k in FILLS" :key="k.id">
-					<!-- Random steps are rolled, so a die (item 50: a button called Random until then) -->
-					<button v-if="k.id === 'random'" type="button" class="pt-die" data-tool="random" aria-label="Random steps"
-						title="Random steps: roll which steps are on (Ctrl+Z goes back)" @click="fillRolls++; fill('random')"><DiceFace :size="26" :rolls="fillRolls" :start="3" /></button>
-					<button v-else type="button" class="pt-btn pt-tile" :class="{ 'pt-danger': k.id === 'clear' }" :data-tool="k.id" @click="fill(k.id)"><svg class="pt-pads" viewBox="0 0 64 16" aria-hidden="true"><rect
-						v-for="(on, i) in k.pads" :key="i" :x="i * 8 + 0.5" y="4" width="6.4" height="8" rx="1.6" :class="{ lit: on }" /></svg>{{ k.label }}</button>
-				</template>
+				<button v-for="k in FILLS" :key="k.id" type="button" class="pt-btn pt-tile" :class="{ 'pt-danger': k.id === 'clear' }" :data-tool="k.id" @click="fill(k.id)"><svg class="pt-pads" viewBox="0 0 64 16" aria-hidden="true"><rect
+					v-for="(on, i) in k.pads" :key="i" :x="i * 8 + 0.5" y="4" width="6.4" height="8" rx="1.6" :class="{ lit: on }" /></svg>{{ k.label }}</button>
 			</div>
 			<!-- Loudness (item 87; Humanize until then). `nudge`: a card's VEL switch was turned on while
 				 every step is at full velocity, so these keys glow for a moment: they make the softer steps
 				 VEL needs -->
 			<div class="pt-row pt-loud" :class="{ 'pt-nudged': nudged }" role="group" :aria-labelledby="`${id}-loud`">
 				<span :id="`${id}-loud`" class="pt-cap">Loudness</span>
-				<template v-for="k in SHAPES" :key="k.id">
-					<button v-if="k.id === 'random'" type="button" class="pt-die" data-tool="v-random" aria-label="Random loudness"
-						title="Random loudness: roll each step's (Ctrl+Z goes back)" @click="shapeRolls++; shape('random')"><DiceFace :size="26" :rolls="shapeRolls" :start="2" /></button>
-					<button v-else type="button" class="pt-btn pt-tile" :class="{ 'pt-danger': k.id === 'reset' }" :data-tool="`v-${k.id}`" @click="shape(k.id)"><svg viewBox="0 0 48 16" aria-hidden="true"><path
-						:d="k.picture" class="lit" /></svg>{{ k.label }}</button>
-				</template>
+				<button v-for="k in SHAPES" :key="k.id" type="button" class="pt-btn pt-tile" :class="{ 'pt-danger': k.id === 'reset' }" :data-tool="`v-${k.id}`" @click="shape(k.id)"><svg viewBox="0 0 48 16" aria-hidden="true"><path
+					:d="k.picture" class="lit" /></svg>{{ k.label }}</button>
 			</div>
 		</div>
 	</div>
@@ -61,7 +55,6 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
-import DiceFace from './DiceFace.vue';
 import { VELOCITY_SHAPES, velocityShape, type VelocityShapeId } from '../lib/patterns/velocityShapes';
 import { fillSteps, preview, type FillId, type Tool } from '../lib/patterns/tools';
 import type { MoveKind } from '../lib/patterns/move';
@@ -105,7 +98,7 @@ watch(() => props.nudge, () => {
 onBeforeUnmount(() => { if (nudgeTimer) clearTimeout(nudgeTimer); });
 
 // THE KEYS START
-const fillRolls = ref(0), shapeRolls = ref(0); // the dice's tumbles
+const more = ref(false); // the five moves, out
 const fill = (id: FillId) => emit('update:steps', fillSteps(id, props.steps));
 const shape = (id: VelocityShapeId) => emit('update:velocities', velocityShape(id, props.velocities.length));
 
@@ -116,11 +109,11 @@ const FILLS: { id: FillId; label: string; pads: boolean[] }[] = [
 	{ id: 'every2', label: 'Every 2', pads: pads('10101010') },
 	{ id: 'every4', label: 'Every 4', pads: pads('10001000') },
 	{ id: 'invert', label: 'Invert', pads: pads('01110111') }, // (what Every 4 beside it leaves off)
-	{ id: 'random', label: 'Random steps', pads: [] },
 	{ id: 'clear', label: 'Clear', pads: pads('00000000') },
 ];
 const bar = (i: number, h: number) => `M${i * 3 + 0.3} ${(16 - h).toFixed(1)}h2.200v${h.toFixed(1)}h-2.200z`;
-const SHAPES = VELOCITY_SHAPES.map((s) => ({ ...s, picture: s.id === 'random' ? '' : velocityShape(s.id, 16).map((v, i) => bar(i, 1.5 + v * 14)).join('') }));
+// (Random is the small views' alone: Edit's Loudness)
+const SHAPES = VELOCITY_SHAPES.filter((s) => s.id !== 'random').map((s) => ({ ...s, picture: velocityShape(s.id, 16).map((v, i) => bar(i, 1.5 + v * 14)).join('') }));
 
 type Key = { id: string; label: string; name: string; tip: string; icon: string; tool: Tool; go: () => void; note?: boolean };
 const NO_NOTE = 'A drum hit has no note to move';
@@ -132,10 +125,10 @@ const OCTAVES: Key[] = [
 ];
 const MOVES: Key[] = [
 	{ id: 'earlier', label: 'Earlier', name: 'Shift earlier', tip: 'every step one to the left; step 1 comes round to the end', icon: LEFT, tool: { move: 'left' }, go: () => emit('move', 'left') },
-	{ id: 'reverse', label: 'Reverse', name: 'Reverse', tip: 'the pattern backwards', icon: 'M3.500 0L0 2.800l3.500 2.800V3.700h5V1.900h-5zM6.500 4.400L10 7.200 6.500 10V8.100h-5V6.300h5z', tool: { move: 'reverse' }, go: () => emit('move', 'reverse') },
 	{ id: 'later', label: 'Later', name: 'Shift later', tip: 'every step one to the right; step 16 comes round to the start', icon: RIGHT, tool: { move: 'right' }, go: () => emit('move', 'right') },
-	{ id: 'note-down', label: 'Note', name: 'Note down', tip: 'every pad one note down the scale', icon: DOWN, tool: { note: -1 }, go: () => emit('note-step', -1), note: true },
+	{ id: 'reverse', label: 'Reverse', name: 'Reverse', tip: 'the pattern backwards', icon: 'M3.500 0L0 2.800l3.500 2.800V3.700h5V1.900h-5zM6.500 4.400L10 7.200 6.500 10V8.100h-5V6.300h5z', tool: { move: 'reverse' }, go: () => emit('move', 'reverse') },
 	{ id: 'note-up', label: 'Note', name: 'Note up', tip: 'every pad one note up the scale', icon: UP, tool: { note: 1 }, go: () => emit('note-step', 1), note: true },
+	{ id: 'note-down', label: 'Note', name: 'Note down', tip: 'every pad one note down the scale', icon: DOWN, tool: { note: -1 }, go: () => emit('note-step', -1), note: true },
 ];
 // THE KEYS END
 
@@ -143,7 +136,7 @@ const MOVES: Key[] = [
 /** What each key would do, by its `data-tool`, and what the screen calls it */
 const TOOLS: Record<string, { says: string; tool: Tool }> = {};
 for (const k of FILLS) TOOLS[k.id] = { says: k.label, tool: { fill: k.id } };
-for (const k of SHAPES) TOOLS[`v-${k.id}`] = { says: k.id === 'random' ? 'Random loudness' : k.label, tool: { shape: k.id } };
+for (const k of SHAPES) TOOLS[`v-${k.id}`] = { says: k.label, tool: { shape: k.id } };
 for (const k of [...OCTAVES, ...MOVES]) TOOLS[k.id] = { says: k.name, tool: k.tool };
 
 // The key pointed at (a mouse or a pen: a finger has pressed it by then), or the one the keyboard is on
@@ -163,7 +156,7 @@ const onCount = computed(() => props.steps.filter(Boolean).length);
 const stepsText = computed(() => `${onCount.value} step${onCount.value === 1 ? '' : 's'}`);
 const same = computed(() => !!then.value && props.steps.every((on, i) => on === then.value!.steps[i]
 	&& (!on || (Math.abs(props.velocities[i] - then.value!.velocities[i]) < 0.005 && Math.abs(props.pitches[i] / then.value!.pitches[i] - 1) < 1e-4))));
-const hint = computed(() => (!then.value ? 'a new roll each time' : same.value ? 'as it is now' : aim.value?.byKey ? 'press Enter to keep it' : 'click to keep it'));
+const hint = computed(() => (same.value ? 'as it is now' : aim.value?.byKey ? 'press Enter to keep it' : 'click to keep it'));
 
 type Bar = { kind: 'on' | 'new' | 'gone' | 'off'; h: number };
 /** A bar's height, a share of the screen's: room for its note's name, then its loudness */
@@ -210,20 +203,31 @@ const cols = computed(() => {
 .theme-dark .pt-loud { --cap-hi: #453f3d; --cap-lo: #302b2b; }
 .theme-flat .pt-loud { --cap-hi: #3d362c; --cap-lo: #3d362c; }
 
-/* Beside the Melody Maker (item 83's Compose part) and in a narrow window: the screen with Octave beside
-   it, the small keys, then the two rows of pictures, each under its caption */
+/* Beside the Melody Maker (item 83's Compose part) and in a narrow window: the screen with Octave and More
+   beside it, then the two rows of pictures, each under its caption. The moves' row takes its room from
+   the screen: the pictures stay where they are */
 .pt-live {
 	flex: 1 1 auto;
 	display: grid;
-	grid-template: "screen pitch" minmax(88px, 1.35fr) "moves moves" 26px "fills fills" minmax(66px, 1fr) "loud loud" minmax(66px, 1fr) / minmax(0, 1fr) 84px;
+	grid-template: "screen side" minmax(0, 1fr) "fills fills" 71px "loud loud" 71px / minmax(0, 1fr) 92px;
 	gap: 9px 8px;
+	min-height: 288px; /* (the Compose part is as tall as the other three: --part-h) */
+}
+
+.pt-live.is-more {
+	grid-template: "screen side" minmax(0, 1fr) "moves moves" 28px "fills fills" 71px "loud loud" 71px / minmax(0, 1fr) 92px;
 }
 
 /* A tablet's Compose tab: the pictures beside them */
 @container pattern-tools (min-width: 600px) {
 	.pt-live {
-		grid-template: "screen pitch fills" 64px "screen pitch loud" 27px "moves moves loud" 28px / minmax(0, 1fr) 84px minmax(0, 1.2fr);
+		grid-template: "screen side fills" 64px "screen side loud" 64px / minmax(0, 1fr) 92px minmax(0, 1.2fr);
 		column-gap: 10px;
+		min-height: 0;
+	}
+
+	.pt-live.is-more {
+		grid-template: "screen side fills" 64px "screen side loud" 27px "moves moves loud" 28px / minmax(0, 1fr) 92px minmax(0, 1.2fr);
 	}
 }
 
@@ -341,12 +345,12 @@ const cols = computed(() => {
 	flex-direction: row-reverse;
 }
 
-.pt-small {
-	font-size: 10px;
-}
-
-@media (hover: hover) {
-	.pt-small span { display: none; }
+.pt-more svg {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
 
 .pt-tile svg {
@@ -372,8 +376,14 @@ const cols = computed(() => {
 	cursor: not-allowed;
 }
 
+.pt-side {
+	grid-area: side;
+	display: grid;
+	grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
+	gap: 7px;
+}
+
 .pt-pitch {
-	grid-area: pitch;
 	display: grid;
 	grid-template-rows: repeat(2, minmax(0, 1fr));
 	gap: 7px;
@@ -388,7 +398,7 @@ const cols = computed(() => {
 
 .pt-row {
 	display: grid;
-	grid-template: 11px minmax(0, 1fr) / repeat(4, minmax(0, 1fr)) 34px minmax(0, 1fr);
+	grid-template: 11px minmax(0, 1fr) / repeat(5, minmax(0, 1fr));
 	gap: 6px 7px;
 }
 
@@ -404,26 +414,6 @@ const cols = computed(() => {
 .pt-fills { grid-area: fills; }
 .pt-loud { grid-area: loud; }
 
-/* Random steps and loudness: the die in a key's place (item 50); it sinks a pixel when pressed */
-.pt-die {
-	display: grid;
-	place-items: center;
-	padding: 0;
-	border: 0;
-	background: none;
-	cursor: pointer;
-}
-
-.pt-die:active {
-	transform: translateY(1px);
-}
-
-.pt-die:focus-visible {
-	outline: 2px solid var(--pt-ring);
-	outline-offset: 1px;
-	border-radius: 6px;
-}
-
 /* Loudness, nudged by a VEL switch: its keys glow in the accent, twice */
 .pt-nudged .pt-btn {
 	animation: pt-nudge 1.2s ease-in-out 2;
@@ -435,23 +425,31 @@ const cols = computed(() => {
 	}
 }
 
-/* A phone held upright: Octave in a row of its own */
+/* A phone held upright: Octave and More in a row of their own, and the moves' under it */
 @container pattern-tools (max-width: 339.98px) {
 	.pt-live {
-		grid-template: "screen" 104px "pitch" 36px "moves" 32px "fills" 70px "loud" 70px / minmax(0, 1fr);
+		grid-template: "screen" 104px "side" 36px "fills" 70px "loud" 70px / minmax(0, 1fr);
+		min-height: 0;
+	}
+
+	.pt-live.is-more {
+		grid-template: "screen" 104px "side" 36px "moves" 32px "fills" 70px "loud" 70px / minmax(0, 1fr);
+	}
+
+	.pt-side {
+		grid-template: none / minmax(0, 2fr) minmax(0, 1fr);
 	}
 
 	.pt-pitch {
 		grid-template: none / repeat(2, minmax(0, 1fr));
 	}
 
-	.pt-small {
-		flex-direction: column !important;
+	.pt-moves .pt-key {
 		gap: 3px;
+		font-size: 10px;
 	}
 
 	.pt-row {
-		grid-template-columns: repeat(4, minmax(0, 1fr)) 28px minmax(0, 1fr);
 		gap: 5px;
 	}
 }

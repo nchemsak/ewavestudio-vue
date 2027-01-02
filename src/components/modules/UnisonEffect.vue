@@ -3,9 +3,10 @@
      the voices drifting apart (Detune) and where they sit left to right (Spread), and can be
      dragged: sideways for Detune, up and down for Spread (ShapePad.vue); the number of voices
      is a row of keys under the screen (a knob until PR 77); Detune and Spread are mini knobs
-     on the right. The phone's Sound page has it `compact` (PR 106): no screen. -->
+     on the right. The phone's Sound page has it `compact` (PR 106): no screen; the Full view `plain` since
+     item 117: no screen either, its knobs over its keys. -->
 <template>
-	<section class="pt-card sp-unit uni-unit" :class="{ 'is-off': !localEnabled, 'sp-compact': compact }" aria-label="Unison">
+	<section class="pt-card sp-unit uni-unit" :class="{ 'is-off': !localEnabled, 'sp-compact': compact, 'sp-plain': plain }" aria-label="Unison">
 		<div class="sp-body">
 			<button type="button" class="sp-ribbon" :class="{ 'is-on': localEnabled }" role="switch" :aria-checked="localEnabled" aria-label="Unison"
 				:title="localEnabled ? 'Unison: on' : 'Unison: off'" @click="localEnabled = !localEnabled">
@@ -14,7 +15,7 @@
 			</button>
 			<div class="sp-face">
 				<div class="sp-screencol">
-					<ShapePad v-if="!compact" :w="PAD_W" :h="PAD_H" :readout="`${localDetune}¢ · ${localSpread}%`" hint="↔ detune  ↕ spread" :touchGrip="unisonGrip" :disabled="!localEnabled"
+					<ShapePad v-if="!compact && !plain" :w="PAD_W" :h="PAD_H" :readout="`${localDetune}¢ · ${localSpread}%`" hint="↔ detune  ↕ spread" :touchGrip="unisonGrip" :disabled="!localEnabled"
 						@start="activeKnob = 'pad'" @move="onPadMove" @end="activeKnob = null">
 						<path v-for="(d, i) in waves" :key="i" :d="d" class="sp-line sp-voice" />
 						<circle v-for="(x, i) in dots" :key="'d' + i" :cx="x" :cy="PAD_H - 5" r="2.2" class="sp-dot" />
@@ -29,11 +30,13 @@
 						<Knob midi-id="unison.detune" :value-text="`${localDetune} cents`" v-model="localDetune" hideLabel size="mini" :min="0" :max="100" :step="1" :detents="[UNISON_DETUNE_DEFAULT]" label="Detune" :color="color"
 							@knobStart="activeKnob = 'detune'" @knobEnd="activeKnob = null" />
 						<span>Detune</span>
+						<span v-if="plain && activeKnob === 'detune'" class="custom-tooltip">{{ localDetune }} cents</span>
 					</div>
 					<div class="sp-mini">
 						<Knob midi-id="unison.spread" :value-text="`${localSpread}%`" v-model="localSpread" hideLabel size="mini" :min="0" :max="100" :step="1" label="Spread" :color="color"
 							@knobStart="activeKnob = 'spread'" @knobEnd="activeKnob = null" />
 						<span>Spread</span>
+						<span v-if="plain && activeKnob === 'spread'" class="custom-tooltip">{{ localSpread }}%</span>
 					</div>
 				</div>
 			</div>
@@ -58,6 +61,8 @@ const props = withDefaults(
 		showToggle?: boolean;
 		// Phone mode's Sound page (PR 106): the ribbon, the keys and the mini knobs, no screen
 		compact?: boolean;
+		// The Full view's (item 117): no screen, the knobs over the keys
+		plain?: boolean;
 	}>(),
 	{
 		enabled: false,
