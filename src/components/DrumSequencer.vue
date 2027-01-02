@@ -6110,6 +6110,9 @@ useAudioRest(audioCtx, {
 		min-width: 86px;
 	}
 
+	/* (Roll a song's list of styles, over the foot) */
+	.in-pieces .ds-transport.list-open { z-index: 1001; }
+
 	.transport-display {
 		order: -2;
 	}

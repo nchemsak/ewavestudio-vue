@@ -45,6 +45,7 @@ import { openLayers } from '../composables/useLayer';
 import { notice } from '../composables/useNotices';
 import { usePhoneMode } from '../composables/usePhoneMode';
 import { tourSeen } from '../composables/useTour';
+import { pageFloor } from '../lib/pageFloor';
 
 const props = defineProps<{
     view: TourView;
@@ -135,8 +136,12 @@ const page = reactive({ width: innerWidth, height: innerHeight });
 const spot = shallowRef<{ ring: Box; area: Box; corner: number; play: Box | null; playCorner: number; id: TourStepId } | null>(null);
 const boxOf = (el: Element): Box => { const { left, top, width, height } = el.getBoundingClientRect(); return { left, top, width, height }; };
 const drawnOnes = (q: string) => [...document.querySelectorAll<HTMLElement>(q)].filter((el) => el.getClientRects().length > 0);
-const inSight = (b: Box) => b.top >= -2 && b.left >= -2 && b.top + b.height <= innerHeight + 2 && b.left + b.width <= innerWidth + 2;
+// (a small window's foot covers the page under it, but what's on it)
+const floor = (el?: Element) => (el?.closest('.ds-foot') ? innerHeight : pageFloor());
+const inSight = (b: Box, el?: Element) => b.top >= -2 && b.left >= -2 && b.top + b.height <= floor(el) + 2 && b.left + b.width <= innerWidth + 2;
 const cornerOf = (el: Element) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8;
+
+const PLAYS = { ...TOUR_STEPS[0].at, full: '.ds-transport .tk-play, .ds-foot .tk-play' }; // (a small window has a second at its foot)
 
 const pads = computed(() => step.value.id === 'pad');
 const wide = computed(() => Math.min(page.width - 2 * edge.value, phone.value ? (pads.value || step.value.more ? 248 : 300) : pads.value && props.view === 'simple' ? 312 : 400));
@@ -167,20 +172,20 @@ function choose(ones: HTMLElement[]) {
 }
 function look() {
     page.width = innerWidth;
-    page.height = innerHeight;
     const n = noteEl.value;
     if (n?.offsetHeight) size.height = n.offsetHeight;
     const s = step.value;
     controls = drawnOnes(s.at[props.view]);
+    page.height = floor(controls[0]);
     if (!pads.value) {
         // (chosen among those out of sight too: the page moves to it)
         if (!(pick && controls.includes(pick)) || (s.id === 'jump' && isOn(pick))) pick = controls.length ? choose(controls) : null; // (a song may have come to that pattern)
         controls = pick ? [pick] : [];
     }
-    const seen = controls.map((el) => ({ el, box: boxOf(el) })).filter(({ box }) => inSight(box));
+    const seen = controls.map((el) => ({ el, box: boxOf(el) })).filter(({ el, box }) => inSight(box, el));
     if (!seen.length) { spot.value = null; return; }
-    const key = drawnOnes(TOUR_STEPS[0].at[props.view])[0];
-    const play = key && s.id !== 'play' && inSight(boxOf(key)) ? boxOf(key) : null, keep = play ? [play] : [];
+    const key = drawnOnes(PLAYS[props.view]).find((el) => inSight(boxOf(el), el));
+    const play = key && s.id !== 'play' ? boxOf(key) : null, keep = play ? [play] : [];
     let ring = seen.find(({ el }) => el === pick), area: Box;
     if (pads.value) {
         area = round(seen.map(({ box }) => box));
@@ -195,10 +200,10 @@ function look() {
         const pedal = ring.el.closest('.fx-pair > *');
         const about = pedal && s.id === 'pedal' ? [boxOf(pedal)] : s.light?.[props.view] ? drawnOnes(s.light[props.view]!).map(boxOf) : [];
         area = round([ring.box, ...about]);
-        if (s.more && !(inSight(area) && wordsFor(area, ring.box, keep).fits)) area = ring.box;
+        if (s.more && !(inSight(area, ring.el) && wordsFor(area, ring.box, keep).fits)) area = ring.box;
     }
     pick = ring.el;
-    const now = { ring: ring.box, area, corner: cornerOf(ring.el), play, playCorner: play ? cornerOf(key) : 0, id: s.id };
+    const now = { ring: ring.box, area, corner: cornerOf(ring.el), play, playCorner: play ? cornerOf(key!) : 0, id: s.id };
     if (JSON.stringify(now) !== JSON.stringify(spot.value)) spot.value = now;
 }
 
@@ -219,7 +224,7 @@ async function bring() {
     }
     if (!controls.length) { if (to) next(); return; } // (nowhere to be seen: on to the next)
     const area = pads.value ? round(controls.map(boxOf)) : boxOf(controls[0]);
-    if (inSight(area) && note.value?.fits) return;
+    if (inSight(area, controls[0]) && note.value?.fits) return;
     const by = area.top + area.height / 2 - innerHeight / 2;
     if (Math.abs(by) < 8) return;
     moving.value = true;

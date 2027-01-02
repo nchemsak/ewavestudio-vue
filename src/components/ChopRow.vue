@@ -73,6 +73,7 @@ import {
     type ChopSongBar,
 } from '../lib/machines/chop';
 import { barMove, CLIMB, cutRepeats, ECHO_STEPS, ECHOES, gateWindows, moveStart } from '../audio/chop';
+import { pageFloor } from '../lib/pageFloor';
 
 const props = defineProps<{
     chop: Chop;
@@ -110,7 +111,7 @@ function toggle(k: Kind) {
     up.value = false;
     nextTick(() => {
         const list = listEl?.getBoundingClientRect(), key = winEls[k]?.getBoundingClientRect();
-        up.value = !!list && !!key && list.bottom > window.innerHeight - 8 && key.top > list.height + 12;
+        up.value = !!list && !!key && list.bottom > pageFloor() - 8 && key.top > list.height + 12;
     });
 }
 function choose(k: Kind, v: string) {

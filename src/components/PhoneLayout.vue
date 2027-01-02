@@ -205,8 +205,8 @@
 					</div>
 					<!-- Phone mode (item 112): Sound and Pattern share a row, a tap on a name lists the six, and a dice
 						 in each. Until then Sound had the row, with arrows at its ends, and the pattern presets were in Edit -->
-					<div v-if="!play" class="pl-p-sound pl-halves">
-						<div v-for="h in halves" :key="h.id" class="pl-half">
+					<div v-if="!play" class="pl-p-sound pl-presets">
+						<div v-for="h in halves" :key="h.id" class="pl-preset" :data-kind="h.id">
 							<button type="button" class="pl-hname" aria-haspopup="dialog" :aria-label="`All ${h.id}s`" @click="list = h.id"><span class="pl-cap" aria-hidden="true">{{ h.id }} ▾</span><b>{{ h.name }}</b></button>
 							<button type="button" class="pl-dice" :aria-label="`Random ${h.id}`" :title="`Random ${h.id}`" @click="h.roll()">
 								<DiceFace :size="30" :rolls="h.rolls" :start="h.start" song />
@@ -2514,12 +2514,12 @@ function hzText(hz: number) {
 .pl-slot.queued { box-shadow: 0 2px 0 rgba(0, 0, 0, .35), inset 0 0 0 2px var(--hw-led); }
 .pl-slot:active { transform: translateY(1px); }
 /* Sound and Pattern, a half each (item 112): the name, which opens its list, and its dice in one box */
-.pl-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
-.pl-half { min-width: 0; height: var(--row); display: flex; align-items: center; border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 40%); border-radius: 10px; background: var(--pt-inset); }
+.pl-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.pl-preset { min-width: 0; height: var(--row); display: flex; align-items: center; border: 1px solid color-mix(in oklab, var(--pt-btn-border), transparent 40%); border-radius: 10px; background: var(--pt-inset); }
 .pl-hname { flex: 1; min-width: 0; height: 100%; display: grid; align-content: center; justify-items: start; gap: 1px; padding: 0 0 0 9px; border: 0; background: none; color: var(--pt-text); font: 700 13px/1.1 var(--pt-font); text-align: left; }
 .pl-hname .pl-cap { white-space: nowrap; letter-spacing: .04em; }
 .pl-hname b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.pl-half .pl-dice { flex: none; width: 42px; height: 100%; }
+.pl-preset .pl-dice { flex: none; width: 42px; height: 100%; }
 /* Edit's way to the song, a finger tall */
 .pl-build { margin-left: auto; margin-right: 8px; height: 44px; padding: 0 16px; }
 

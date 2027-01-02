@@ -36,7 +36,7 @@ export const TOUR_STEPS: TourStep[] = [
 	},
 	{
 		id: 'drums', title: 'Try the drums',
-		at: { full: '.ik-key[data-machine="drums"], .mr-row[data-machine="drums"]', simple: '.pv-mcard[data-machine="drums"]', phone: '.pl-mkey[data-machine="drums"]' },
+		at: { full: '.ik-key[data-machine="drums"], :root:not(.foot-on) .mr-row[data-machine="drums"]', simple: '.pv-mcard[data-machine="drums"]', phone: '.pl-mkey[data-machine="drums"]' },
 		sides: { full: ['right', 'below'], simple: ['right', 'below'], phone: ['below'] }, rest: 2200,
 	},
 	{
@@ -52,8 +52,8 @@ export const TOUR_STEPS: TourStep[] = [
 	},
 	{
 		id: 'sound', title: 'Change the sound', more: { page: 'play', part: 'sound' },
-		at: { full: '.ds-sound-head .head-presets', simple: '.pl-p-sound', phone: '.pl-p-sound' },
-		did: '.ds-sound-head :is(.ps-arr, .ps-dice, .ps-item), .pl-p-sound :is(.pl-arr, .pl-dice), .pl-list[aria-label="Sounds"] .pt-btn',
+		at: { full: '.ds-sound-head .head-presets', simple: '.pl-p-sound', phone: '.pl-preset[data-kind="sound"]' },
+		did: '.ds-sound-head :is(.ps-arr, .ps-dice, .ps-item), .pl-p-sound.pl-pick :is(.pl-arr, .pl-dice), .pl-preset[data-kind="sound"] .pl-dice, .pl-list[aria-label="Sounds"] .pt-btn',
 		sides: { full: ['below', 'above'], simple: ['left', 'below'], phone: ['left', 'below'] }, rest: 3500,
 	},
 	{
@@ -97,7 +97,7 @@ export const tourTitle = (s: TourStep, what = '') => (s.id === 'jump' && what ? 
 export function tourWords(id: TourStepId, { view, first, empty, drift, what = '' }: { view: TourView; first: boolean; empty: boolean; drift: boolean; what?: string }): string {
 	switch (id) {
 		case 'more': return 'A new sound, a pedal, a tune, another pattern. Or later: the tour is in here.';
-		case 'sound': return 'The arrows go through the presets. The die makes a new one.';
+		case 'sound': return view === 'phone' ? 'Its name opens the list. The die makes a new one.' : 'The arrows go through the presets. The die makes a new one.';
 		case 'pedal': return what === 'reverb' ? 'Reverb puts it in a big room.' : what === 'delay' ? 'Delay brings it back as echoes.' : what === 'tape' ? 'Lo-fi makes it old and worn.'
 			: what === 'drive' ? 'Overdrive makes it rough.' : 'They’re all on. Step on one to turn it off.';
 		case 'tune': return 'Pick a key and press Generate.';

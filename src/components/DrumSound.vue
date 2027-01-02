@@ -106,6 +106,7 @@ import { deleteKept, keepSound, kitRef, projectSounds, slotSound, soundName, ste
 import { soundHue } from '../lib/machines/drumColours';
 import { drummerPart, knobsOf } from '../lib/machines/drummer';
 import { useDrumPictures } from '../composables/useDrumPictures';
+import { pageFloor } from '../lib/pageFloor';
 
 // (a chunk of its own, with its switches: item 106)
 const DrummerCard = defineAsyncComponent(() => import('./DrummerCard.vue'));
@@ -248,7 +249,7 @@ watch(openList, (k) => {
     nextTick(() => {
         const el = listEl.value, anchor = el?.parentElement;
         if (!el || !anchor) return;
-        let top = 0, bottom = window.innerHeight;
+        let top = 0, bottom = pageFloor();
         for (let p = anchor.parentElement; p; p = p.parentElement) {
             if (getComputedStyle(p).overflowY === 'visible') continue;
             const r = p.getBoundingClientRect();

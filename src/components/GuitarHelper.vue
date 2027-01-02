@@ -75,6 +75,7 @@ import { guitar, setGuitar } from '../composables/useGuitar';
 import { useLayer } from '../composables/useLayer';
 import GuitarIcon from './GuitarIcon.vue';
 import GuitarNeck from './GuitarNeck.vue';
+import { pageFloor } from '../lib/pageFloor';
 
 const props = defineProps<{
     open: boolean;
@@ -192,7 +193,7 @@ const settings = computed((): Switch[] => [
 // The window's place START
 const LEAST = { w: 360, h: 264 }, KEPT = 'guitar-window';
 const room = ref({ w: innerWidth, h: innerHeight });
-const measure = () => { room.value = { w: document.documentElement.clientWidth, h: innerHeight }; };
+const measure = () => { room.value = { w: document.documentElement.clientWidth, h: pageFloor() }; };
 addEventListener('resize', measure);
 watch(() => props.open, measure);
 onBeforeUnmount(() => removeEventListener('resize', measure));
