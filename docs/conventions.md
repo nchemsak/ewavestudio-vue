@@ -836,7 +836,8 @@ maintainer's note 8 after PR 211: "Expand the tutorial by at least 2-4 more feat
   with room, clear of it and never over the Play key, so Stop is always in reach (they move along to Play's
   near side, if that's still by the ring). The ring is on a pad that's
   off at the edge the words are on (`padToTap()`). Where a low or narrow window has no room, the page scrolls
-  the control to the middle first; a small view on another page goes to Pads.
+  the control to the middle first; a small view on another page goes to Pads. Where it can't scroll clear (the
+  top bar of a small window, with Play right under it since item 112), they go past Play, below it.
 - **For everyone** (docs/accessibility.md): each step is spoken; Skip and Next are the first two Tab stops
   of the page (`#tour` is first in `App.vue`), but it never takes the keyboard's focus; with
   `prefers-reduced-motion` nothing pulses or slides; in high contrast the ring is a line and the words have a
