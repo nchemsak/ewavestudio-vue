@@ -161,8 +161,9 @@ took 12.3 of the 13.2 minutes (PR 161), and they ran in one job until then.
     "The type"). A press counts once it goes down: WebKit sends no click for one on a lit pad, whose light, under
     the pointer, goes as it's let go; asked for the click, the check pressed it twice, off and on again (item 100).
     `--shots=<folder>` keeps a screenshot of each. Run it alone: two at once on one computer are too slow for its waits (and one stopped half way
-    leaves its browser going for a while). Even alone it misses a step now and then, as it does on a build that passed before ("the backs didn't turn to their fronts", in PR 228, and on `main` too, one turn in four, in PR 229):
-    run it again, and look into what fails twice. It has no touch screen, so phone mode isn't
+    leaves its browser going for a while). Until item 117 even alone it missed a step about one run in four, on `main` too ("the backs didn't turn to
+    their fronts"): the page's smooth scroll to a key could start between the press and its release, which landed on a pad. It scrolls at
+    once now; still, if it misses something, run it again, and look into what fails twice. It has no touch screen, so phone mode isn't
     seen. Run it after a change to a template's markup or to what runs as the app starts, and
     for anything an iPhone or iPad does differently. Its output names the error, which a real
     device hides. On a device, Chrome's `chrome://inspect` (Start logging, then open the app in

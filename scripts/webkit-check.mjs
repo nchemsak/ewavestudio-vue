@@ -103,8 +103,10 @@ const session = await wd('POST', '/session', { capabilities: { alwaysMatch: {
 const id = session.sessionId;
 const js = (script, a = []) => wd('POST', `/session/${id}/execute/sync`, { script, args: a });
 async function click(selector) {
-	const el = await js('const e = document.querySelector(arguments[0]); if (e) e.scrollIntoView({ block: "center" }); return e;', [selector]);
+	const el = await js('const e = document.querySelector(arguments[0]); if (e) e.scrollIntoView({ block: "center", behavior: "instant" }); return e;', [selector]);
 	if (!el) throw new Error(`no ${selector}`);
+	// (at once: a smooth scroll, the page's own way, could start between the press and its release, which then
+	// landed on a pad: "the backs didn't turn to their fronts", one run in four until item 117)
 	// The page moves by itself to show a part or a back just opened, and a click that comes meanwhile
 	// fails, or lands beside it with nothing said: so once it's still, and again if it wasn't hit
 	for (let t = 1, why = 'the click landed beside it'; ; t++) {
