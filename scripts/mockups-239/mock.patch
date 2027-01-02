@@ -1,0 +1,190 @@
+diff --git a/src/components/DrumSequencer.vue b/src/components/DrumSequencer.vue
+index 6ef9aa5..87fa232 100644
+--- a/src/components/DrumSequencer.vue
++++ b/src/components/DrumSequencer.vue
+@@ -262,6 +262,8 @@
+ 					 Full view; since item 71 as the Full view lays them out, three across and the lo-fi
+ 					 deck under them (phone mode keeps four stomp boxes in a row) -->
+ 				<div class="fx-pair pedalboard pl-fx" :class="{ 'pv-page pv-fx': playActive }">
++					<div v-if="playActive && mockFx" class="fx-head"><span>Pedals for</span>
++						<div class="fx-seg"><button type="button" :class="{ on: !justNow }" @click="setJust(false)">Whole song</button><button type="button" :class="{ on: justNow }" @click="setJust(true)">Just {{ showingName }}</button></div></div>
+ 					<DelayEffect :showToggle="false" :audioCtx="audioCtx" v-model:enabled="delayEnabled"
+ 						:tempo="tempo" v-model:division="delayDivision" v-model:delayTime="delayTime"
+ 						v-model:delayFeedback="delayFeedback"
+@@ -891,10 +893,10 @@
+ 			<CableBacks v-if="backsUsed" :open="turned" :state="cableState" :clock="cableClock" :hits="playsAt" @patch="patch" />
+ 			<!-- A small window's foot (item 112): the four instruments, always in sight, and Play beside them
+ 				 while the transport's has gone over the window's top -->
+-			<div v-if="small" class="ds-foot" :class="{ 'with-play': playAway }">
++			<div v-if="small" class="ds-foot" :class="{ 'with-play': playAway || mockPh }">
+ 				<InstrumentKeys foot :machines="railMachines" :chosen="machine" :meter="meterOf" :active="viewSource.active"
+ 					@choose="chooseMachine" @toggle-mute="onRailMute" />
+-				<div class="ds-foot-play"><TransportKeys v-if="playAway" play-only :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" /></div>
++				<div class="ds-foot-play"><TransportKeys v-if="playAway || mockPh" play-only :playing="isPlaying" :step="currentStep" :rec="take.state.value" rec-text="" @play="onPlayClick" /></div>
+ 			</div>
+ 			<!-- LAYOUT END -->
+ 		</div>
+@@ -1120,6 +1122,8 @@ const NoiseScreen = defineAsyncComponent(() => import('./simple/parts').then((m)
+ // Drift's Sound cards in the Full view (item 83), Drums' (item 84) and Bass's (item 87) in every view,
+ // and Pattern Tools in Compose (item 87): always mounted, so fetched at start, beside the app
+ const DriftSound = defineAsyncComponent(() => import('./DriftSound.vue'));
++const mockPh = new URLSearchParams(location.search).get('ph');
++const mockFx = new URLSearchParams(location.search).get('fx');
+ const DrumSound = defineAsyncComponent(() => import('./DrumSound.vue'));
+ const BassSound = defineAsyncComponent(() => import('./BassSound.vue'));
+ const PedalPatterns = defineAsyncComponent(() => import('./PedalPatterns.vue'));
+diff --git a/src/components/simple/PedalSends.vue b/src/components/simple/PedalSends.vue
+index f8d6933..01cf39f 100644
+--- a/src/components/simple/PedalSends.vue
++++ b/src/components/simple/PedalSends.vue
+@@ -5,7 +5,7 @@
+ <template>
+     <div class="ps-col" role="group" aria-label="Into the pedals">
+         <div v-for="m in machines" :key="m.id" class="ps-one" :class="{ muted: m.muted }" :data-machine="m.id" :title="`How much of the ${m.name} goes into the pedals`">
+-            <span class="ps-cap" aria-hidden="true">Into the pedals</span>
++            <span class="ps-cap" aria-hidden="true">{{ mockFx ? `${m.name} FX` : 'Into the pedals' }}</span>
+             <Knob :model-value="m.pedals" :label="`${m.name} into the pedals`" hideLabel size="small" :min="0" :max="1" :step="0.01"
+                 :value-text="pct(m.pedals)" @update:model-value="(v: number) => emit('pedals', m.id, v)" />
+             <b aria-hidden="true">{{ pct(m.pedals) }}</b>
+@@ -18,6 +18,7 @@ import Knob from '../Knob.vue';
+ 
+ defineProps<{ machines: { id: string; name: string; pedals: number; muted: boolean }[] }>();
+ const emit = defineEmits<{ (e: 'pedals', id: string, v: number): void }>();
++const mockFx = new URLSearchParams(location.search).get('fx');
+ const pct = (v: number) => `${Math.round(v * 100)}%`;
+ </script>
+ 
+diff --git a/src/main.ts b/src/main.ts
+index 31b98c4..ffc388f 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -14,4 +14,7 @@ window.addEventListener('vite:preloadError', () =>
+ 
+ const app = createApp(App);
+ app.use(createPinia());
+-app.mount('#app');
+\ No newline at end of file
++app.mount('#app');
++import './mock.css';
++const Q = new URLSearchParams(location.search);
++for (const k of ['fx', 'ph', 'room']) { const v = Q.get(k); if (v) document.documentElement.classList.add(`${k}-m`, `${k}-${v}`); }
+diff --git a/src/mock.css b/src/mock.css
+new file mode 100644
+index 0000000..7b644c8
+--- /dev/null
++++ b/src/mock.css
+@@ -0,0 +1,114 @@
++/* FX page mockups: html.fx-m with .fx-a (four alike in a row, two strips), .fx-b (six alike, 3 x 2), .fx-c (five in a row, one big knob each) */
++html.fx-m .pv-page.pv-fx.pv-fx.pv-fx { --pv-gap: 16px; --band: 44px; --tread: 60px; --pv-knob: 74px; padding: 0 16px; gap: 16px !important; justify-content: stretch !important; align-content: stretch !important; grid-template-rows: none; }
++html.fx-m .fx-head { grid-column: 1 / -1 !important; width: auto !important; display: flex; align-items: center; justify-content: flex-end; gap: 12px; height: 40px; min-height: 0 !important; justify-self: end !important; font-size: 13px; color: var(--c-muted); }
++html.fx-m .fx-seg { display: flex; padding: 4px; gap: 4px; border-radius: 14px; background: color-mix(in oklab, var(--c-text) 9%, transparent); }
++html.fx-m .fx-seg button { border: 0; border-radius: 10px; padding: 0 18px; height: 34px; background: none; color: var(--c-muted); font: 700 14px var(--pt-font); }
++html.fx-m .fx-seg button.on { background: #0a6b46; color: #fff; }
++html.fx-m .pv-page.pv-fx.pv-fx.pv-fx > .knob-group, html.fx-m .pv-page.pv-fx.pv-fx.pv-fx > .fx-foot { width: auto !important; justify-self: stretch !important; min-height: 0 !important; grid-column: auto; height: 100%; }
++html.fx-m .pv-fx.pv-fx.pv-fx .knob-stack { height: 100% !important; }
++html.fx-m .pv-fx .own-key { display: none; }
++/* a pedal: its name across its top on a band, its light in it; the knobs in its face; the treadle at its foot */
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal.deck-pedal) { display: block; position: relative; width: 100%; height: 100% !important; aspect-ratio: auto; border-radius: 12px; overflow: hidden; background: linear-gradient(var(--pedal-hi), var(--pedal-lo)); box-shadow: inset 0 2px 0 rgb(255 255 255 / .4), 0 6px 14px rgb(0 0 0 / .22); }
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal)::before, html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal, .deck-pedal)::after { display: none; }
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .panel-bottom { position: absolute; inset: 0 0 auto; height: var(--band); display: flex; align-items: center; justify-content: flex-start; padding: 0 0 0 40px; border-radius: 0; background: linear-gradient(color-mix(in oklab, var(--pedal-lo) 62%, black), color-mix(in oklab, var(--pedal-lo) 48%, black)); box-shadow: none; }
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .effect-label { writing-mode: horizontal-tb; transform: none; flex: none; margin: 0; padding: 0; height: auto; font-size: 20px !important; font-weight: 700; letter-spacing: .03em; }
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .check-led { position: absolute !important; left: 16px !important; right: auto !important; top: calc(var(--band) / 2 - 6px) !important; width: 12px; height: 12px; margin: 0; z-index: 2; }
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .footswitch { position: fixed; position: absolute; left: 14px; right: 14px; top: auto; bottom: 14px; width: auto !important; height: var(--tread) !important; border-radius: 9px; }
++html.fx-m .pv-fx .panel-bottom { position: static !important; }
++html.fx-m .pv-fx .panel-bottom::before { content: ''; position: absolute; inset: 0 0 auto; height: var(--band); background: linear-gradient(color-mix(in oklab, var(--pedal-lo) 62%, black), color-mix(in oklab, var(--pedal-lo) 48%, black)); z-index: 0; }
++html.fx-m .pv-fx .effect-label { position: absolute !important; left: 40px; top: 0; line-height: var(--band); z-index: 1; }
++html.fx-m .pv-fx .footswitch::after { display: none !important; }
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .panel-top { position: absolute; inset: var(--band) 0 calc(var(--tread) + 14px); display: grid; height: auto; padding: 8px 12px !important; gap: 0; background: none; box-shadow: none; border-radius: 0; align-items: center; justify-items: center; justify-content: stretch; }
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .check-led { top: calc(var(--band) / -2 - 6px) !important; }
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .panel-top { z-index: 1; }
++html.fx-m .pv-fx .knob-label { font-size: 13px !important; margin-top: 6px !important; position: static !important; transform: none !important; width: auto !important; }
++html.fx-m .pv-fx .knob-cell { padding: 0 !important; }
++html.fx-m .pv-fx .knob-cell .knob-wrapper { display: flex !important; flex-direction: column-reverse !important; align-items: center; }
++html.fx-m .pv-fx .pedal-switch { position: static !important; width: 72px !important; grid-area: sw; gap: 9px !important; }
++html.fx-m .pv-fx .ps-slot { width: 24px !important; height: 42px !important; border-radius: 13px !important; }
++html.fx-m .pv-fx .ps-lever { width: 18px !important; height: 18px !important; left: 3px !important; top: 21px !important; }
++html.fx-m .pv-fx .ps-label { font-size: 13px !important; line-height: 13px !important; }
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .panel-seam { display: grid !important; position: absolute !important; z-index: 1; left: 14px; right: 14px; bottom: auto !important; top: calc(var(--band) + 14px); height: var(--win, 84px) !important; padding: 0 !important; background: none; box-shadow: none; }
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx :is(.delay-pedal, .drive-pedal, .reverb-pedal) .panel-seam { display: none !important; }
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .deck-window { display: flex !important; width: 100% !important; height: 100% !important; border-radius: 10px; padding: 0 18%; }
++html.fx-m .pv-fx .pump-pedal .deck-window { padding: 0 !important; }
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .deck-pedal .panel-top { top: calc(var(--band) + var(--win, 84px) + 16px); }
++html.fx-m .pv-fx .pump-says { display: block !important; font-size: 13px !important; line-height: 1.3; margin: 0; }
++html.fx-m .pv-fx .mode-switch { grid-area: mode; } html.fx-m .pv-fx .tel { grid-area: sw; }
++html.fx-m .pv-fx .tape-pedal .ms-word { font-size: 12px !important; }
++/* A: four alike, the lo-fi's strip and the ambient sounds' */
++html.fx-a .pv-page.pv-fx.pv-fx.pv-fx { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-template-rows: 40px minmax(0, 1fr) 116px 88px !important; gap: 14px !important; padding: 14px 16px; }
++html.fx-a .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .delay-pedal .panel-top { grid-template: 'time mix' 1fr 'tone sw' 1fr / 1fr 1fr; }
++html.fx-a .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .drive-pedal .panel-top { grid-template: 'drive level' 1fr 'tone sw' 1fr / 1fr 1fr; }
++html.fx-a .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .reverb-pedal .panel-top { grid-template: 'decay mix' 1fr 'tone tone' 1fr / 1fr 1fr; }
++html.fx-a .pump-pedal { --win: 92px; } html.fx-a .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .pump-pedal .panel-top { grid-template: 'amount' 1fr 'says' auto / 1fr; } html.fx-a .pv-fx .pump-pedal .knob-wrapper { width: 92px !important; }
++html.fx-a .pv-page.pv-fx.pedalboard.pv-fx.pv-fx > .knob-group:nth-of-type(6) { grid-column: 1 / -1; }
++html.fx-a .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .tape-pedal { --band: 180px; --tread: 50px; --win: 84px; }
++html.fx-a .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .tape-pedal .panel-bottom::before { inset: 0 auto 0 0; width: 180px; height: auto; }
++html.fx-a .pv-fx .tape-pedal .effect-label { line-height: 44px; } html.fx-a .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .tape-pedal .check-led { left: -364px !important; top: 16px !important; }
++html.fx-a .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .tape-pedal .footswitch { right: auto; width: 152px !important; }
++html.fx-a .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .tape-pedal .panel-seam { left: 198px; right: auto; top: 16px; width: 168px; } html.fx-a .pv-fx .tape-pedal .deck-window { padding: 0 16px !important; }
++html.fx-a .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .tape-pedal .panel-top { inset: 0 0 0 380px; grid-template: 'age wobble mode sw' 1fr / 1fr 1fr 1fr 1fr; padding: 0 20px 0 0 !important; } html.fx-a .pv-fx .tape-pedal { --pv-knob: 64px; }
++html.fx-a .pv-page.pv-fx.pv-fx.pv-fx > .fx-foot { grid-column: 1 / -1; --pv-amb-h: 88px; } html.fx-a .ambs-side { width: 180px; font-size: 20px; font-weight: 700; justify-content: flex-start; padding-left: 40px; }
++/* B: six alike */
++html.fx-b .pv-page.pv-fx.pv-fx.pv-fx { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; grid-template-rows: 40px minmax(0, 1fr) minmax(0, 1fr) !important; padding: 12px 16px 16px; }
++html.fx-b .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .delay-pedal .panel-top { grid-template: 'time tone mix sw' 1fr / 1fr 1fr 1fr 1fr; }
++html.fx-b .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .drive-pedal .panel-top { grid-template: 'drive tone level sw' 1fr / 1fr 1fr 1fr 1fr; }
++html.fx-b .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .reverb-pedal .panel-top { grid-template: 'decay tone mix' 1fr / 1fr 1fr 1fr; }
++html.fx-b .pv-page.pv-fx.pv-fx.pv-fx { --pv-knob: 70px; } html.fx-b .pump-pedal { --win: 116px; } html.fx-b .tape-pedal { --win: 70px; --tread: 46px !important; }
++html.fx-b .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .pump-pedal .panel-seam { right: 45%; } html.fx-b .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .pump-pedal .panel-top { top: var(--band); left: 55%; grid-template: 'amount' 1fr / 1fr; } html.fx-b .pv-fx .pump-pedal .knob-wrapper { width: 96px !important; } html.fx-b .pv-fx .pump-says { display: none !important; }
++html.fx-b .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .tape-pedal .panel-top { grid-template: 'age wobble mode sw' 1fr / 1fr 1fr 1fr 1fr; padding: 0 12px !important; } html.fx-b .pv-fx .tape-pedal { --pv-knob: 58px; } html.fx-b .tape-pedal .tel { --tel-w: 50px !important; }
++html.fx-b .ambs { flex-direction: column; height: 100% !important; width: 100%; border-radius: 12px; container-type: normal; } html.fx-b .ambs-side { width: auto !important; height: 44px; justify-content: flex-start; padding-left: 40px; font-size: 20px; font-weight: 700; } html.fx-b .ambs-side span { writing-mode: horizontal-tb !important; transform: none !important; font-size: 20px !important; }
++html.fx-b .ambs-mid { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr 74px; gap: 10px 10px; padding: 12px 14px 8px; align-items: stretch; } html.fx-b .ambs-key { max-width: none; height: auto; } html.fx-b .ambs-more { display: none !important; } html.fx-b .ambs-level { grid-column: span 2; max-width: none; align-self: center; height: 56px; margin: 0; } html.fx-b .ambs-turn { --pv-knob: 50px !important; font-size: 12px; }
++/* C: five in a row, each with one big knob */
++html.fx-c .pv-page.pv-fx.pv-fx.pv-fx { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; grid-template-rows: 40px minmax(0, 1fr) 96px !important; gap: 14px !important; padding: 14px 16px; --pv-knob: 62px; --tread: 72px; }
++html.fx-c .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .delay-pedal .panel-top { grid-template: 'mix mix' 1.35fr 'time tone' 1fr 'sw sw' .8fr / 1fr 1fr; } html.fx-c .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .drive-pedal .panel-top { grid-template: 'drive drive' 1.35fr 'level tone' 1fr 'sw sw' .8fr / 1fr 1fr; } html.fx-c .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .reverb-pedal .panel-top { grid-template: 'mix mix' 1.35fr 'decay tone' 1fr '. .' .8fr / 1fr 1fr; }
++html.fx-c .pv-fx :is(.delay-pedal .mix, .drive-pedal .drive, .reverb-pedal .mix, .pump-pedal .amount) .knob-wrapper { width: 118px !important; } html.fx-c .pump-pedal { --win: 110px; } html.fx-c .tape-pedal { --win: 110px; }
++html.fx-c .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .pump-pedal .panel-top { grid-template: 'amount' 1fr 'says' auto / 1fr; } html.fx-c .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .tape-pedal .panel-top { grid-template: 'age wobble' 1fr 'mode sw' 1fr / 1fr 1fr; } html.fx-c .pv-fx .tape-pedal .deck-window { padding: 0 20px !important; }
++html.fx-c .pv-page.pv-fx.pv-fx.pv-fx > .fx-foot { grid-column: 1 / -1; --pv-amb-h: 96px; } html.fx-c .ambs-side { font-size: 20px; font-weight: 700; width: 150px; }
++
++/* (the lights, each on its band) */
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .panel-bottom { background: none !important; }
++html.fx-m .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .deck-pedal .check-led { top: calc(-1 * var(--win, 84px) - 16px - 22px - 6px) !important; }
++html.fx-b .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .pump-pedal .check-led { top: -28px !important; left: calc(-122% + 16px) !important; }
++html.fx-a .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .tape-pedal .check-led { left: -364px !important; top: 16px !important; }
++html.fx-m .pv-fx .reverb-pedal .tone { grid-area: tone !important; grid-column: auto; }
++html.fx-b .reverb-pedal .tone, html.fx-c .reverb-pedal .tone { grid-column: 2 !important; grid-row: auto !important; }
++html.fx-c .reverb-pedal .tone, html.fx-c .reverb-pedal .decay { grid-row: 2 !important; }
++html.fx-b .pv-page.pv-fx.pv-fx.pv-fx { --pv-knob: 76px; }
++html.fx-b .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .panel-top { padding: 0 14px !important; }
++/* smaller pages */
++@media (max-width: 1250px) { html.fx-c .pv-page.pv-fx.pv-fx.pv-fx { --pv-knob: 50px; gap: 10px !important; } html.fx-c .pv-fx :is(.delay-pedal .mix, .drive-pedal .drive, .reverb-pedal .mix, .pump-pedal .amount) .knob-wrapper { width: 96px !important; } html.fx-c .ambs-side { width: 44px; } html.fx-c .ambs-side span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 14px; }
++  html.fx-b .pv-page.pv-fx.pv-fx.pv-fx { --pv-knob: 54px; gap: 10px !important; } html.fx-b .ambs-mid { gap: 7px; padding: 8px 10px 6px; } html.fx-b .ambs-turn { --pv-knob: 42px !important; font-size: 11px; } html.fx-b .pv-page.pv-fx.pedalboard.pv-fx.pv-fx .panel-top { padding: 0 6px !important; } html.fx-b .pv-fx .tape-pedal { --pv-knob: 50px; } html.fx-b .pv-fx .pump-pedal .knob-wrapper { width: 84px !important; } html.fx-b .pv-fx .effect-label, html.fx-b .ambs-side span { font-size: 18px !important; } }
++/* The phone's Full view: Play in the foot for good; Phone view a key in the top bar (a) or a small round one over the foot (b) */
++html.ph-m .ds-transport .tk-play { display: none !important; }
++html.ph-a .phone-back { position: absolute; z-index: 5; right: 74px; top: 34px; bottom: auto; width: 36px; height: 32px; padding: 0; justify-content: center; border: 1px solid #55504a; border-radius: 8px; font-size: 0; gap: 0; background: linear-gradient(#45413b, #2f2c28); box-shadow: 0 2px 0 #1a1816; }
++html.ph-b .phone-back { width: 44px; height: 44px; padding: 0; justify-content: center; font-size: 0; gap: 0; border-width: 1px; }
++html.ph-a .phone-back svg { width: 19px; height: 19px; }
++/* The room */
++html.room-m body { background: #120c08 url(/studio2/room.jpg) center bottom / cover no-repeat fixed !important; }
++html.room-m, html.room-m #app { background: none !important; }
++html.room-m .app-frame { position: relative; z-index: 1; }
++html.room-m .drum-sequencer { filter: drop-shadow(0 26px 26px rgb(0 0 0 / .62)) drop-shadow(0 4px 5px rgb(0 0 0 / .6)); }
++/* (the phone: what's left on one line, and the key in the top bar's own row) */
++html.ph-m .ds-transport .transport-right { width: 100%; }
++html.ph-m .ds-transport .tk { display: flex !important; flex-wrap: nowrap !important; gap: 8px !important; width: 100%; align-items: stretch; }
++html.ph-m .ds-transport .tk-plays { order: -1 !important; width: auto !important; flex: none !important; }
++html.ph-m .ds-transport .tk-songs { order: 0 !important; flex: 1 1 0 !important; width: auto !important; min-width: 0; }
++html.ph-m .ds-transport .tk-song { padding-left: 8px !important; padding-right: 2px !important; gap: 7px !important; min-width: 0; }
++html.ph-m .ds-transport .tk-rec { order: 1 !important; }
++html.ph-a .pc-name { max-width: 104px !important; text-overflow: ellipsis; overflow: hidden; }
++html.ph-a .phone-back { top: 31px; right: 68px; }
++html.room-clear, html.room-clear body { background: none transparent !important; }
++html.room-back body { background: #120c08 url(/studio2/room.jpg) center bottom / cover no-repeat fixed !important; }
++html.room-back .app-frame { zoom: .765; }
++html.room-back .drum-sequencer { filter: drop-shadow(0 26px 26px rgb(0 0 0 / .62)) drop-shadow(0 4px 5px rgb(0 0 0 / .6)); }
++/* C: room for its words */
++@media (max-width: 1250px) { html.fx-c .pv-fx .effect-label { font-size: 17px !important; left: 34px; } html.fx-c .pv-fx .pump-says { display: none !important; } }
++@media (orientation: portrait) { html.fx-b .pv-fx .tape-pedal { --win: 58px; --tread: 40px !important; } html.fx-c .pv-fx { --tread: 56px !important; } }
++html.ph-a .pc-pm .pc-name, html.ph-a .pc-name { width: 84px !important; max-width: 84px !important; flex: none !important; }
++html.ph-m .ds-transport .tk-song { justify-content: flex-start !important; }
++html[class*="room-clear"] body, html[class*="room-clear"] { background: none transparent !important; }
++html[class*="room-clear"] .drum-sequencer { filter: drop-shadow(0 26px 26px rgb(0 0 0 / .62)) drop-shadow(0 4px 5px rgb(0 0 0 / .6)); }
++html.room-clearback .app-frame { zoom: .765; }
++@media (max-width: 380px) { html.ph-m .ds-transport .tk-song :deep(svg), html.ph-m .ds-transport .tk-song > :first-child { display: none; } html.ph-a .pc-pm .pc-name, html.ph-a .pc-name { width: 66px !important; } }

@@ -1,0 +1,130 @@
+<header><div class="w">
+<div><h1>Your six notes, answered</h1>
+<p>I agree with the first five. They fit in one pull request, and I'd do it next.</p>
+<p><b>The room behind the synth works.</b> I built one in 3D to find out, and you can try it at the bottom of this page, with rain and wind. It needs a big screen to look its best.</p></div>
+<img src="img/hero.jpg" width="1280" height="720" alt="The synth standing on an old wooden table at dusk, between a lit lamp and a window with city lights">
+</div></header>
+
+<main>
+<section><div class="w">
+<h2>1. The FX page in the Simple view</h2>
+<p>You're right about all of it. The pedals are the small ones from the Full view, stretched, so the knobs stayed small and ended up far apart. Pump was squeezed in later.</p>
+<p>In all three, each pedal's name runs across its top and the knobs are bigger. Pump gets a real display. The floating "Just A" key becomes a switch at the top, <b>Whole song | Just A</b>, so you can see what it means.</p>
+<figure class="was" style="height:auto;max-width:620px"><img src="img/fx-now.jpg" width="1440" height="900" loading="lazy" alt="The FX page now"><figcaption>Now</figcaption></figure>
+<div class="pick" data-q="FX page"><b>Which layout?</b><div class="opts" id="fx" style="--m:420px"></div></div>
+<figure><img src="img/fx-tablet.jpg" width="1600" height="900" loading="lazy" alt="Layout B on a tablet, held sideways and upright"><figcaption>B on a tablet, both ways. The mockup's small sizes still need tidying.</figcaption></figure>
+<div class="pick names" data-q="Instead of Into the pedals"><b>And instead of "Into the pedals"?</b><div class="opts" id="nm" style="--m:230px"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>2. The flash on Drums' Sound page</h2>
+<p>I can see it here too. The page shows the four drums first. Then the <b>Machine | Drummer</b> strip under them arrives a moment later, and everything moves up 12 pixels to make room.</p>
+<p>The fix is to load that strip together with the page. I'll look for the same thing on the other pages.</p>
+</div></section>
+
+<section><div class="w">
+<h2>3. The Scale list that's cut off</h2>
+<p>Found it. The list always opens downward, and on a phone it goes behind the row of instruments at the bottom. Even scrolled all the way down, the last 122 pixels stay hidden.</p>
+<p>It will open upward when there's no room below it. I'll check every other list on the phone for the same fault.</p>
+</div></section>
+
+<section><div class="w">
+<h2>4 and 5. Play and "Phone view" on a phone</h2>
+<p>Yes to both. Play stays in the bottom row for good and leaves the top section. That also lets the other three buttons fit on one line, so the page gets shorter and you see the first eight pads without scrolling.</p>
+<div class="pick" data-q="Phone view key"><b>Where should "Phone view" go?</b><div class="opts" id="ph" style="--m:230px"></div></div>
+<p><mark>One exception:</mark> a phone held sideways has no bottom row in this view, so Play stays at the top there.</p>
+</div></section>
+
+<section id="night"><div class="w">
+<h2>6. A room behind the synth</h2>
+<p>I like this one. It's a picture I made from scratch, so there's nothing to license, and it's separate from the color themes, as you said. Try the buttons: the rain and the tree are really moving.</p>
+<div class="keys">
+<div>Room <button class="k" type="button" data-room="studio" aria-pressed="true">Cozy studio</button><button class="k" type="button" data-room="dungeon" aria-pressed="false">Dungeon</button><button class="k" type="button" data-room="beach" aria-pressed="false">Beach</button></div>
+<div>Weather <button class="k" type="button" data-w="raining" aria-pressed="true">Rain</button><button class="k" type="button" data-w="windy" aria-pressed="false">Wind</button></div>
+<div>Screen <button class="k" type="button" data-size="big" aria-pressed="true">Large</button><button class="k" type="button" data-size="lap" aria-pressed="false">Laptop</button><button class="k" type="button" data-size="back" aria-pressed="false">Laptop, smaller synth</button></div>
+</div>
+<div class="stage r-studio raining" id="stage"><div class="bg"><img id="room" src="img/room-studio.jpg" alt="A cozy studio at dusk: an old wooden table, a lamp, books, plants and a window"><div class="pane"><img class="tree" src="img/tree.webp" alt=""><i></i><canvas id="rain" width="960" height="540"></canvas></div><div class="fire"></div></div><img class="syn" id="syn" src="img/syn-big.webp" alt="The synth in front of it"></div>
+<p class="dimmer" style="margin-top:14px">The dungeon and the beach are quick drafts. Only the studio has weather so far.</p>
+<h3 style="margin-top:22px">What the sounds could do</h3>
+<p>Rain runs down the window. Wind bends the tree. Birds fly past, and the train's lights cross the city. Each one shows only while its sound is on in the pattern that's playing.</p>
+<h3 style="margin-top:22px">Where I'd push back</h3>
+<p><b>On a laptop the synth fills the window</b>, so you'd only see 69 pixels of room on each side. Press <b>Laptop</b> above to see it. That's why I'd add a setting that makes the synth a little smaller. The words get small then, so it would be a choice, not the default.</p>
+<p>A room would be off until someone picks one in the settings, and each picture loads only then, so nobody waits for it. It's for a computer's Full view. Phones and tablets have no space for it.</p>
+<div class="pick" data-q="Room"><b>Do you want it?</b><div class="opts" id="rm" style="--m:230px"></div></div>
+<div class="pick" data-q="Rooms" data-many="1"><b>Which rooms? Pick any number.</b><div class="opts" id="rs" style="--m:230px"></div></div>
+<div class="pick" data-q="Smaller synth setting"><b>The setting for a smaller synth, for laptops?</b><div class="opts" id="sm" style="--m:230px"></div></div>
+</div></section>
+
+<section><div class="w">
+<h2>The plan</h2>
+<ol class="plan">
+<li><b>Item 120</b>: notes 1 to 5, in one pull request.</li>
+<li><b>Item 114</b>: Help and the Quest.</li>
+<li><b>Item 121</b>: the room, if you want it.</li>
+<li><b>Item 107</b>: Chopped voices, starting with a page to listen to. If January runs short, this is the one I'd move to version 3.</li>
+<li><b>Item 58</b>: Notes for coming back.</li>
+</ol>
+</div></section>
+</main>
+
+<div class="bar"><div class="w"><span id="sum" role="status"></span><button class="cp" type="button">Copy my choices</button></div></div>
+<div id="out" hidden><p style="margin-bottom:8px">Copy this and paste it in the chat:</p><textarea id="outt" aria-label="Your choices"></textarea></div>
+<dialog id="big" aria-label="A larger picture"><button type="button">Close</button><img alt=""></dialog>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+// The choices: [answer, title, line, picture, my pick, a larger picture]
+CARDS
+const fx = l => ['fx-' + l, 1440, 900], ph = l => ['ph-' + l, 780, 1480];
+cards('fx', [
+  ['A', 'A. Four and two strips', 'The closest to now. Four pedals the same size, with lo-fi and the ambient sounds under them.', fx('a'), 0, 'fx-a'],
+  ['B', 'B. Six the same', 'Every box is one size, the ambient sounds too. The tidiest, and it fits a tablet best.', fx('b'), 1, 'fx-b'],
+  ['C', 'C. One big knob each', 'Five pedals in a row. The knob that matters most is the biggest. It gets tight on a small tablet.', fx('c'), 0, 'fx-c'],
+]);
+cards('nm', [
+  ['Synth FX', 'Synth FX', 'Then Bass FX, Drums FX and Drift FX. Short, and it says whose it is.', null, 1],
+  ['FX level', 'FX level', 'The same words on all four.'],
+  ['Effects', 'Effects', 'The plainest.'],
+]);
+cards('ph', [
+  ['A', 'A. In the top bar', 'A small key beside the settings. Nothing floats over the pads any more.', ph('a'), 1],
+  ['B', 'B. A small round button', 'Always in sight, but it still covers a pad.', ph('b')],
+]);
+$('ph').insertAdjacentHTML('afterbegin', '<figure class="was"><img src="img/ph-now.jpg" width="780" height="1480" loading="lazy" alt="The phone\'s Full view now"><figcaption>Now</figcaption></figure>');
+cards('rm', [
+  ['After the Quest', 'Yes, after the Quest', 'As item 121, in January.', null, 1],
+  ['Next', 'Yes, right after item 120', 'Before the Quest.'],
+  ['Version 3', 'Save it for version 3', ''],
+  ['No', 'No', ''],
+]);
+cards('rs', [
+  ['Cozy studio', 'Cozy studio', 'With rain, wind, birds and the train.', null, 1],
+  ['Dungeon', 'Dungeon', 'The torches flicker. Rain and moonlight outside the bars.'],
+  ['Beach', 'Beach', 'The waves move, and the palms bend in the wind.'],
+]);
+cards('sm', [['Yes', 'Yes', 'In the settings, under the room.', null, 1], ['No', 'No', 'The room is for big screens.']]);
+BIG
+
+// The room: its picture, the weather in its window, and the synth as three screens show it
+const st = $('stage'), cx = $('rain').getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const one = (sel, b) => document.querySelectorAll(sel).forEach(x => x.setAttribute('aria-pressed', x === b));
+document.querySelectorAll('[data-room]').forEach(b => b.addEventListener('click', () => { const r = b.dataset.room; one('[data-room]', b); st.classList.remove('r-studio', 'r-dungeon', 'r-beach'); st.classList.add('r-' + r); $('room').src = `img/room-${r}.jpg`; document.querySelectorAll('[data-w]').forEach(w => { w.disabled = r !== 'studio'; }); }));
+document.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => b.setAttribute('aria-pressed', st.classList.toggle(b.dataset.w))));
+document.querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => { one('[data-size]', b); st.classList.toggle('small', b.dataset.size !== 'big'); $('syn').src = `img/syn-${b.dataset.size}.webp`; }));
+const X0 = 715, Y1 = 300, rnd = (a, b) => a + Math.random() * (b - a);
+const fall = Array.from({ length: 150 }, () => ({ x: rnd(X0 - 20, 980), y: rnd(-40, Y1), v: rnd(9, 17), l: rnd(14, 38), a: rnd(.16, .5) }));
+const bead = Array.from({ length: 110 }, () => ({ x: rnd(X0, 960), y: rnd(0, Y1), r: rnd(.8, 2.7), v: Math.random() < .22 ? rnd(.25, 1.1) : 0 }));
+function rain() {
+  cx.clearRect(X0 - 40, 0, 320, 320); if (!st.classList.contains('raining')) return;
+  const lean = st.classList.contains('windy') ? .42 : .08; cx.lineWidth = 1.1; cx.lineCap = 'round';
+  for (const d of fall) { cx.strokeStyle = `rgba(214,228,255,${d.a})`; cx.beginPath(); cx.moveTo(d.x, d.y); cx.lineTo(d.x + d.l * lean, d.y - d.l); cx.stroke(); d.y += d.v; d.x -= d.v * lean; if (d.y > Y1 + 30) { d.y = rnd(-40, 0); d.x = rnd(X0 - 20, 1060); } }
+  for (const b of bead) { cx.fillStyle = 'rgba(20,28,48,.35)'; cx.beginPath(); cx.arc(b.x, b.y, b.r, 0, 7); cx.fill(); cx.fillStyle = 'rgba(235,242,255,.75)'; cx.beginPath(); cx.arc(b.x - b.r * .2, b.y + b.r * .3, b.r * .55, 0, 7); cx.fill(); if (b.v) { b.y += b.v * (Math.random() < .3 ? 3 : .4); if (b.y > Y1) { b.y = 0; b.x = rnd(X0, 960); } } }
+}
+let seen = true, last = 0; new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe(st);
+const tick = t => { if (seen && t - last > 32) { last = t; rain(); } requestAnimationFrame(tick); };
+if (calm) { rain(); document.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', rain)); } else requestAnimationFrame(tick);
+
+// The choices: kept in this browser, copied as one line
+const KEY = 'r239-picks'; let P = {};
+PICKS
