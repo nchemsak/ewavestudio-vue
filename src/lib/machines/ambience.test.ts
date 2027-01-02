@@ -181,8 +181,11 @@ describe('ambient sounds: coyotes, a stream, birds and a train, and no thunder (
 		for (const style of ALL_STYLES) for (const f of flavorsOf(style)) expect(flavorById(f.id)!.recipe.ambient?.sounds.flat() ?? [], f.id).not.toContain('thunder');
 	});
 
-	it("as loud as the first five, the train with its wheels on", () => {
+	it("as loud as the first five", () => {
 		for (const s of ['coyotes', 'stream', 'birds'] as const) { const m = made(s); expect(lufs(m.channels, m.sampleRate), s).toBeGreaterThan(-26); expect(lufs(m.channels, m.sampleRate), s).toBeLessThan(-22); expect(m.hits).toBeUndefined(); }
+	});
+
+	it('the train too, with its wheels on', () => {
 		const t = made('train'), sr = t.sampleRate, beat = Math.round((60 / 91) * sr), both = t.channels.map((c) => c.slice());
 		expect(t.hits).toHaveLength(16);
 		for (let pair = 0; (pair * 2 + 4) * beat < both[0]!.length; pair++) [0, 0.25, 0.75, 1].forEach((at, w) => {
