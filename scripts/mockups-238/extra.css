@@ -1,0 +1,10 @@
+header img{max-width:620px;border-radius:12px}
+.was{margin:0;padding:12px 14px;height:100%}.was figcaption{text-align:center;font-weight:700}
+.two{display:grid;gap:14px 20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));max-width:980px}.two figure{margin:0}.two img{width:100%;height:auto;border-radius:10px}.two figcaption{font-weight:700;text-align:center}
+.bars{max-width:820px;display:grid;gap:12px;margin:18px 0}.bars div{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;font-weight:700}
+.bars p{display:flex;gap:5px;margin:0;max-width:none}.bars i{flex:16;height:44px;border-radius:8px;background:#d8cff0;font-style:normal;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#2b2541}.bars i.b{background:#ffc9a3}.bars i u{align-self:stretch;width:18.75%;background:#d3207f;text-decoration:none;margin-right:auto}.bars i:has(u) span{margin-right:auto}
+.bars small{font-size:14px;font-weight:600;grid-column:2}
+mark{background:#ffe3a8;color:inherit;padding:1px 5px;border-radius:5px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#big img{min-width:900px}
+ol.plan{display:block;width:auto;min-width:0;max-width:760px;margin:0;padding-left:22px}ol.plan li{display:list-item;width:auto;min-width:0;margin:8px 0}
+.pick+p{margin-top:18px}
