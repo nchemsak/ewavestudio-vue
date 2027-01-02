@@ -4423,21 +4423,23 @@ test("REV on the reverb: its switch, SWELL's lengths, saved, one undo step; each
 		expect(worst).toBeLessThan(1e-3);
 	}
 
-	// Live: a short hit on step 1, then Stop before step 5. Its swell rises for the 0.5 s up to
-	// where step 5 would be and stops there (the plain reverb would ring on)
+	// Live: a short hit on step 1, then Stop before step 5. Its swell rises for the 1 s up to where step 5 would
+	// be and stops there (the plain reverb would be loudest at the start). At 60 BPM: at 120, a busy machine's audio
+	// started late, or its Stop came after step 5, and the looks below missed the swell (PR 239)
 	await importChanged(page, 'Rev-live', (d) => {
-		d.transport.tempo = 120;
+		d.transport.tempo = 60;
 		d.synth.envelope.decayMs = 60;
 		d.fx.reverb = { enabled: true, mix: 1, decay: 1.4, tone: 0.6, reverse: true, swell: 'next' };
 	});
+	const swing = (ms: number) => page.evaluate((ms) => (window as any).__swingOver(ms) as Promise<number>, ms);
 	await page.getByRole('button', { name: 'Play', exact: true }).click();
-	await page.waitForTimeout(150);
+	const early = await swing(200);
 	await page.getByRole('button', { name: 'Stop', exact: true }).click();
-	await page.waitForTimeout(60);
-	const rising = await page.evaluate(() => (window as any).__swingOver(230) as Promise<number>);
-	await page.waitForTimeout(200);
-	const after = await page.evaluate(() => (window as any).__swingOver(400) as Promise<number>);
+	const rising = await swing(900);
+	await page.waitForTimeout(400);
+	const after = await swing(400);
 	expect(rising).toBeGreaterThan(0.01);
+	expect(early).toBeLessThan(rising * 0.8);
 	expect(after).toBeLessThan(rising / 3);
 });
 
