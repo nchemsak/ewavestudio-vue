@@ -1,7 +1,7 @@
 // src/lib/machines/drums.ts
 // The Drums machine (the plan's item 5): its settings, reactive, and their factory values. Like
 // bass.ts. Four slots, each playing one sound: one of the frozen kit's four (src/audio/drumKit.ts)
-// or a sound kept from Rhythm ("Keep as drum": one hit of Rhythm's sound, rendered). The kept
+// or a sound kept from Rhythm ("Keep as drum": one hit of Rhythm's sound, rendered) or from a file. The kept
 // sounds are the project's (up to KEPT_MAX); a slot names its sound by reference ('kit:kick',
 // 'kept:3'), so a kept sound stays to be picked again when its slot changes. A Homemade song (the plan's
 // item 90) has four more of its own, made of the Synth ('made:1'; madeHits.ts).
@@ -20,7 +20,8 @@ import { drummerChanged, drummerDefaults, drummerFrom, drummerSaved, type Drumme
 
 // `snap`: the slot's Snap (src/audio/drums.ts, the plan's item 68): the start of its hits sharpened
 export type DrumSlot = { sound: string; tune: number; decay: number; level: number; muted: boolean; snap: boolean };
-export type KeptSound = SampleData & { id: string; name: string };
+// (`file`: from a file of the player's own, item 118, src/audio/drumFile.ts; else a hit of the Synth's)
+export type KeptSound = SampleData & { id: string; name: string; file?: true };
 export type Drums = {
 	slots: DrumSlot[];
 	kept: KeptSound[];
@@ -122,11 +123,13 @@ export function nextKept(kept: KeptSound[]) {
 
 /**
  * Keeps `sound` and puts it in `slot`. With KEPT_MAX of them, the oldest kept sound no
- * slot plays makes room. Returns the kept sound.
+ * slot plays makes room. `file`: it's a file's, of this name; the same one again isn't kept twice.
+ * Returns the kept sound.
  */
-export function keepSound(d: Drums, slot: number, sound: SampleData): KeptSound {
-	const kept = { ...nextKept(d.kept), data: sound.data, sampleRate: sound.sampleRate };
-	let list = [...d.kept];
+export function keepSound(d: Drums, slot: number, sound: SampleData, file?: string): KeptSound {
+	const same = file && d.kept.find((k) => k.file && k.data === sound.data);
+	const kept: KeptSound = same || { ...nextKept(d.kept), ...(file ? { name: file, file: true } : {}), data: sound.data, sampleRate: sound.sampleRate };
+	let list = d.kept.filter((k) => k !== same);
 	if (list.length >= KEPT_MAX) {
 		const used = new Set(d.slots.map((s, i) => (i === slot ? '' : s.sound)));
 		const drop = list.findIndex((k) => !used.has(k.id));
@@ -215,7 +218,7 @@ export function applyDrums(d: Drums, s: any, n: number) {
 	for (const k of Array.isArray(s?.kept) ? s.kept : []) {
 		const data = sampleFrom(k);
 		if (!data || typeof k.id !== 'string' || !/^kept:\d+$/.test(k.id) || kept.some((x) => x.id === k.id)) continue;
-		kept.push({ ...data, id: k.id, name: typeof k.name === 'string' && k.name ? k.name.slice(0, 24) : k.id.replace('kept:', 'Kept ') });
+		kept.push({ ...data, id: k.id, name: typeof k.name === 'string' && k.name ? k.name.slice(0, 24) : k.id.replace('kept:', 'Kept '), ...(k.file === true ? { file: true } : {}) });
 		if (kept.length >= KEPT_MAX) break;
 	}
 	d.kept = kept;

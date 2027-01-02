@@ -468,8 +468,8 @@ files.
   (the knobs' names never touch it). The deck for a finger: its treadle 96 × 52 over its name,
   the window with the reels (or the record) larger, AGE, WOBBLE, TAPE | VINYL and PHONE spread
   along the rest, its light in its corner. **At its foot** (`.fx-foot`, as wide as the deck), since
-  item 82: **the ambient sounds' strip** (`AmbienceStrip.vue`, 88 px: a picture key a sound for the pattern showing,
-  then Near–Far and Breathe, item 94, and their level as Stairs; docs/effects.md, "Ambient sounds") and under it
+  item 82: **the ambient sounds' strip** (`AmbienceStrip.vue`, 88 px: a picture key a sound, eight since item 118, for the pattern showing,
+  then Near–Far and Breathe, item 94, and their level as Stairs, behind "⋯" on a page under 574 px; docs/effects.md, "Ambient sounds") and under it
   the **Just B** key (item 73, way B of two mockups): the pattern showing's own pedals and levels,
   lit in its colour while it has them (docs/effects.md, "A pattern's own pedals and mix"; until item
   82 in a band of its own at the page's foot). To make room the deck is 116 px, not 140, with 14 px

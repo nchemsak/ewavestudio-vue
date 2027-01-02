@@ -216,7 +216,7 @@ export function changeEverything(st: ProjectState) {
 	const dr = st.drums;
 	// The drummer (item 106)
 	dr.drummer = { on: true, kit: 'made', style: 'dusty', busy: 0.35, room: 0.45, grit: 0.55, behind: -4, parts: [{ tune: 2.5, decay: 0.6, level: 0.5 }, { tune: -3, decay: 0.7, level: 0.4 }, { tune: 1, decay: 0.8, level: 0.3 }] };
-	dr.kept = [{ id: 'kept:2', name: 'Kept 2', data: 'AAAAAAEAAgADAA==', sampleRate: 22050 }, { id: 'kept:5', name: 'Boom', data: 'AQACAAMA', sampleRate: 48000 }];
+	dr.kept = [{ id: 'kept:2', name: 'Kept 2', data: 'AAAAAAEAAgADAA==', sampleRate: 22050 }, { id: 'kept:5', name: 'Boom', data: 'AQACAAMA', sampleRate: 48000, file: true }];
 	// and a hit made of the Synth, in slot 2 (item 90)
 	dr.made = [{ id: 'made:2', name: 'Tonk', hz: 210, wave: 'pulse', synth: { envelope: { attackMs: 2, decayMs: 120 }, filter: { cutoff: 900, resonance: 2, envAmount: 2, envDecayMs: 90 },
 		pitchEnv: { semitones: 12, decayMs: 40 }, noise: { amount: 0.3, color: 0.6, burstMs: 40 }, fm: { ratio: 2.5, index: 3 }, pulse: { width: 30 } } }];

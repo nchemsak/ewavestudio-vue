@@ -1,14 +1,14 @@
 <!-- src/components/AmbienceRow.vue -->
 <!-- The ambient sounds (the plan's item 82; look A of two placement mockups): the rail's row over
      the pattern keys, since each sound is on or off for the pattern showing: AMBIENCE, "in pattern
-     A" in its colour, a key a sound (its picture, its light in the LEDs' colour while it's on) and
-     three knobs for all of them: Level, Near-Far and Breathe (item 94). DrumSequencer applies the changes; what they play is
+     A" in its colour, a key a sound (its picture, its light in the LEDs' colour while it's on; Thunder's only in a
+     song that has it, item 118) and three knobs for all of them: Level, Near-Far and Breathe (item 94). DrumSequencer applies the changes; what they play is
      src/audio/ambience.ts. The Simple view has its own strip of them (AmbienceStrip.vue). -->
 <template>
     <div class="amb-box">
     <div class="amb-row" role="group" :aria-label="`Ambient sounds in pattern ${name}`">
         <span class="amb-cap" aria-hidden="true">Ambience<small>in pattern <b :style="slotColour(slotIndex)">{{ name }}</b></small></span>
-        <button v-for="s in AMBIENT_SOUNDS" :key="s" type="button" class="hw-cap hw-cap-sm amb-key" :class="{ 'hw-down': on.includes(s) }"
+        <button v-for="s in ambientKeys(lists)" :key="s" type="button" class="hw-cap hw-cap-sm amb-key" :class="{ 'hw-down': on.includes(s) }"
             :aria-pressed="on.includes(s) ? 'true' : 'false'" :aria-label="`${AMBIENT_NAMES[s]} in pattern ${name}`"
             :title="`${AMBIENT_NAMES[s]} in pattern ${name}: ${on.includes(s) ? 'on' : 'off'}`" @click="emit('toggle', s)">
             <svg viewBox="0 0 32 32" aria-hidden="true"><path :d="ICONS[s].line" /><path v-if="ICONS[s].solid" :d="ICONS[s].solid" class="solid" /></svg>
@@ -38,14 +38,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import Knob from './Knob.vue';
-import { AMBIENT_NAMES, AMBIENT_SOUNDS, breatheWords, distanceWords, type AmbientSound } from '../lib/machines/ambience';
+import { AMBIENT_NAMES, ambientKeys, breatheWords, distanceWords, type AmbientSound, type SlotAmbience } from '../lib/machines/ambience';
 import { SLOT_NAMES, slotColour } from '../lib/patterns/slots';
 
-const props = defineProps<{ on: readonly AmbientSound[]; slotIndex: number }>();
+const props = defineProps<{ lists: SlotAmbience; slotIndex: number }>();
 const emit = defineEmits<{ (e: 'toggle', s: AmbientSound): void }>();
 const level = defineModel<number>('level', { required: true });
 const distance = defineModel<number>('distance', { required: true });
 const breathe = defineModel<number>('breathe', { required: true });
+const on = computed(() => props.lists[props.slotIndex] ?? []);
 const name = computed(() => SLOT_NAMES[props.slotIndex]);
 const pct = computed(() => `${Math.round(level.value * 100)}%`);
 const turning = ref(''); // the knob being turned: its value over it
@@ -61,6 +62,10 @@ const ICONS: Record<AmbientSound, { line: string; solid?: string }> = {
     },
     wind: { line: 'M3 12h15.500a3.700 3.700 0 1 0-3.700-3.700M3 17h22a3.700 3.700 0 1 1-3.700 3.700M3 22h10.500a3 3 0 1 1-3 3' },
     thunder: { line: CLOUD, solid: 'M17.500 14l-5 7.500h4l-2 7 7-9h-4.200l2.200-5.500z' },
+    coyotes: { line: 'M5.500 28.500c-1.500-7.500 2-13.500 6.500-18.500L11.500 4 16 7.500 25.500 2.500l.8 3.800-5 5c1.500 5 2.500 11 2 17.200h-3.600l-1-5.500c-1.300 1.700-1.900 3.500-1.900 5.500z', solid: 'M16.200 10.200a1.200 1.200 0 1 0 2.400 0a1.200 1.200 0 1 0-2.400 0zM2.500 7.500a2.800 2.800 0 1 0 5.600 0a2.800 2.800 0 1 0-5.600 0z' },
+    stream: { line: 'M19 3c0 6-13.500 6-13.500 12.500S19 22 19 29M26.500 3c0 8.500-13.500 8.500-13.500 12.500 0 3.500 13.500 4.500 13.500 13.500' },
+    birds: { line: 'M3 26.500h26M12 26.500v-3.500M16.500 26.500v-3.500M4 20.500c3-.3 4.500-2.500 5.500-5.500C10.800 10.500 14 7 18 7a5 5 0 0 1 5 4.500l4 1.300-4 1.800c0 5-4 8.400-9 8.400-3.500 0-6.500-.7-10-2.500zM11.500 16.500c2.500 1.500 5 1 7-1', solid: 'M18.300 11.200a1.200 1.200 0 1 0 2.400 0a1.200 1.200 0 1 0-2.400 0z' },
+    train: { line: 'M12.500 3.500L5 28.500M19.500 3.500L27 28.500M10 8.500h12M8.300 14.500h15.400M6.300 21h19.400M4.500 27h23' },
 };
 </script>
 
@@ -165,10 +170,10 @@ const ICONS: Record<AmbientSound, { line: string; solid?: string }> = {
     z-index: 5;
 }
 
-/* A narrow rail: the caption over the keys */
-@container amb-row (max-width: 340px) {
-    .amb-row { flex-wrap: wrap; gap: 3px 4px; padding: 4px 6px; }
-    .amb-cap { width: 100%; }
-    .amb-cap small { display: inline; margin-left: 6px; }
+/* A narrow rail: eight keys want a row of their own, under the caption and the knobs (item 118) */
+@container amb-row (max-width: 480px) {
+    .amb-row { flex-wrap: wrap; gap: 3px 6px; padding: 4px 6px; }
+    .amb-cap { flex: 1 0 calc(100% - 165px); }
+    .amb-key { order: 1; flex-basis: 9%; }
 }
 </style>

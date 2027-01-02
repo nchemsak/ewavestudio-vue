@@ -797,7 +797,7 @@ queue, and update it in the same PR. CLAUDE.md ("These notes, and docs/") lists 
 - **Ambient sounds under some songs** (part 2, `rollAmbience()` in `src/lib/patterns/songAmbience.ts`;
   what they are: docs/effects.md, "Ambient sounds"): a style whose place has one asks for it in its
   recipe (`AMBIENT` in `recipes.ts`: rain or crickets in Lofi, waves at the Beach and in Sunset,
-  wind and thunder in Haunted, a storm in dark Trap…), in 3 to 7 of its songs in ten; the others
+  wind in Haunted; since item 118 coyotes in Float, a train in Trip hop, morning birds in Dream, a stream in Garden, and thunder in none), in 3 to 7 of its songs in ten; the others
   never have one, and without a style one song in eight does. **Mostly where the song is quiet**, its
   intro and breakdown, so it comes and goes; in three songs in ten all through (always, where there's
   neither). Their Level stays where it is (someone who turned it down

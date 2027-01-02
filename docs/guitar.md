@@ -140,8 +140,10 @@ has to be turned on in settings". Nothing else in the app mentions it, the help 
   - **"⋯"** has what's set once, the capo and which hand (item 111; in sight until then).
 - **The neck** (`GuitarNeck.vue`) lies as tablature does: the thickest string along the bottom, the neck's end at the
   left; **Lefty** turns it round. A dot for each finger, numbered as in a songbook (1 the pointer), which slides to its
-  next place as the chord changes; a dashed ring there meanwhile, solid on the last four beats. A circle is an open
-  string, a cross one that isn't played. It shows as many frets as the song's furthest chord needs, so it keeps still. As it opens, or is pulled larger, the
+  next place as the chord changes; a dashed ring there meanwhile, solid on the last four beats. A circle is an open string, a cross one that isn't played, **and that string is dimmed from end to end** (item 118, the maintainer's own
+  addition: "Can you also indicate visually by dimming the strings that shouldn't be played?"); in Play along every string is played.
+  **The frets are numbered under the neck** (item 118, note 6b after PR 234: "can you add the fret numbers either above or below the fretboard?"), in Chords and in Play
+  along: the neck's own numbers behind a capo too (on fret 1, the first is 2), those with a dot on a guitar (3, 5, 7, 9, 12) brighter; they and the fingers' numbers are never under 11 px, on the smallest phone too. It shows as many frets as the song's furthest chord needs, so it keeps still. As it opens, or is pulled larger, the
   fingers are at their places at once (item 116; they slid in from off the neck for a moment).
 - **Chords | Play along** (item 111; Solo until then, twelve frets with every note of the key, about 47 dots: "I don't quite
   understand what the Solo mode is showing. I think there is too much information"). **One place for the hand and five notes that
@@ -161,17 +163,22 @@ has to be turned on in settings". Nothing else in the app mentions it, the help 
   key change too; unless Drift's plates were changed since, then theirs, where they name a chord; with neither, the key's
   triad the Synth's and Bass's notes fit best, Bass's root counting twice; an empty pattern has the key's own chord. A
   muted instrument doesn't count.
-- **The shapes** (`src/lib/guitar.ts`, pure): open ones first, then barre shapes on the A, E or D string, the lowest on
-  the neck. A chord with a ninth or more is played as its plain seventh, and only that is shown ("Am7"; "for Am9" went in item 116, with
+- **The shapes** (`src/lib/guitar.ts`, pure, `shapeFor()`): a chord's usual shape where that's an easy one (open strings, no barre), **else a small one of
+  three or four strings** (item 118; the maintainer's note 6 after PR 234, "look like bar cords which are too difficult", and then "i like the small shapes most"). F is
+  xxx211, Bm xx0432, B♭ xx0331, F#m xxx222, Cm xx1013. Those with a string left open are written out (`SMALL_OPEN`); the rest slide (`SMALL`), the one
+  nearest the neck's end, one finger laid over two or three thin strings at the most. A diminished seventh's usual shape stays where it's the nearer, and a power
+  chord's always (two fingers). Of 1,920 rolled songs none has a hard chord left. A chord with a ninth or more is played as its plain seventh, and only that is shown ("Am7"; "for Am9" went in item 116, with
   "sounds as"). **Two chords the
   fingers play alike are one**: Am11 into Am7 isn't a change, in Chords. A diminished chord is written "dim" here, as in a
   songbook (Drift's plates write °).
 - **How many songs are easy** (24 rolled from each of the 76 recipes, an F counted as easy): in the app's first key, A, 51 %
   as they are and 69 % with the capo; in any of the twelve keys 15 % and 56 %. The rest have a barre chord or more.
+  (Counted by the usual shapes, as the capo still is, `usualShape()`: it's for the full, open chords, which ring more than the small ones.)
 - **Wanting a guitarist's opinion**: no one has played along with it yet. The shapes are the common ones.
 - Counted: `guitar/on`, `guitar/open`, `guitar/solo` (Play along, under its first name: docs/conventions.md, "Analytics").
-- Tests: `guitar.test.ts` (every shape's notes are its chord's, and a hand can hold it; the capo; the five notes, and the hand's place in every key, scale and capo) and
+- Tests: `guitar.test.ts` (every shape's notes are its chord's, and a hand can hold it; no barre chord in any key, and the easy ones as they were; the capo; the five notes, and the hand's place in every key, scale and capo) and
   `guitarSong.test.ts`; in the browser "item 98: …": off at first, turned on, kept; following a song, a jump, a loop;
   the capo and Drift's bars; a phone's four sizes, no word under 10 px and nothing past the edge; "item 116: …": the small window in
   four of the browser's, nothing behind it moved and all of it in use, its words at its smallest; dragged, pulled, by the arrows, kept;
+  "item 118: a hard chord…", a small shape, its strings dimmed, the frets' numbers, behind a capo too;
   "item 111: Play along…", the dots still and the green moving; `floatingWindow.test.ts`.

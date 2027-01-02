@@ -282,7 +282,7 @@
 						 has them; side by side on a short or narrow page (_playView.scss) -->
 					<div v-if="playActive" class="fx-foot">
 						<AmbienceStrip v-model:level="ambience.level" v-model:distance="ambience.distance" v-model:breathe="ambience.breathe"
-							:on="ambientNow" :slot-index="currentSlot" @toggle="toggleAmbientNow" />
+							:lists="slotAmbience" :slot-index="currentSlot" @toggle="toggleAmbientNow" />
 						<button type="button" role="switch" class="hw-cap hw-led-left own-key" :class="{ 'hw-down': justNow }" :style="slotColour(currentSlot)"
 							:aria-checked="justNow ? 'true' : 'false'" :title="`Pattern ${showingName}'s own pedals and levels (off: the whole song's)`"
 							@click="setJust(!justNow)">Just {{ showingName }}</button>
@@ -414,7 +414,7 @@
 				<!-- Ambient sounds (item 82; look A of two mockups): over the pattern keys, whose sounds they are -->
 				<template #ambience>
 					<AmbienceRow v-model:level="ambience.level" v-model:distance="ambience.distance" v-model:breathe="ambience.breathe"
-						:on="ambientNow" :slot-index="currentSlot" @toggle="toggleAmbientNow" />
+						:lists="slotAmbience" :slot-index="currentSlot" @toggle="toggleAmbientNow" />
 				</template>
 			</MachineRail>
 			</Teleport>
@@ -1023,7 +1023,6 @@ import PresetStepper from './PresetStepper.vue';
 import SongDisplay from './SongDisplay.vue';
 import SongKeys from './SongKeys.vue';
 import PlayedBy from './PlayedBy.vue';
-import AmbienceRow from './AmbienceRow.vue';
 import { BASS_PATTERNS, BASS_SOUNDS, bassPatternFrom, bassPatternKey, bassSoundKey, bassSoundOf, randomBassPattern, randomBassSound, type BassStep } from '../lib/machines/bassPresets';
 import BassPads from './BassPads.vue';
 import StepStrips from './StepStrips.vue';
@@ -1116,7 +1115,8 @@ const DrumSound = defineAsyncComponent(() => import('./DrumSound.vue'));
 const BassSound = defineAsyncComponent(() => import('./BassSound.vue'));
 const PedalPatterns = defineAsyncComponent(() => import('./PedalPatterns.vue'));
 // (item 106, for room in the main chunk; its place is kept until it's here)
-const ChopRow = defineAsyncComponent({ loader: () => import('./ChopRow.vue'), delay: 0, loadingComponent: () => h('div', { class: 'chop-wait', 'aria-hidden': 'true' }, [h('i')]) });
+const railRow = (loader: () => Promise<any>, place: string) => defineAsyncComponent({ loader, delay: 0, loadingComponent: () => h('div', { class: `chop-wait ${place}`, 'aria-hidden': 'true' }, [h('i')]) });
+const ChopRow = railRow(() => import('./ChopRow.vue'), 'chop-box'), AmbienceRow = railRow(() => import('./AmbienceRow.vue'), 'amb-box');
 const PatternTools = defineAsyncComponent(() => import('./PatternTools.vue'));
 // The pedals (item 105), likewise
 const pedal = (name: 'DelayEffect' | 'DriveEffect' | 'ReverbEffect' | 'TapeEffect' | 'PumpEffect') => defineAsyncComponent(() => import('./modules/pedals').then((m) => m[name] as any));
@@ -1328,7 +1328,7 @@ loadDrumKit().then((k) => { drumKit.value = k; }).catch(() => { });
 const drumHues = computed(() => drums.slots.map((_, k) => soundHue(slotSound(drums, k))));
 // (the drummer's three are its own: item 106)
 const drumNames = computed(() => drums.slots.map((_, k) => (drums.drummer.on && drummerPart(k) != null ? PART_NAMES[drummerPart(k)!]! : soundName(slotSound(drums, k), projectSounds(drums)))));
-const drumSources = computed(() => drums.slots.map((_, k) => { if (drums.drummer.on && drummerPart(k) != null) return 'Drummer'; const ref = slotSound(drums, k); return ref.startsWith('kit:') ? 'Kit' : ref.startsWith('made:') ? 'Synth' : 'Kept'; }));
+const drumSources = computed(() => drums.slots.map((_, k) => { if (drums.drummer.on && drummerPart(k) != null) return 'Drummer'; const ref = slotSound(drums, k); return ref.startsWith('kit:') ? 'Kit' : ref.startsWith('made:') ? 'Synth' : drums.kept.find((x) => x.id === ref)?.file ? 'File' : 'Kept'; }));
 // A Homemade song's own hits (item 90, madeHits.ts): rendered as the song gets them, silent until then (a
 // moment, as the kit's are); a render that fails is asked for again by the next export or song
 async function renderMadeHits() {

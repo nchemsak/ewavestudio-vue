@@ -26,7 +26,7 @@
                     @click="emit('toggle-mute', k)"></button>
                 <button type="button" class="dp-name" :aria-pressed="k === picked ? 'true' : 'false'" :aria-label="`Pick ${names[k]}`"
                     :title="k === picked ? `${names[k]}: Pattern Tools work on this row` : `Pick ${names[k]} for Pattern Tools`"
-                    @click="emit('pick', k)">{{ names[k] }}<small>{{ sources[k] }}</small></button>
+                    @click="emit('pick', k)"><span>{{ names[k] }}</span><small>{{ sources[k] }}</small></button>
             </div>
             <div v-for="(on, i) in row.steps" :key="i" class="dp-wrap" :class="{ on }">
                 <button type="button" class="dp-cell"
@@ -62,7 +62,7 @@ const props = defineProps<{
     rows: DrumRow[];
     slots: DrumSlot[];
     names: string[];   // each slot's sound's name
-    sources: string[]; // where it came from: "Kit", "Kept"
+    sources: string[]; // where it came from: "Kit", "Kept", "File"
     hues: number[];    // each slot's colour
     picked: number;
     currentStep: number;
@@ -283,6 +283,13 @@ function down(k: number, i: number, e: PointerEvent) {
     white-space: nowrap;
     overflow: hidden;
     cursor: pointer;
+}
+
+/* (a file's own name can be long: item 118) */
+.dp-name span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .dp-name small {

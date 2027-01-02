@@ -10,6 +10,9 @@
 import type { AmbientSound } from '../lib/machines/ambience';
 import { applyPulse, type PulseEvent } from './driftPulse';
 
+/** A sound made: its loop, and the train's wheels (each pair of bogies' hits after the last's) */
+export type AmbientLoop = { loop: AudioBuffer; hits?: AudioBuffer[] };
+
 /** A sound comes in and goes out over this, seconds; Stop fades it faster */
 export const AMBIENCE_FADE_S = 0.6;
 export const AMBIENCE_STOP_S = 0.25;
@@ -22,8 +25,8 @@ export const AMBIENCE_FULL = 1.2;
 export const ambienceGain = (level: number): number => Math.min(1, Math.max(0, level)) ** 2 * AMBIENCE_FULL;
 
 // The loops, each made once, when first asked for (an AudioBuffer plays in any context)
-const buffers = new Map<AmbientSound, AudioBuffer>();
-const making = new Map<AmbientSound, Promise<AudioBuffer | null>>();
+const buffers = new Map<AmbientSound, AmbientLoop>();
+const making = new Map<AmbientSound, Promise<AmbientLoop | null>>();
 /** Longest it works before the page gets a turn, ms: the notes are laid 100 ms ahead */
 const TURN_MS = 5;
 /** A turn for the page, not slowed in a hidden tab as a timer is */
@@ -33,7 +36,7 @@ const turn = () => new Promise<void>((done) => {
 	c.port2.postMessage(0);
 });
 
-async function make(sound: AmbientSound): Promise<AudioBuffer> {
+async function make(sound: AmbientSound): Promise<AmbientLoop> {
 	const { makeAmbient } = await import('./ambienceSounds');
 	const slices = makeAmbient(sound);
 	for (;;) {
@@ -41,18 +44,22 @@ async function make(sound: AmbientSound): Promise<AudioBuffer> {
 		do {
 			const x = slices.next();
 			if (x.done) {
-				const { channels, sampleRate } = x.value;
-				const b = new AudioBuffer({ length: channels[0].length, numberOfChannels: 2, sampleRate });
-				channels.forEach((c, i) => b.copyToChannel(c, i));
-				buffers.set(sound, b);
-				return b;
+				const { channels, sampleRate, hits } = x.value;
+				const buffer = (two: typeof channels) => {
+					const b = new AudioBuffer({ length: two[0].length, numberOfChannels: 2, sampleRate });
+					two.forEach((c, i) => b.copyToChannel(c, i));
+					return b;
+				};
+				const made: AmbientLoop = { loop: buffer(channels), ...(hits ? { hits: hits.map(buffer) } : {}) };
+				buffers.set(sound, made);
+				return made;
 			}
 		} while (performance.now() < end);
 		await turn();
 	}
 }
 /** A sound's loop, made the first time (null: it couldn't be fetched; asked for again, it tries again) */
-export function loadAmbient(sound: AmbientSound): Promise<AudioBuffer | null> {
+export function loadAmbient(sound: AmbientSound): Promise<AmbientLoop | null> {
 	let p = making.get(sound);
 	if (!p) {
 		p = make(sound).catch(() => { making.delete(sound); return null; });
@@ -61,7 +68,7 @@ export function loadAmbient(sound: AmbientSound): Promise<AudioBuffer | null> {
 	return p;
 }
 /** A sound's loop if it's made, else null */
-export const ambientNow = (sound: AmbientSound): AudioBuffer | null => buffers.get(sound) ?? null;
+export const ambientNow = (sound: AmbientSound): AmbientLoop | null => buffers.get(sound) ?? null;
 
 // Fades of equal power: where one ends as another starts (a loop's end folded onto its start),
 // the sound stays as loud
@@ -74,8 +81,8 @@ const FALL = RISE.slice().reverse();
 // going down to a murmur, narrower and quieter. AT_DB is what each sound needs at nine places of the knob,
 // near to far, so that rain (all highs) and thunder (hardly any) come out as loud as each other: 2 dB up at
 // Near, 5.5 down at Far. Worked out by scripts/audition-new-94/distance.py, with these filters.
-const SHELF_HZ: Record<AmbientSound, number> = { rain: 2500, waves: 2500, crickets: 2500, wind: 1200, thunder: 400 };
-const FAR_HZ: Record<AmbientSound, number> = { rain: 620, waves: 620, crickets: 2600, wind: 500, thunder: 300 };
+const SHELF_HZ: Record<AmbientSound, number> = { rain: 2500, waves: 2500, crickets: 2500, wind: 1200, thunder: 400, coyotes: 1800, stream: 2000, birds: 2500, train: 900 };
+const FAR_HZ: Record<AmbientSound, number> = { rain: 620, waves: 620, crickets: 2600, wind: 500, thunder: 300, coyotes: 900, stream: 900, birds: 2600, train: 400 };
 const NEAR_SHELF_DB = 7.2, FAR_SHELF_DB = -12;
 const AT_DB: Record<AmbientSound, readonly number[]> = {
 	rain: [-4.1, -3, -2, -1, 0, 1.9, 4.5, 8.5, 15.4],
@@ -83,6 +90,10 @@ const AT_DB: Record<AmbientSound, readonly number[]> = {
 	crickets: [-4.4, -3.3, -2.2, -1.1, 0, 1.3, 2.8, 5.9, 10],
 	wind: [-2.2, -1.5, -0.9, -0.4, 0, 0, -0.2, 0.2, 1.8],
 	thunder: [-0.6, -0.3, 0, 0, 0, -0.8, -1.7, -2.8, -3.7],
+	coyotes: [0.7, 0.6, 0.4, 0.2, 0, -1, -1.9, -2.6, -0.4],
+	stream: [-0.6, -0.3, -0.1, 0, 0, -0.7, -1.6, -2.3, -1.7],
+	birds: [-2.9, -2.2, -1.4, -0.7, 0, 0.5, 1, 1.8, 3.5],
+	train: [-0.7, -0.3, -0.1, 0, 0, -0.8, -1.8, -2.8, -3.9],
 };
 const clampSide = (d: number) => Math.min(1, Math.max(-1, d || 0));
 
@@ -153,7 +164,22 @@ export function breatheStep(gain: AudioParam, amount: number, step: number, len:
 }
 // Breathe END
 
-export type AmbientVoice = { src: AudioBufferSourceNode; fall: GainNode; place: (distance: number, t?: number) => void };
+// The train's wheels START
+/** Faster than this the pair would be a rattle: it's laid over the whole bar instead, as a train keeps its own pace */
+const TRAIN_FAST_BPM = 130;
+/** The wheel that meets a joint on step `step` of a bar (da-dum, da-dum: two bogies every two beats), which of the bar's pairs
+ * it's of, and how many of them a bar has; null: none does */
+export function trainWheel(step: number, bpm: number): { wheel: number; pair: number; pairs: number } | null {
+	const wide = bpm > TRAIN_FAST_BPM ? 2 : 1, wheel = [0, 1, 3, 4].indexOf((step / wide) % 8);
+	return wheel < 0 ? null : { wheel, pair: Math.floor(step / wide / 8), pairs: 2 / wide };
+}
+// The train's wheels END
+
+export type AmbientVoice = {
+	src: AudioBufferSourceNode; fall: GainNode; place: (distance: number, t?: number) => void;
+	/** The train's wheel, if one meets a joint on step `step` of bar `bar`, at `t` (that step's own time, swing and all) */
+	wheel?: (bar: number, step: number, t: number, bpm: number) => void;
+};
 export type AmbientStart = {
 	gain?: number; // its own (ambientGain(): an older song's)
 	fade?: number;
@@ -161,10 +187,10 @@ export type AmbientStart = {
 };
 
 /** A sound coming in at `t`, over `fade` seconds; `place()` moves it nearer or farther as it plays */
-export function startAmbient(ctx: BaseAudioContext, sound: AmbientSound, buffer: AudioBuffer, to: AudioNode, t: number,
+export function startAmbient(ctx: BaseAudioContext, sound: AmbientSound, { loop, hits }: AmbientLoop, to: AudioNode, t: number,
 	{ gain = 1, fade = AMBIENCE_FADE_S, distance = 0 }: AmbientStart = {}): AmbientVoice {
 	const src = ctx.createBufferSource();
-	src.buffer = buffer;
+	src.buffer = loop;
 	src.loop = true;
 	const rise = ctx.createGain(), fall = ctx.createGain();
 	rise.gain.value = 0;
@@ -185,7 +211,16 @@ export function startAmbient(ctx: BaseAudioContext, sound: AmbientSound, buffer:
 	src.connect(rise).connect(fall).connect(shelf).connect(low).connect(at).connect(to);
 	src.onended = () => { for (const n of [src, rise, fall, shelf, low, at]) n.disconnect(); };
 	src.start(t);
-	return { src, fall, place };
+	const wheel: AmbientVoice['wheel'] = hits && ((bar, step, at, bpm) => {
+		const w = trainWheel(step, bpm);
+		if (!w) return;
+		const hit = ctx.createBufferSource();
+		hit.buffer = hits[(((bar * w.pairs + w.pair) * 4) + w.wheel) % hits.length]!;
+		hit.connect(rise);
+		hit.onended = () => hit.disconnect();
+		hit.start(Math.max(t, at));
+	});
+	return { src, fall, place, wheel };
 }
 /** ...and going out from `t`, over `fade` seconds (once: a sound that comes back is a new voice) */
 export function stopAmbient(v: AmbientVoice, t: number, fade = AMBIENCE_FADE_S) {

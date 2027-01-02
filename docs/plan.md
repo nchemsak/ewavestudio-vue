@@ -49,7 +49,7 @@ item 98: docs/guitar.md, "The guitar helper"; what it lacks is v3's.)
 Put off after PR 161 (the maintainer's call: not sure yet that 44 and 45 are worth it, and
 the upgrades later too; ask before starting one):
 
-44. **Load a sound from a file** (the Drums slots' half is item 118 since the review after PR 233; the Sample strip's is still here): a file dropped (or picked) on the Sample strip or a Drums slot,
+44. **Load a sound from a file** (the Drums slots' half was item 118, done: docs/drums.md, "Your own file"; the Sample strip's is still here): a file dropped (or picked) on the Sample strip,
     trimmed and kept as a recording is (a few seconds at most: it's saved in the project); offline,
     any library. Instead of a dice that fetches random sounds from an online library (the
     maintainer's idea): Freesound needs an API key, which would sit in the page, a limit (reported
@@ -770,6 +770,11 @@ A, C. Small window: B. Tablet: A. Telephone: B. Guitar chords: Small shapes. Pla
 Decided in item 117 (Claude's, in building it): **the Sound layout is the same one at every width of the Full view**, not only on a computer's; **More closes again**
 on the next visit, as the five moves are the ones used least; **Noise's list stays open** until it's pressed away from, so two layouts can be
 compared; the cord **makes way for a long song's name**, which keeps its 50 letters.
+
+Decided in item 118 (Claude's, in building it): **thunder's key shows only in a song that has it**, so an old song can turn it off; **in a narrow Simple view the strip's knobs and level are behind "⋯"**,
+so each of the eight keys stays as large as a finger; **Roll a song uses the four new sounds** where they were heard to fit (Float, Trip hop, Dream, Garden), and no thunder; **the train's
+wheels go half as often over 130 BPM**; **a file is no louder than the kit's Kick**, as the maintainer asked of new sounds before, and the one it replaces in a slot stays in the list until it's deleted
+there; **the capo is still worked out from the usual shapes**, as the small ones leave nothing for it to make easier.
 
 **What "done" means for v2** (the page after PR 206's list; until it's met only faults get in, and new ideas go to
 v3): a song can be rolled, changed, saved and exported with the keyboard alone, in the Full view and

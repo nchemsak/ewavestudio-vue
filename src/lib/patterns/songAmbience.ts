@@ -1,7 +1,7 @@
 // src/lib/patterns/songAmbience.ts
 // The ambient sounds Roll a song puts under some songs (the plan's item 82, part 2;
 // docs/patterns.md, "Songs that keep changing"): one more way a song changes as it goes. A style
-// whose place has one (rain under lo-fi, waves at the beach, thunder in a haunted house) asks for
+// whose place has one (rain under lo-fi, waves at the beach, wind in a haunted house) asks for
 // it in its recipe (recipes.ts's AMBIENT); without a style, one song in eight. Mostly where the
 // song is quiet, its intro and breakdown, so it comes and goes; sometimes all through. Pure.
 import type { AmbientSound, SlotAmbience } from '../machines/ambience';

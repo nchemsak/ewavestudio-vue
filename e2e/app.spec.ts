@@ -14193,7 +14193,7 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 	await expect(list).toBeVisible();
 	await expect(list.getByRole('option', { name: 'Metal', exact: true })).toHaveCount(0);
 	await expect(list.getByRole('option', { name: 'Tin hat', exact: true })).toHaveCount(0);
-	expect((await list.getByRole('option').allInnerTexts()).map((n) => n.trim())).toEqual(['Kick', 'Sub', 'Sub click', 'Round', 'Snare', 'Crack', 'Clap', 'Rim', 'Pang',
+	expect((await list.getByRole('option').allInnerTexts()).map((n) => n.trim())).toEqual(['Your own file…', 'Kick', 'Sub', 'Sub click', 'Round', 'Snare', 'Crack', 'Clap', 'Rim', 'Pang',
 		'Tom', 'Conga', 'Wood', 'Shaker', 'Hat', 'Open hat', 'Crash', 'China', 'Sizzle']);
 	await expect(list.getByRole('option', { name: 'Conga', exact: true })).toBeVisible();
 	await page.keyboard.press('Escape');
@@ -14280,6 +14280,93 @@ test('item 68: the Crack beside the Snare, heard, in a slot\'s list and the MIDI
 	const files = unzip(zip.bytes);
 	const midi = files[Object.keys(files).find((k) => k.endsWith('.mid'))!];
 	expect(midiNoteOns(midi, 0x99).filter(([n]) => n === 40)).toHaveLength(1);
+});
+
+/** A sound file: silence, then a hit of `hz` that dies away over `seconds` */
+function hitFile(hz: number, seconds: number, { before = 0.5, fall = 12, amp = 0.2 } = {}) {
+	const sr = 44100, n = Math.round((before + seconds) * sr), b = Buffer.alloc(44 + n * 2);
+	b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+	b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+	for (let i = Math.round(before * sr); i < n; i++) { const t = i / sr - before; b.writeInt16LE(Math.round(Math.sin(2 * Math.PI * hz * t) * amp * Math.exp(-t * fall) * 32767), 44 + i * 2); }
+	return b;
+}
+test('item 118: your own file in a Drums slot, picked or dropped: heard, in the song, one undo step, named after the file; what can\'t be used is said on the slot', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 1000 });
+	await showKey(page, 'Drums').click();
+	await openPart(page, 'Sound');
+	await page.waitForTimeout(SETTLED);
+	const slot = (k: number) => page.getByRole('group', { name: `Drum slot ${k}`, exact: true }), list = (k: number) => page.getByRole('listbox', { name: `Slot ${k} sound` });
+	const heard = () => page.evaluate(() => (window as any).__peakOver(300) as Promise<number>);
+	const pick = async (k: number, file: { name: string; mimeType: string; buffer: Buffer }) => {
+		await slot(k).getByRole('button', { name: new RegExp(`^Slot ${k} sound:`) }).click();
+		const own = list(k).getByRole('option').first();
+		await expect(own).toHaveText('Your own file…');
+		const [chooser] = await Promise.all([page.waitForEvent('filechooser'), own.click()]);
+		expect(chooser.isMultiple()).toBe(false);
+		await chooser.setFiles(file);
+	};
+	const wav = (name: string, buffer: Buffer) => ({ name, mimeType: 'audio/wav', buffer });
+	await pick(2, wav('Oak_door.wav', hitFile(300, 0.6)));
+	await expect(slot(2).getByRole('button', { name: 'Hear slot 2: Oak door' })).toBeVisible();
+	expect(await heard()).toBeGreaterThan(0.02);
+	await expect(list(2)).toBeHidden();
+	await expect(spoken(page)).toHaveText('Oak door in slot 2');
+	expect(await page.evaluate(() => (window as any).__counted)).toContain('tool/drum_file');
+	await expect(page.locator('.step-card')).toContainText('File'); // (where it's from, on its row)
+	await page.waitForTimeout(SETTLED);
+	// Dropped on a slot: one that goes on too long is cut to its first 5 seconds
+	const drop = (k: number | null, name: string, b: Buffer) => page.evaluate(({ k, name, b64 }) => {
+		const data = new DataTransfer();
+		data.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], name, { type: 'audio/wav' }));
+		const at = k ? document.querySelectorAll('.ds-sound .dsl')[k - 1]!.querySelector('.dsl-screen')! : document.querySelector('.ds-instruments')!;
+		const send = (type: string) => { const e = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }); at.dispatchEvent(e); return e.defaultPrevented; };
+		const over = send('dragover');
+		return new Promise<unknown[]>((done) => requestAnimationFrame(() => { const words = at.textContent!.trim(); done([over, words, send('drop')]); }));
+	}, { k, name, b64: b.toString('base64') });
+	expect(await drop(4, 'Long tone.wav', hitFile(220, 7, { before: 0, fall: 0.1 }))).toEqual([true, 'DROP IT HERE', true]);
+	await expect(slot(4).getByRole('button', { name: 'Hear slot 4: Long tone' })).toBeVisible();
+	await expect(slot(4)).toContainText('ITS FIRST 5 S');
+	await expect(slot(4)).not.toContainText('ITS FIRST 5 S', { timeout: 6000 });
+	// Beside the slots it does nothing, and the browser doesn't leave the app for it
+	expect((await drop(null, 'Elsewhere.wav', hitFile(300, 0.2)))[2]).toBe(true);
+	// What can't be used is said there, and the slot keeps its sound
+	await page.waitForTimeout(SETTLED);
+	await pick(1, { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a sound') });
+	await expect(slot(1)).toContainText("CAN'T PLAY IT");
+	await pick(1, wav('hush.wav', hitFile(300, 0.2, { amp: 0 })));
+	await expect(slot(1)).toContainText('SILENT');
+	await drop(3, 'huge.wav', Buffer.alloc(10 * 1024 * 1024 + 1));
+	await expect(slot(3)).toContainText('OVER 10 MB');
+	await expect(slot(1).getByRole('button', { name: 'Hear slot 1: Kick' })).toBeVisible();
+	// In the song: both, with their names
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.drums;
+	const d = await saved();
+	expect(d.kept.map((k: any) => [k.id, k.name, k.file, k.sampleRate])).toEqual([['kept:1', 'Oak door', true, 44100], ['kept:2', 'Long tone', true, 44100]]);
+	expect(d.slots.map((x: any) => x.sound)).toEqual(['kit:kick', 'kept:1', 'kit:tom', 'kept:2']);
+	expect(d.kept[1].data.length / (44100 * 2 * 4 / 3)).toBeCloseTo(5, 1);
+	// The same file again isn't kept twice
+	await drop(3, 'Oak_door.wav', hitFile(300, 0.6));
+	await expect(slot(3).getByRole('button', { name: 'Hear slot 3: Oak door' })).toBeVisible();
+	expect((await saved()).kept).toHaveLength(2);
+	// One undo step each
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(slot(3).getByRole('button', { name: 'Hear slot 3: Tom' })).toBeVisible();
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(slot(4).getByRole('button', { name: 'Hear slot 4: Hat' })).toBeVisible();
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	// In every slot's list, under its own heading, to delete there
+	await slot(1).getByRole('button', { name: /^Slot 1 sound:/ }).click();
+	await expect(list(1)).toContainText('Your files');
+	await expect(list(1)).not.toContainText('Kept from Synth');
+	await list(1).getByRole('button', { name: 'Delete Oak door' }).click();
+	await expect(slot(2).getByRole('button', { name: 'Hear slot 2: Snare' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	// It plays in the song, and in an export
+	await importChanged(page, 'Own file', (x) => { x.patterns.slots[0] = null; x.drums.lane.rows = x.drums.lane.rows.map((r: any, k: number) => ({ ...r, steps: r.steps.map((_: boolean, i: number) => k === 3 && i === 0) })); });
+	await openPart(page, 'Song');
+	const files = unzip((await exportAudio(page, { bars: 1, ending: 'To loop', mix: false, stems: false, machineStems: true, midi: false, oneShot: false, normalize: false })).bytes);
+	expect(wavWindow(files[Object.keys(files).find((k) => k.endsWith('_drums.wav'))!], 0.5, 1.5).peak).toBeGreaterThan(0.02);
 });
 
 test('Keep as drum: a hit of Rhythm\'s sound in a slot and in every slot\'s list, one undo step; deleted there; saved. Bass\'s screen plays its note', async ({ page }) => {
@@ -19288,7 +19375,7 @@ test('item 73: live, B\'s own delay starts at B\'s bar line, not when the lane s
 // Ambient sounds (item 82, part 2) START
 // The maintainer: "make sure there is a level control … and that each sound can be turned on or off
 // for a pattern"; the Full view's row over the pattern keys is look A of two mockups.
-const AMBIENT = ['Rain', 'Waves', 'Crickets', 'Wind', 'Thunder'];
+const AMBIENT = ['Rain', 'Waves', 'Crickets', 'Wind', 'Coyotes', 'Stream', 'Morning birds', 'Train tracks'];
 const ambientKey = (page: Page, sound: string, pattern: string) => page.locator('.amb-row').getByRole('button', { name: `${sound} in pattern ${pattern}`, exact: true });
 /** Notes each ambient sound's loop (16 to 24 s) as it starts, in `__loops`: when, and when it was laid */
 const watchLoops = (page: Page) => page.evaluate(() => {
@@ -19306,6 +19393,7 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data;
 	await openPart(page, 'Song');
 	for (const n of AMBIENT) await expect(ambientKey(page, n, 'A')).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.locator('.amb-key')).toHaveCount(8); // (thunder left the keys in item 118)
 	// Between Chop's row and the song's cells (the pattern keys are on the part's top line since item 96)
 	const y = async (q: string) => (await page.locator(q).boundingBox())!.y;
 	expect(await y('.amb-row')).toBeGreaterThan(await y('.chop-row'));
@@ -19323,12 +19411,12 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	await slotButton(page, 'B').click();
 	for (const n of AMBIENT) await expect(ambientKey(page, n, 'B')).toHaveAttribute('aria-pressed', 'false');
 	await page.waitForTimeout(SETTLED);
-	await ambientKey(page, 'Thunder', 'B').click();
+	await ambientKey(page, 'Coyotes', 'B').click();
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Undo', exact: true }).click();
-	await expect(ambientKey(page, 'Thunder', 'B')).toHaveAttribute('aria-pressed', 'false');
+	await expect(ambientKey(page, 'Coyotes', 'B')).toHaveAttribute('aria-pressed', 'false');
 	await page.getByRole('button', { name: 'Redo', exact: true }).click();
-	await expect(ambientKey(page, 'Thunder', 'B')).toHaveAttribute('aria-pressed', 'true');
+	await expect(ambientKey(page, 'Coyotes', 'B')).toHaveAttribute('aria-pressed', 'true');
 	// Level: 30 % until it's turned (50 until item 85: most of them were too loud)
 	const level = page.locator('.amb-row').getByRole('slider', { name: 'Ambience level' });
 	await expect(level).toHaveAttribute('aria-valuetext', '30%');
@@ -19337,7 +19425,7 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	await expect(level).toHaveAttribute('aria-valuetext', '100%');
 	await page.waitForTimeout(SETTLED);
 	d = await saved();
-	expect(d.patterns.ambience).toEqual([['rain', 'crickets'], ['thunder'], null, null, null, null]);
+	expect(d.patterns.ambience).toEqual([['rain', 'crickets'], ['coyotes'], null, null, null, null]);
 	expect(d.ambience).toEqual({ level: 1, even: true }); // (even: item 87's levels for the crickets and thunder)
 	// Near-Far and Breathe (item 94), at rest in the middle until they're turned
 	const near = page.locator('.amb-row').getByRole('slider', { name: 'Ambience near to far' }), breathe = page.locator('.amb-row').getByRole('slider', { name: 'Ambience breathe' });
@@ -19371,6 +19459,13 @@ test('item 82: a key for each ambient sound, on or off for the pattern showing (
 	await expect(level).toHaveAttribute('aria-valuetext', '20%');
 	await expect(near).toHaveAttribute('aria-valuetext', 'Middle');
 	expect((await saved()).ambience).toEqual({ level: 0.2 }); // (saved before item 87: it keeps the levels it had)
+	// One saved with thunder, which has no key since item 118, has one: it plays, and can be switched off
+	await expect(ambientKey(page, 'Thunder', 'A')).toHaveCount(0);
+	await importChanged(page, 'With thunder', (x) => { x.patterns.ambience = [['rain', 'thunder'], ['thunder']]; });
+	await expect(ambientKey(page, 'Thunder', 'A')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('.amb-key')).toHaveCount(9);
+	await ambientKey(page, 'Thunder', 'A').click();
+	await expect(ambientKey(page, 'Thunder', 'A')).toHaveAttribute('aria-pressed', 'false'); // (B still has it)
 	await chooseFromFileMenu(page, 'New song');
 	await expect(page.locator('.amb-key[aria-pressed="true"]')).toHaveCount(0);
 	await expect(level).toHaveAttribute('aria-valuetext', '30%');
@@ -19435,6 +19530,41 @@ test('item 82: live, a pattern\'s sound comes in at its bar line and goes out at
 	expect(await page.evaluate(() => (window as any).__swingOver(700))).toBeGreaterThan(0.02);
 	await page.waitForTimeout(2300);
 	expect(await page.evaluate(() => (window as any).__swingOver(300))).toBeLessThan(1e-3);
+});
+
+test('item 118: the train keeps the song\'s time, live and exported: da-dum, da-dum on the beat, swing and all; none once it\'s off', async ({ page }) => {
+	await setTempo(page, 120);
+	const song = (more: (d: any) => void) => importChanged(page, 'Train', (d) => { d.patterns.slots[0] = null; d.patterns.chainOn = false; d.patterns.ambience = [['train']]; d.ambience = { level: 1, even: true }; more(d); });
+	await song((d) => { d.transport.swing = 0.3; });
+	await page.waitForTimeout(2000); // the train is made
+	await page.evaluate(() => {
+		const w = window as any, start = AudioBufferSourceNode.prototype.start;
+		w.__wheels = [];
+		AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, when = 0, ...rest: any[]) {
+			if (!this.loop && Math.abs(this.buffer!.duration - 0.93) < 0.001 && this.context instanceof AudioContext) w.__wheels.push(when);
+			return (start as any).call(this, when, ...rest);
+		};
+	});
+	await page.getByRole('button', { name: 'Play', exact: true }).click();
+	await expect.poll(() => page.evaluate(() => (window as any).__wheels.length), { timeout: 8000 }).toBeGreaterThan(8);
+	const at: number[] = await page.evaluate(() => (window as any).__wheels.slice(0, 9).map((t: number) => (t - (window as any).__wheels[0]) / 0.125));
+	[0, 1.3, 3.3, 4, 8, 9.3, 11.3, 12, 16].forEach((step, i) => expect(at[i], `wheel ${i}`).toBeCloseTo(step, 2));
+	// Switched off while it plays: no more of them
+	await openPart(page, 'Song');
+	await ambientKey(page, 'Train tracks', 'A').click();
+	await page.waitForTimeout(400);
+	const n = await page.evaluate(() => (window as any).__wheels.length);
+	await page.waitForTimeout(1200);
+	expect(await page.evaluate(() => (window as any).__wheels.length)).toBe(n);
+	await page.getByRole('button', { name: 'Stop', exact: true }).click();
+	// The same in a loop's stem, its first beat as loud as its third: nothing is missing round its seam
+	await song((d) => { d.transport.swing = 0; });
+	const files = unzip((await exportAudio(page, { ending: 'To loop', mix: false, stems: false, machineStems: true, midi: false, oneShot: false, normalize: false })).bytes);
+	const train = files[Object.keys(files).find((k) => /_ambience\.wav$/i.test(k))!];
+	const hit = (t: number) => wavWindow(train, t, t + 0.08).rms, still = (hit(0.27) + hit(1.27)) / 2;
+	for (const t of [0, 0.125, 0.375, 0.5, 1, 1.125, 1.375, 1.5]) expect(hit(t) / still, `at ${t} s`).toBeGreaterThan(1.3);
+	expect(hit(0) / hit(1)).toBeGreaterThan(0.7);
+	expect(hit(0) / hit(1)).toBeLessThan(1.4);
 });
 
 test('item 82: exported, the sound plays in its pattern\'s bars, round the pedals; a stem of its own, and the stems add up, a loop\'s too', async ({ page }) => {
@@ -19530,31 +19660,38 @@ test('item 82: the Simple view\'s FX page has them on a strip under the lo-fi de
 			const letter = w.getBoundingClientRect().width / w.textContent!.length;
 			(w as HTMLElement).style.letterSpacing = `${Math.max(0, Math.round(letter) - letter)}px`;
 		}));
-		const m = await page.evaluate(() => {
+		const measure = () => page.evaluate(() => {
 			const box = (e: Element) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
 			const pg = document.querySelector('.pv-page.pv-fx')!;
 			return {
 				page: box(pg), deck: box(pg.querySelector('.tape-pedal.is-deck .panel-bottom')!), pedals: [...pg.children].slice(0, 3).map(box),
-				reverb: box(pg.querySelector('.reverb-pedal')!), keys: [...pg.querySelectorAll('.ambs-key, .ambs-turn, .ambs .pv-stairs, .own-key')].map(box), strip: box(pg.querySelector('.ambs')!),
+				reverb: box(pg.querySelector('.reverb-pedal')!), keys: [...pg.querySelectorAll('.ambs-key, .ambs-turn, .ambs .pv-stairs, .own-key')].filter((e) => e.getClientRects().length).map(box), strip: box(pg.querySelector('.ambs')!),
 				scrolls: document.documentElement.scrollHeight > innerHeight + 1,
 			};
 		});
-		const at = `${width} x ${height}`;
-		expect(m.scrolls, at).toBe(false);
-		expect(m.keys, at).toHaveLength(9);
-		m.keys.forEach((k, i) => {
-			expect(k.r - k.l, `${at}: key ${i} wide`).toBeGreaterThanOrEqual(43.5);
-			expect(k.b - k.t, `${at}: key ${i} tall`).toBeGreaterThanOrEqual(35.5);
-			expect(k.t, `${at}: key ${i} under the deck`).toBeGreaterThanOrEqual(m.deck.b - 3.5);
-			expect(k.b, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.b);
-			expect(k.r, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.r);
-		});
-		for (let i = 1; i < 8; i++) expect(m.keys[i].l, `${at}: key ${i}`).toBeGreaterThanOrEqual(m.keys[i - 1].r);
-		for (let i = 0; i < 8; i++) {
-			expect(m.keys[i].r, `${at}: key ${i} in the strip`).toBeLessThanOrEqual(m.strip.r);
-			expect(m.keys[i].b, `${at}: key ${i} in the strip`).toBeLessThanOrEqual(m.strip.b + 0.5);
+		// (Eight sounds since item 118: on the smallest, ⋯ puts the two knobs and the level in their place)
+		const more = strip.getByRole('button', { name: 'Ambience near to far, breathe and level' }), small = await more.isVisible();
+		expect(small, `${width}`).toBe([1024, 960, 600].includes(width) && height !== 768);
+		for (const turned of small ? [false, true] : [false]) {
+			if (turned) await more.click();
+			const m = await measure(), at = `${width} x ${height}${turned ? ', its knobs' : ''}`, last = m.keys.length - 1;
+			expect(m.scrolls, at).toBe(false);
+			expect(m.keys, at).toHaveLength(small ? (turned ? 5 : 10) : 12);
+			m.keys.forEach((k, i) => {
+				expect(k.r - k.l, `${at}: key ${i} wide`).toBeGreaterThanOrEqual(43.5);
+				expect(k.b - k.t, `${at}: key ${i} tall`).toBeGreaterThanOrEqual(35.5);
+				expect(k.t, `${at}: key ${i} under the deck`).toBeGreaterThanOrEqual(m.deck.b - 3.5);
+				expect(k.b, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.b);
+				expect(k.r, `${at}: key ${i} on the page`).toBeLessThanOrEqual(m.page.r);
+			});
+			for (let i = 1; i < last; i++) expect(m.keys[i].l, `${at}: key ${i}`).toBeGreaterThanOrEqual(m.keys[i - 1].r);
+			for (let i = 0; i < last; i++) {
+				expect(m.keys[i].r, `${at}: key ${i} in the strip`).toBeLessThanOrEqual(m.strip.r);
+				expect(m.keys[i].b, `${at}: key ${i} in the strip`).toBeLessThanOrEqual(m.strip.b + 0.5);
+			}
+			for (const p of m.pedals) expect(m.deck.t, `${at}: the deck under the pedals`).toBeGreaterThanOrEqual(p.b);
+			if (turned) await more.click();
 		}
-		for (const p of m.pedals) expect(m.deck.t, `${at}: the deck under the pedals`).toBeGreaterThanOrEqual(p.b);
 	}
 });
 
@@ -21917,7 +22054,7 @@ test('item 116: in the Full view it\'s a small window: nothing behind it moves, 
 		const room = s.getBoundingClientRect(), wrong: string[] = [];
 		if (room.left < 7 || room.top < 7 || room.right > innerWidth - 7 || room.bottom > innerHeight - 7) wrong.push(`window: ${JSON.stringify(room)}`);
 		for (const e of s.querySelectorAll('button, .gh-name, .gh-neck, .gh-words, .gh-tip, .gh-title > span, text')) {
-			const r = e.getBoundingClientRect(), svg = e.closest('svg'), k = svg && e.tagName === 'text' ? svg.getBoundingClientRect().height / 320 : 1;
+			const r = e.getBoundingClientRect(), svg = e.closest('svg'), k = svg && e.tagName === 'text' ? svg.getBoundingClientRect().height / (svg as SVGSVGElement).viewBox.baseVal.height : 1;
 			if (!r.width || !r.height || !e.textContent) continue;
 			if (parseFloat(getComputedStyle(e).fontSize) * k < 9.95) wrong.push(`small: ${e.textContent}`);
 			if (r.left < room.left - 1 || r.right > room.right + 1 || r.top < room.top - 1 || r.bottom > room.bottom + 1 || e.scrollWidth > e.clientWidth + 1 && e.matches('.gh-title > span')) wrong.push(`out: ${e.textContent}`);
@@ -21960,6 +22097,50 @@ test('item 116: in the Full view it\'s a small window: nothing behind it moves, 
 	const least = (await sheet.boundingBox())!;
 	expect([least.width, least.height].map(Math.round)).toEqual([360, 264]);
 	for (const what of ['Play along', 'Chords']) { await guitarSwitch(page, what).click(); await fits(`at its smallest, ${what}`); }
+});
+
+test('item 118: a hard chord is a small shape, the strings it leaves out dimmed from end to end beside their ×; the frets are numbered under the neck, behind a capo too', async ({ page }) => {
+	await page.evaluate(() => localStorage.setItem('ewave-studio2:guitar', '{"on":true}'));
+	await page.reload();
+	await chordSong(page, 'small-shapes', 'D'); // Dm, Bb, F, C
+	await helperKey(page).click();
+	const sheet = guitarSheet(page), neck = sheet.locator('.gn-svg');
+	const shows = (name: string, next: string) => guitarShows(page, name, `Next${next}`);
+	// Each string from the lowest: dimmed, and crossed out at the neck's end
+	const strings = () => neck.evaluate((svg) => [...svg.querySelectorAll('.gn-str')].map((e) => getComputedStyle(e).opacity).join(' '));
+	const numbers = () => neck.locator('.gn-fretno').allTextContents();
+	await shows('Dm', 'B♭');
+	expect(await neck.getAttribute('aria-label')).toContain('not played, not played, open, 2, 3, 1');
+	await expect.poll(strings).toBe('0.22 0.22 1 1 1 1');
+	await expect(neck.locator('.gn-out')).toHaveCount(2);
+	expect(await numbers()).toEqual(['1', '2', '3', '4']);
+	expect(await neck.locator('.gn-fretno.mark').allTextContents()).toEqual(['3']); // (a dot is on it)
+	// Under the neck, and each under its own fret
+	const [words, board] = await neck.evaluate((svg) => [[...svg.querySelectorAll('.gn-fretno')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, top: r.top }; }), [...svg.querySelectorAll('.gn-fret')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left, bottom: r.bottom }; })] as const);
+	for (const w of words) expect(w.top).toBeGreaterThan(board[0]!.bottom - 3);
+	words.slice(1).forEach((w, i) => { expect(w.x).toBeGreaterThan(board[i]!.x); expect(w.x).toBeLessThan(board[i + 1]!.x); });
+	// Bb: four strings, no barre over all six
+	await loopSide(page).click();
+	await openPart(page, 'Song');
+	await slotButton(page, 'B').click();
+	await expect(sheet.locator('.gh-now')).toHaveText('B♭');
+	await expect.poll(strings).toBe('0.22 0.22 1 1 1 1');
+	expect(await neck.getAttribute('aria-label')).toContain('not played, not played, open, 3, 3, 1');
+	// Play along: every string is played, and its frets have their numbers
+	await guitarSwitch(page, 'Play along').click();
+	await expect.poll(strings).toBe('1 1 1 1 1 1');
+	const hand = (await numbers()).map(Number);
+	expect(hand).toHaveLength(4);
+	expect(await neck.getAttribute('aria-label')).toContain(`Frets ${hand[0]} to ${hand[3]}`);
+	await guitarSwitch(page, 'Chords').click();
+	// The capo on: the neck's own numbers go on from it
+	await chordSong(page, 'small-shapes-capo', 'G#');
+	await guitarMore(page);
+	await sheet.getByRole('radio', { name: /^Capo \d$/ }).click();
+	await page.keyboard.press('Escape');
+	const capo = Number((await sheet.locator('.gh-title').innerText()).match(/Capo on fret (\d)/)![1]);
+	expect(capo).toBeGreaterThan(0);
+	expect(await numbers()).toEqual([1, 2, 3, 4].map((f) => String(f + capo)));
 });
 
 test('item 116: the guitar\'s window is dragged by its top edge and pulled by its corner, by the arrows too, never out of sight; it opens where it was left', async ({ page }) => {
@@ -22142,17 +22323,20 @@ test.describe('the guitar helper on a phone', () => {
 			await page.setViewportSize({ width, height });
 			for (const what of ['Chords', 'Play along']) {
 				await guitarSwitch(page, what).click();
-				await expect.poll(() => guitarSheet(page).evaluate((s) => {
+				const fits = (at: string) => expect.poll(() => guitarSheet(page).evaluate((s) => {
 					const room = s.getBoundingClientRect(), wrong: string[] = [];
 					for (const e of s.querySelectorAll('button, .gh-name, .gh-lamps, .gh-neck, .gh-part, text, span')) {
 						const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()), r = e.getBoundingClientRect();
 						if (!r.width || !r.height) continue;
-						const svg = e.closest('svg'), k = svg && e.tagName === 'text' ? svg.getBoundingClientRect().height / 320 : 1;
+						const svg = e.closest('svg'), k = svg && e.tagName === 'text' ? svg.getBoundingClientRect().height / (svg as SVGSVGElement).viewBox.baseVal.height : 1;
 						if (own && parseFloat(getComputedStyle(e).fontSize) * k < 9.95) wrong.push(`small: ${e.textContent}`);
 						if (r.left < room.left - 1 || r.right > room.right + 1 || r.top < room.top - 1 || r.bottom > room.bottom + 1) wrong.push(`out: ${e.className} ${e.textContent}`);
 					}
 					return wrong;
-				}), `${width} × ${height}, ${what}`).toEqual([]);
+				}), at).toEqual([]);
+				await fits(`${width} × ${height}, ${what}`);
+				// At its smallest over each of the song's chords: where a finger goes next has a number too (item 118)
+				if (width === 568 && what === 'Chords') for (const part of (await guitarSheet(page).locator('.gh-part').all()).slice(0, 8)) { await part.click(); await fits(`its smallest, ${await part.textContent()}`); }
 				expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${width} × ${height}`).toBe(true);
 			}
 		}

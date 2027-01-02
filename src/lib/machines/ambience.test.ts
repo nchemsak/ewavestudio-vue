@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AMBIENCE_LEVEL_DEFAULT, AMBIENT_SOUNDS, ambienceFrom, ambienceLevelFrom, ambienceSideFrom, breatheWords, distanceWords, ambientGain, ambientList, anyAmbience, evenFrom, noAmbience, toggleAmbient } from './ambience';
-import { ambienceGain, ambientPlace, ambientSpans, ambientWidth, breatheAt, breatheStep, type BreathState } from '../../audio/ambience';
+import { AMBIENCE_LEVEL_DEFAULT, AMBIENT_NAMES, AMBIENT_SOUNDS, ambientKeys, ambienceFrom, ambienceLevelFrom, ambienceSideFrom, breatheWords, distanceWords, ambientGain, ambientList, type AmbientSound, anyAmbience, evenFrom, noAmbience, toggleAmbient } from './ambience';
+import { ambienceGain, ambientPlace, ambientSpans, ambientWidth, breatheAt, breatheStep, trainWheel, type BreathState } from '../../audio/ambience';
+import { kWeighted } from '../../audio/drums';
 import { makeAmbient } from '../../audio/ambienceSounds';
 import { rollAmbience, rollWeather, type AmbientRecipe } from '../patterns/songAmbience';
 import { buildSnapshot, applySnapshot } from '../project/snapshot';
@@ -158,6 +159,57 @@ describe('ambient sounds: which are on (item 82)', () => {
 			expect(ambientGain(s, true), s).toBe(1);
 			expect(dB(ambientGain(s, false)), s).toBeCloseTo(s === 'crickets' ? 4 : s === 'thunder' ? -4 : 0, 1);
 		}
+	});
+});
+
+describe('ambient sounds: coyotes, a stream, birds and a train, and no thunder (item 118)', () => {
+	const made = (sound: AmbientSound) => { const g = makeAmbient(sound); let x = g.next(); while (!x.done) x = g.next(); return x.value; };
+	const lufs = (channels: readonly Float32Array[], sr: number) => -0.691 + 10 * Math.log10(channels.reduce((t, c) => t + kWeighted(c, sr).reduce((a, v) => a + v * v, 0) / c.length, 0));
+
+	it('a key for each but thunder, which only a song saved with it has, last', () => {
+		const eight = ['Rain', 'Waves', 'Crickets', 'Wind', 'Coyotes', 'Stream', 'Morning birds', 'Train tracks'];
+		const names = (lists: any) => ambientKeys(lists).map((s) => AMBIENT_NAMES[s]);
+		expect(names(noAmbience(6))).toEqual(eight);
+		expect(names([['rain'], ['wind', 'thunder'], [], [], [], []])).toEqual([...eight, 'Thunder']);
+		// ...and it's saved and opened as ever
+		const st = fresh();
+		st.patterns.ambience.value = [['thunder', 'train'], [], [], [], [], []];
+		const other = fresh();
+		applySnapshot(other, JSON.parse(JSON.stringify(buildSnapshot(st))));
+		expect(other.patterns.ambience.value[0]).toEqual(['thunder', 'train']);
+		// a rolled song never has it
+		for (const style of ALL_STYLES) for (const f of flavorsOf(style)) expect(flavorById(f.id)!.recipe.ambient?.sounds.flat() ?? [], f.id).not.toContain('thunder');
+	});
+
+	it("as loud as the first five", () => {
+		for (const s of ['coyotes', 'stream', 'birds'] as const) { const m = made(s); expect(lufs(m.channels, m.sampleRate), s).toBeGreaterThan(-26); expect(lufs(m.channels, m.sampleRate), s).toBeLessThan(-22); expect(m.hits).toBeUndefined(); }
+	});
+
+	it('the train too, with its wheels on', () => {
+		const t = made('train'), sr = t.sampleRate, beat = Math.round((60 / 91) * sr), both = t.channels.map((c) => c.slice());
+		expect(t.hits).toHaveLength(16);
+		for (let pair = 0; (pair * 2 + 4) * beat < both[0]!.length; pair++) [0, 0.25, 0.75, 1].forEach((at, w) => {
+			t.hits![(pair * 4 + w) % 16]!.forEach((hit, c) => hit.forEach((v, i) => { both[c]![Math.round((pair * 2 + at) * beat) + i]! += v; }));
+		});
+		expect(lufs(both, sr)).toBeGreaterThan(-24);
+		expect(lufs(both, sr)).toBeLessThan(-22);
+		expect(lufs(t.channels, sr)).toBeLessThan(-25); // (the rumble under them)
+		// each wheel dies away by itself, the first of a pair the hardest
+		const energy = (k: number) => t.hits![k]!.reduce((a, h) => a + h.reduce((e, v) => e + v * v, 0), 0);
+		for (let k = 0; k < 16; k++) {
+			for (const h of t.hits![k]!) expect(Math.max(...h.slice(-200).map(Math.abs))).toBeLessThan(0.002);
+			if (k % 4) expect(energy(k)).toBeLessThan(energy(k - (k % 4)) * 1.25);
+		}
+	});
+
+	it("the train keeps the song's time: da-dum, da-dum every two beats, and over the whole bar in a fast song", () => {
+		const steps = (bpm: number, n = 16) => Array.from({ length: n }, (_, i) => i).filter((i) => trainWheel(i, bpm));
+		expect(steps(91)).toEqual([0, 1, 3, 4, 8, 9, 11, 12]);
+		expect(steps(130)).toEqual(steps(60));
+		expect(steps(174)).toEqual([0, 2, 6, 8]);
+		expect(steps(91, 12)).toEqual([0, 1, 3, 4, 8, 9, 11]); // (a shorter bar starts it again)
+		expect([0, 1, 3, 4, 8].map((i) => trainWheel(i, 91))).toEqual([[0, 0], [1, 0], [2, 0], [3, 0], [0, 1]].map(([wheel, pair]) => ({ wheel, pair, pairs: 2 })));
+		expect(trainWheel(8, 174)).toEqual({ wheel: 3, pair: 0, pairs: 1 });
 	});
 });
 

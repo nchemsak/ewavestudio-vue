@@ -24,8 +24,8 @@ unison and LFO; tempo, swing and Feel (every part a little off the grid, the sam
 input, and MIDI learn (a controller's knobs turn the app's); a melody maker (random notes or an
 arpeggio in a key and scale; a new key or scale moves the pattern with it); six patterns per
 project (A–F since item 70, each in its colour, with Copy) and a chain that plays them in order (16 cells, each ×1 to ×8: a song of up to 128 bars); a machine rail (a small scope and
-spectrogram, and a row per machine: Synth (the Rhythm machine), Bass, Drums and Drift; ambient sounds, rain, waves, crickets, wind and
-thunder, on or off in each pattern, item 82), the live spectrum behind the Filter card's
+spectrogram, and a row per machine: Synth (the Rhythm machine), Bass, Drums and Drift; ambient sounds, rain, waves, coyotes,
+a train in time…, on or off in each pattern, items 82 and 118), the live spectrum behind the Filter card's
 curve, one hit of the sound behind the Envelope card's, and the note playing in the Melody Maker; six built-in sounds that set the sound (not the pattern) and six built-in patterns
 that set the pattern (not the sound), each with a dice for a random one; a quick tour for someone new, once (item 57); audio export (seamless N-bar loops, whole songs, stems of the pedals or the instruments, a MIDI file and a one-shot), and Record a take (what's heard, to a WAV); projects
 saved in IndexedDB with JSON import and export, and share links (the project in the URL); undo/redo; it installs as an app that
@@ -173,7 +173,7 @@ src/components/
   PlayedBy.vue, DrummerCard.vue, DrummerKitSwitch.vue, drummerNow.ts  The drummer (item 106): Machine | Drummer, its
                          card (a chunk of its own) or its row on a small screen, its two kits, and what the card is
                          told (docs/drums.md, "The drummer"); the slots' pictures are composables/useDrumPictures.ts
-  AmbienceRow.vue        The ambient sounds' row over the pattern keys (item 82); AmbienceStrip.vue,
+  AmbienceRow.vue        The ambient sounds' row over the pattern keys (item 82; a chunk of its own); AmbienceStrip.vue,
                          the Simple view's strip of them (a chunk of its own); Stairs.vue, the
                          Simple view's levels, that strip's and the rack's
   TransportKeys.vue      Play, REC and Roll a song, rubber keys in the transport's row (see "Play
@@ -237,7 +237,8 @@ src/audio/
   tape.ts                The tape pedal: what its knobs mean, its nodes, its hiss and crackle
                          (see "The tape pedal")
   ambience.ts            The ambient sounds (item 82): a sound's loop faded in and out, their Level, Near–Far and Breathe,
-                         for both engines; ambienceSounds.ts makes the loops (a chunk of its own;
+                         for both engines, and the train's wheels on the beat; ambienceSounds.ts makes the loops (a chunk of its own,
+                         with ambienceOutdoors.ts, item 118's four, and ambienceTools.ts, their filters;
                          see "Ambient sounds"); their settings in src/lib/machines/ambience.ts
   unison.ts              Unison: 2–4 voices, where each sits and starts in its cycle (see
                          "Audio engine (live)")
@@ -259,6 +260,7 @@ src/audio/
   drums.ts               The Drums machine's voice (a slot's recorded hit, Tune, Decay) and a
                          bar's hits, a step's variations included (item 34), for both engines
                          (see "The Drums machine")
+  drumFile.ts            Your own sound file made a drum: read, trimmed, as loud as the kit (item 118; a chunk of its own)
   crash.ts               The song's crash (item 104): Sizzle or Backwards, its Level and Tune, and
                          Backwards itself, for both engines (docs/patterns.md, "The song's crash")
   sweep.ts               The song's sweep (item 106): the Boom and the Wind, a bar at a time, for both engines
@@ -305,7 +307,7 @@ src/lib/export/          Export helpers (pure, unit-tested): audio.ts (loop fold
                          trimming, normalizing), midi.ts (MIDI file; in the export engine's chunk),
                          midiNotes.ts (note numbers, the app's own), zip.ts, unzip.ts (a backup's, item
                          81), names.ts
-src/lib/guitar.ts        A chord's shape on a guitar, the capo, the hand's place in Play along (items 98, 111; docs/guitar.md)
+src/lib/guitar.ts        A chord's shape on a guitar, small where the usual one is hard, the capo, the hand's place in Play along (items 98, 111, 118; docs/guitar.md)
 src/composables/useBarShown.ts  The bar at the piano's keys as falling notes come down, and the next (item 116)
 src/lib/floatingWindow.ts  Where a window you drag may be: kept inside the browser's, its least size (pure; item 116)
 src/lib/guitarSong.ts    Each bar's chord, and where the song is among them, for the guitar helper

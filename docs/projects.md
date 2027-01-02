@@ -514,7 +514,7 @@ notes, and docs/") lists the other files.
   opens**, so what's done in its first moments is a step too (item 84). Until then its first 400 ms
   were its starting point: a song rolled at once after File → New, or as the page came up (longer on
   a slow tablet), left Undo grey.
-- A long string (a recording: the microphone's sample, Drums' kept sounds) is stored once, in a
+- A long string (a recording: the microphone's sample, Drums' kept sounds, your own files among them) is stored once, in a
   pool, and each entry holds a short reference to it (`history.ts`, PR 119; `POOLED_LENGTH`), so
   100 undo steps don't hold 100 copies of every recording.
 - Opening, importing or creating a project (a new `projectId`) starts a fresh history; File →

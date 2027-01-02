@@ -243,7 +243,8 @@ Item 106 reached 799.9 kB and split off **Chop's row** (`ChopRow.vue`, fetched a
 (`MidiToolbar.vue`, in the gear's panel: fetched at start too, while the panel is closed); the drummer's card, its sound and the sweep's are chunks of their own, and its two kits
 files of 1.6 MB, fetched on first use. The main chunk is 790.8 kB.
 Item 110 (the File menu and the top bar) made it 794.2 kB, item 111 (Pattern Tools, Drift's picture, the guitar's strip) 793.7,
-item 116 794.8, item 117 797.8 (the cord over the pads is a chunk of its own, `TopCord.vue`).
+item 116 794.8, item 117 797.8 (the cord over the pads is a chunk of its own, `TopCord.vue`), item 118 795.2 (the ambient sounds' row is its own chunk, `AmbienceRow.vue`, fetched at
+start, its place kept until it's here; a file's reader too, `drumFile.ts`, fetched with the first file).
 The next item that passes 800 kB splits something else off the same way
 (`defineAsyncComponent`, or `import()`: a part opened by few, as the About panel). The
 service worker precaches every file the build writes, so a split-off chunk still works

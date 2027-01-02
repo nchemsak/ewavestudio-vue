@@ -183,7 +183,7 @@ lists the other files.
   440 px) the word PATTERN gives way, and the two keys and Copy are narrower, so the patterns keep their width. Each cell's third row has three marks now: Chop's, the sweep's wedge, the crash's. See "The song's crash" and "The song's
   sweep" in docs/patterns.md.
 - **The ambient sounds' row** (item 82, `AmbienceRow.vue`, MachineRail's `ambience` slot) is under
-  Chop's, over the pattern keys, whose sounds they are; the rail is 49 px taller for it. See "Ambient
+  Chop's, over the pattern keys, whose sounds they are; the rail is 49 px taller for it. Eight keys since item 118, on a line of their own in a narrow rail. See "Ambient
   sounds".
 
 ## The rail's mixer
