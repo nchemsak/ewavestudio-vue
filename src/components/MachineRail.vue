@@ -18,9 +18,10 @@
      Since item 83 the Full view has it as its Song part from 1200 px (`song`; docs/cables.md): the
      page's width, the mixer and the screens at the left, Chop, the ambient sounds and the chain at
      the right; since item 96 under the top line every part has: Mixer, over its columns' names, and
-     Song, with the pattern keys. -->
+     Song, with the pattern keys. In a small window it's the Song tab's (`tab`, item 112), laid out as
+     beside a tablet's transport. -->
 <template>
-    <aside class="pt-card machine-rail" :class="{ 'is-part': song }" :id="song ? 'song-panel' : undefined" :aria-label="song ? 'Song' : 'Instruments'">
+    <aside class="pt-card machine-rail" :class="{ 'is-part': song }" :id="song || tab ? 'song-panel' : undefined" :aria-label="song || tab ? 'Song' : 'Instruments'">
         <div class="mr-monitor">
             <!-- A click switches the scope between the wave and XY (the plan's item 31): the left
                  channel across, the right up -->
@@ -265,6 +266,7 @@ const props = defineProps<{
     slotNote?: string;          // what the pattern die rolled, for a few seconds ("B again · bridge")
     slotPlace?: string;         // the slot showing's place in the song, which the pattern die rolls (item 69): "breakdown"
     song?: boolean;             // the Full view's Song part, the page's width (item 83)
+    tab?: boolean;              // the Song tab's, in a small window (item 112)
 }>();
 const emit = defineEmits<{
     (e: 'toggle-mute', id: string): void;

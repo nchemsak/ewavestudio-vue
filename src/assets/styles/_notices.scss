@@ -38,7 +38,19 @@
     }
 }
 
+// (a small window's instruments, along its foot: DrumSequencer.vue's .ds-foot, item 112)
+html { --foot-h: 0px; }
+
+html.foot-on {
+    --foot-h: calc(74px + env(safe-area-inset-bottom, 0px));
+
+    @media (max-height: 479.98px) { --foot-h: calc(58px + env(safe-area-inset-bottom, 0px)); }
+
+    .notice { --up: calc(var(--foot-h) + 12px); }
+}
+
 html.phone-back-on .notice { --up: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 56px); }
+html.phone-back-on.foot-on .notice { --up: calc(var(--foot-h) + 68px); }
 
 html.play-view-on .notice {
     --up: 96px;

@@ -98,7 +98,7 @@ html.phone-back-on .container.app-frame {
 	position: fixed;
 	z-index: 2500;
 	right: max(12px, env(safe-area-inset-right, 0px));
-	bottom: max(12px, env(safe-area-inset-bottom, 0px));
+	bottom: max(12px, env(safe-area-inset-bottom, 0px), calc(var(--foot-h) + 12px)); /* (over a small window's foot) */
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;

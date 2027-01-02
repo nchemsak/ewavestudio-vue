@@ -3,9 +3,10 @@
      83, look F of its mockups): a key each, its picture (MachinePicture.vue), its name in its
      colour, its LED (a click mutes it) and its level as it plays. They're the machine rail's names
      and LEDs again, in sight whichever part is open under the pads: the rail's rows, with each
-     instrument's knobs, FX, Solo and steps, are in the Song part (docs/rail.md). -->
+     instrument's knobs, FX, Solo and steps, are in the Song part (docs/rail.md).
+     `foot` (item 112): in a small window, across its foot, without the meters. -->
 <template>
-    <div class="ik" role="group" aria-label="Instruments">
+    <div class="ik" :class="{ 'ik-foot': foot }" role="group" aria-label="Instruments">
         <div v-for="m in machines" :key="m.id" class="ik-key" :data-machine="m.id"
             :class="{ on: m.id === chosen, muted: m.muted, quiet: m.muted || m.soloedOut }">
             <button type="button" class="ik-pick" :aria-pressed="m.id === chosen ? 'true' : 'false'" :aria-label="`Show ${m.name}`"
@@ -14,7 +15,7 @@
             </button>
             <button type="button" class="ik-led" role="switch" :aria-checked="!m.muted" :aria-label="`${m.name} on`"
                 :title="`Turn ${m.name} ${m.muted ? 'on' : 'off'}`" @click="emit('toggle-mute', m.id)"></button>
-            <LevelMeter class="ik-meter" :read="() => meter(m.id)" :active="active" :label="`${m.name} level meter`" />
+            <LevelMeter v-if="!foot" class="ik-meter" :read="() => meter(m.id)" :active="active" :label="`${m.name} level meter`" />
         </div>
     </div>
 </template>
@@ -28,6 +29,7 @@ defineProps<{
     chosen: string;                 // the one on the pads
     meter: (id: string) => number;  // an instrument's level now
     active: () => boolean;          // whether anything sounds
+    foot?: boolean;                 // four across, at a small window's foot
 }>();
 const emit = defineEmits<{ (e: 'choose', id: string): void; (e: 'toggle-mute', id: string): void }>();
 </script>
@@ -129,5 +131,49 @@ const emit = defineEmits<{ (e: 'choose', id: string): void; (e: 'toggle-mute', i
     gap: 2px;
     width: auto;
     height: 6px;
+}
+
+/* Across a small window's foot (item 112): the name under its picture */
+.ik-foot {
+    grid-template: 56px / repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    padding: 0;
+}
+
+.ik-foot .ik-pick {
+    grid-template: 1fr auto / minmax(0, 1fr);
+    place-items: center;
+    gap: 2px;
+    padding: 5px 2px 8px;
+    text-align: center;
+}
+
+.ik-foot .ik-pic {
+    width: 40px;
+    height: 27px;
+}
+
+.ik-foot .ik-pick b {
+    font-size: 12px;
+    letter-spacing: .03em;
+}
+
+.ik-foot .ik-led {
+    top: 0;
+    right: 0;
+}
+
+/* (a phone's width: the light beside the picture, with Play there too) */
+@media (max-width: 479.98px) {
+    .ik-foot .ik-pic { width: 34px; height: 24px; }
+    .ik-foot .ik-led { top: -3px; right: -4px; }
+    .ik-foot .ik-led::before { width: 8px; height: 8px; }
+}
+
+/* (a low one: a phone held sideways) */
+@media (max-height: 479.98px) {
+    .ik-foot { grid-template-rows: 40px; }
+    .ik-foot .ik-pick { grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 0 12px 0 2px; }
+    .ik-foot .ik-pic { display: none; }
 }
 </style>
