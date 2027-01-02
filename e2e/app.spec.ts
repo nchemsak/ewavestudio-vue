@@ -10132,9 +10132,9 @@ test.describe('Phone mode', () => {
 		await expect(phonePads(page).nth(0)).toHaveAttribute('aria-pressed', 'false');
 
 		// No Clear since PR 72 (☰ → Reset… clears): the row under Sound (A–F and Song since item 62)
-		// is laid out as the Sound row
+		// is as wide as the Sound and Pattern one (item 112)
 		await expect(page.getByRole('button', { name: 'Clear', exact: true })).toHaveCount(0);
-		const soundRow = (await page.getByRole('group', { name: 'Sound', exact: true }).locator('xpath=..').boundingBox())!;
+		const soundRow = (await page.locator('.pl-presets').boundingBox())!;
 		const patternRow = (await page.locator('.pl-songrow').boundingBox())!;
 		expect(patternRow.x).toBe(soundRow.x);
 		expect(patternRow.width).toBe(soundRow.width);
