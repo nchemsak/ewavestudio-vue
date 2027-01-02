@@ -53,6 +53,19 @@ describe('the Drums machine', () => {
 		expect(d.kept.map((k) => k.id)).toContain('kept:1');
 	});
 
+	it("a file's sound is kept by its name, once however often it's put in a slot (item 118)", () => {
+		const d = createDrums(16), file = sound();
+		expect(keepSound(d, 0, file, 'Oak door')).toMatchObject({ id: 'kept:1', name: 'Oak door', file: true });
+		expect(keepSound(d, 2, { ...file }, 'Oak door').id).toBe('kept:1');
+		expect(d.kept).toHaveLength(1);
+		expect(d.slots.map((s) => s.sound)).toEqual(['kept:1', 'kit:snare', 'kept:1', 'kit:closed']);
+		// a hit of the Synth's is another, with the same data or not
+		expect(keepSound(d, 1, { ...file })).toEqual({ ...file, id: 'kept:2', name: 'Kept 2' });
+		const other = createDrums(16);
+		applyDrums(other, JSON.parse(JSON.stringify(drumsSnapshot(d))), 16);
+		expect(other.kept.map((k) => [k.name, k.file])).toEqual([['Oak door', true], ['Kept 2', undefined]]);
+	});
+
 	it('a deleted kept sound: its slot goes back to its own kit sound', () => {
 		const d = createDrums(16);
 		keepSound(d, 2, sound());

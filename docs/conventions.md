@@ -680,7 +680,7 @@ consent banner. Until item 56 a Google Analytics tag (gtag) sent events from two
     or a key there pressed): item 83 (`cables/part`, a part's own back, went with it in item 89)
   - `guitar/on` (the guitar helper turned on), `guitar/open`, `guitar/solo` (item 98; Play along since item 111)
   - `melody/falling` (the Melody Maker's screen turned to falling notes, item 99)
-  - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`,
+  - `tool/tap_tempo`, `tool/move`, `tool/sample` (a sound recorded), `tool/keep_as_drum`, `tool/drum_file` (a file put in a Drums slot, item 118; never its name),
     `tool/chop` (Chop switched on, item 65), `tool/ambience` (an ambient sound switched on, item 82), `tool/master` (the master switch on, item 68),
     `tool/snap` (a Drums slot's Snap on, item 68), `tool/drummer` (the drummer put on, item 106), `tool/drummer_kit` (its other kit picked), `tool/pad_every` (a Synth or Bass pad's Every
     set, item 75), `tool/tempo_dial` (the tempo's dial opened, item 72), `project/save_as`, `project/backup` (File →

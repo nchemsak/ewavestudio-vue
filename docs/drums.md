@@ -92,8 +92,19 @@ lists the other files.
   and length ("Hear the hit Keep would save: A3 Sine, 420 ms"). The head keeps its height. A
   browser test checks it plays, its length is the kept sound's, a new sound redraws it, and it's
   silent while playing.
+- **Your own file** (item 118; the maintainer's note 5 after PR 233, "all 4 drum tracks could potentially be replaced by custom wav/mp3 type custom sample files", "from their PC/phone"; the plan's item 44 until then; "Your files: Drums"): any sound file the browser can play, in **any of the four
+  slots**. **"Your own file…"** is the first thing in a slot's list; or **drop a file on the slot**, whose screen says "Drop it here" (one dropped beside the slots does nothing: the browser would leave
+  the app for it). It's heard at once while stopped, named after the file, and one undo step; the slot's Tune, Decay, Level, Snap and pads work on it as on any drum.
+  - **Nothing is uploaded**: it's read in the page (`src/audio/drumFile.ts`, a chunk fetched with the first file). Up to 10 MB; **its first 5 seconds**, from where it starts, are kept in
+    the song, in mono, as a kept sound with `file: true` (`keepSound()`; one of the eight, and the same file again isn't kept twice). Its slot says "Its first 5 s" when it was
+    longer, and "Over 10 MB", "Can't play it" or "Silent" when it can't be used, which leaves the slot as it was.
+  - **As loud as the kit**: its peak at −1 dBFS, as a kit sound's, but never louder to an ear than the kit's Kick (K-weighted over its loudest 0.1 s), so a loud, squashed
+    sample doesn't jump out of the song; the slot's own Level is still on top.
+  - In every slot's list under **Your files**, right below the key that adds them, each with a ✕; its row of pads says **File** under its name. A long name ends in "…" there.
+  - **A share link leaves it out**, as it does every kept sound; a project, a JSON file, a backup and an export have it. The drummer's three slots take none while it plays them.
+  - Not in the Synth's Sample strip: docs/plan.md, "Put off", 44. Tests: `drumFile.test.ts`, `drums.test.ts`; in the browser "item 118: your own file…".
 - **The pads** (`DrumPads.vue`): a row per slot, its LED (mutes the slot), its name and where it
-  came from (Kit, Kept; a click **picks the row**, outlined), then its 16 steps in the sound's
+  came from (Kit, Kept, File; a click **picks the row**, outlined), then its 16 steps in the sound's
   colour (`drumColours.ts`: the kit's from where each sits on the pads' blue-to-red scale, a
   kept one's from its number; the new sounds' since PR 135, the kicks blue, the tom and percussion
   between, the hats red). A click turns a step on or off; **a lit step dragged up or down
@@ -105,7 +116,7 @@ lists the other files.
   across (its colour along the top, its LED, ◂ name ▸ stepping through the kit's four then the
   kept ones, **a picture of its hit, which plays it when clicked while stopped** (the
   maintainer's ask), Tune, Decay and Level, each MIDI-learnable: `drums.1.tune`…); **a click on
-  the sound's name opens the list** (item 29; as Scale's stepper does): the kit by kind under small
+  the sound's name opens the list** (item 29; as Scale's stepper does): your own files first (item 118), the kit by kind under small
   captions, then the ones **Kept from Synth**, two columns over the card (the right-hand slots' open leftwards,
   and a list opens upwards, no taller than the room, where below it would be cut off by the
   window or a card or page that clips: item 74, note 13, the 4th slot's list on an iPad ran 39 px
@@ -203,7 +214,7 @@ lists the other files.
   `savedDrumRow()`, `fitDrumRow()`)
   (`drumRowsOf()`, `drumsTrackFrom()` in `slots.ts`; a slot switch, Copy and the chain carry it;
   an empty one compares as none). A project from before: the kit, empty rows (or the old hidden lanes' steps, PR 120); File → New the
-  same. **Share links leave the kept sounds out** (too big), so their slots play their kit
+  same. **Share links leave the kept sounds out**, your own files with them (too big), so their slots play their kit
   sounds there.
 - **Export**: in the mix; the machine stems' `_drums.wav`; the chain (each cell's rows); the MIDI
   file's **channel 10** (General MIDI drums), each slot's note its sound's since PR 135

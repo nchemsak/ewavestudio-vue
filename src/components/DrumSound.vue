@@ -3,15 +3,16 @@
      top, its LED, ◂ name ▸ stepping through the sounds it can play, a picture of its hit, which
      plays it when clicked while stopped, with the slot's SNAP in its corner (item 68), and Tune,
      Decay and Level). The name opens the list of every sound, by kind, the ones kept from the Synth
-     at its end, each with ✕ to delete it; a sound picked is heard, while stopped. Until item 115 a
+     at its end, each with ✕ to delete it; a sound picked is heard, while stopped. At its top, your own file
+     (item 118, src/audio/drumFile.ts), which can also be dropped on the slot; what came of it is said on the slot's screen. Until item 115 a
      shelf under the cards had them all again, to hear and delete: without it the cards are `tall`,
      unless the drummer's card is under them. `compact` (the phone's and the Simple view's Sound
      page, PR 121): the four cards and the `mix` slot (the machine's meter, Level and Pedals). -->
 <template>
     <div class="drum-sound" :class="{ compact, tall }">
         <div class="ds-slots" :style="{ gridArea: tall ? 'slots / slots / shelf / slots' : 'slots' }">
-            <div v-for="(sl, k) in drums.slots" :key="k" class="pt-card dsl" :class="{ picked: k === picked }"
-                :style="{ '--h': hues[k] }" role="group" :aria-label="`Drum slot ${k + 1}`">
+            <div v-for="(sl, k) in drums.slots" :key="k" class="pt-card dsl" :class="{ picked: k === picked, over: over === k }"
+                :style="{ '--h': hues[k] }" role="group" :aria-label="`Drum slot ${k + 1}`" @dragover="dragOver($event, k)" @dragleave="dragOut" @drop="dropped($event, k)">
                 <div class="dsl-head">
                     <button type="button" class="dsl-led" :class="{ lit: !sl.muted }" role="switch" :aria-checked="!sl.muted ? 'true' : 'false'"
                         :aria-label="`${names[k]} on`" @click="sl.muted = !sl.muted"></button>
@@ -27,6 +28,7 @@
                         <button type="button" class="dsl-arr" :aria-label="`Slot ${k + 1}: next sound`" @click="step(k, 1)">▸</button>
                         <div v-if="openList === k" :ref="(el) => { listEl = el as HTMLElement | null; }" class="dsl-list" :class="{ right: k >= 2, up: listUp }" :style="listMax ? { maxHeight: `${listMax}px` } : undefined"
                             role="listbox" :aria-label="`Slot ${k + 1} sound`" @click.stop>
+                            <button type="button" role="option" aria-selected="false" class="dsl-opt dsl-file" title="A sound from this computer or phone, up to 10 MB: its first 5 seconds are kept in the song" @click="pickFile(k)">Your own file…</button>
                             <template v-for="g in listGroups" :key="g.kind">
                                 <span class="dsl-kind" aria-hidden="true">{{ g.kind }}</span>
                                 <span v-for="c in g.items" :key="c.ref" role="none" class="dsl-one" :class="{ kept: g.kept }" :style="{ '--h': c.hue }">
@@ -46,7 +48,7 @@
                     <button type="button" class="dsl-screen" :aria-label="`Hear slot ${k + 1}: ${names[k]}`"
                         :title="playing ? names[k] : `Click to hear ${names[k]}`" @click="emit('preview', k)">
                         <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path :d="pictures[k]" /></svg>
-                        <span v-if="waits[k]" class="dsl-read">{{ waits[k] }}</span>
+                        <span v-if="over === k || waits[k]" class="dsl-read">{{ over === k ? 'DROP IT HERE' : waits[k] }}</span>
                     </button>
                     <!-- Snap (the plan's item 68): the start of the slot's hits sharpened -->
                     <PillSwitch v-if="hands[k] == null" class="dsl-snap" :model-value="sl.snap" label="SNAP" :name="`Slot ${k + 1} snap`"
@@ -82,6 +84,8 @@
             <DrummerCard v-if="compact && drummer" small :drums="drums" :now="drummer" :hues="hues" @played-by="(on) => emit('played-by', on)" />
         </div>
 
+        <input ref="fileEl" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,.aif,.aiff" class="dsl-pick" tabindex="-1" aria-hidden="true" @change="filePicked" />
+
         <!-- The drummer's card (item 106), under them while it plays -->
         <DrummerCard v-if="!compact && drummer" v-show="drums.drummer.on" :drums="drums" :now="drummer" :hues="hues" style="grid-area: shelf" />
     </div>
@@ -98,7 +102,7 @@ import { say } from '../lib/say';
 import { useLayer } from '../composables/useLayer';
 import { DRUM_RANGES, KIT_ROWS, type KitId } from '../audio/drums';
 import type { SampleData } from '../audio/sample';
-import { deleteKept, kitRef, projectSounds, slotSound, soundName, stepSound, type Drums } from '../lib/machines/drums';
+import { deleteKept, keepSound, kitRef, projectSounds, slotSound, soundName, stepSound, type Drums } from '../lib/machines/drums';
 import { soundHue } from '../lib/machines/drumColours';
 import { drummerPart, knobsOf } from '../lib/machines/drummer';
 import { useDrumPictures } from '../composables/useDrumPictures';
@@ -136,8 +140,8 @@ const hands = computed(() => props.drums.slots.map((_, k) => (props.drums.drumme
 const knobs = computed(() => props.drums.slots.map((_, k) => knobsOf(props.drums, k)));
 const tuneOf = computed(() => hands.value.map((h) => (h == null ? TUNE : { ...TUNE, step: 0.5 })));
 const { takes: kitNow, pictures } = useDrumPictures(() => props.drums, () => props.kit, () => props.drummer?.state);
-// Words on a screen only while the drummer's drum can't be shown: it's being fetched, or it couldn't be
-const waits = computed(() => hands.value.map((h) => (h == null || kitNow.value ? '' : props.drummer?.state === 'failed' ? 'NO DRUMMER' : 'DRUMMER…')));
+// Words on a screen only while the drummer's drum can't be shown (it's being fetched, or it couldn't be), or about a file
+const waits = computed(() => hands.value.map((h, k) => (h == null || kitNow.value ? (note.value?.k === k ? note.value.text : '') : props.drummer?.state === 'failed' ? 'NO DRUMMER' : 'DRUMMER…')));
 const hues = computed(() => refs.value.map((r) => soundHue(r)));
 function setSound(k: number, sound: string) {
     const d = props.drums;
@@ -148,13 +152,18 @@ function step(k: number, by: 1 | -1) {
     emit('chosen', k);
 }
 
-// The list a slot's name opens (the plan's item 29): the kit by kind, a Homemade song's hits (item 90), then the kept sounds,
-// which are deleted there (item 115); Esc or a click elsewhere closes it
+// The list a slot's name opens (the plan's item 29): your own files (item 118), the kit by kind, a Homemade song's hits (item
+// 90), then the hits kept from the Synth; yours and the kept are deleted there (item 115); Esc or a click elsewhere closes it
 const openList = ref<number | null>(null);
+function keptOf(kind: string, file?: true) {
+    const items = props.drums.kept.filter((k) => k.file === file).map((k) => ({ ref: k.id, name: k.name, hue: soundHue(k.id) }));
+    return items.length ? [{ kind, kept: true, items }] : [];
+}
 const listGroups = computed((): { kind: string; kept?: boolean; items: { ref: string; name: string; hue: number }[] }[] => [
+    ...keptOf('Your files', true), // (under the key that brings them in)
     ...KIT_ROWS.map((r) => ({ kind: r.kind, items: r.ids.map((id) => ({ ref: kitRef(id), name: soundName(kitRef(id), []), hue: soundHue(kitRef(id)) })) })),
     ...(props.drums.made.length ? [{ kind: 'From Synth', items: props.drums.made.map((k) => ({ ref: k.id, name: k.name, hue: soundHue(k.id) })) }] : []),
-    ...(props.drums.kept.length ? [{ kind: 'Kept from Synth', kept: true, items: props.drums.kept.map((k) => ({ ref: k.id, name: k.name, hue: soundHue(k.id) })) }] : []),
+    ...keptOf('Kept from Synth'),
 ]);
 function choose(k: number, sound: string) {
     setSound(k, sound);
@@ -162,7 +171,7 @@ function choose(k: number, sound: string) {
     emit('chosen', k);
 }
 function remove(ref: string, name: string) {
-    const at = props.drums.kept.findIndex((k) => k.id === ref);
+    const at = listGroups.value.flatMap((g) => (g.kept ? g.items : [])).findIndex((k) => k.ref === ref);
     deleteKept(props.drums, ref);
     say(`Deleted ${name}`);
     // The keyboard goes to the next one's ✕, or to the sound the slot has
@@ -171,6 +180,60 @@ function remove(ref: string, name: string) {
         (xs[Math.min(at, xs.length - 1)] ?? listEl.value?.querySelector<HTMLElement>('.dsl-opt.on'))?.focus({ preventScroll: true });
     });
 }
+// Your own file (item 118): picked from the list's top, or dropped on a slot. What came of it stays on the slot's screen
+// a few seconds; a file dropped beside the slots does nothing (the browser would leave the app to play it)
+const fileEl = ref<HTMLInputElement | null>(null);
+const over = ref<number | null>(null);
+const note = ref<{ k: number; text: string } | null>(null);
+let pickFor = 0, noteTimer: ReturnType<typeof setTimeout> | undefined;
+const PROBLEMS = { big: ['OVER 10 MB', "That file is too big: 10 MB at most"], unplayable: ["CAN'T PLAY IT", "This browser can't play that file"], silent: ['SILENT', "That file is silent"] } as const;
+function tell(k: number, text: string, aloud: string) {
+    note.value = { k, text };
+    clearTimeout(noteTimer);
+    if (!aloud) return;
+    say(aloud);
+    noteTimer = setTimeout(() => { note.value = null; }, 4000);
+}
+async function takeFile(k: number, file?: File | null) {
+    if (!file || hands.value[k] != null) return;
+    tell(k, 'READING…', '');
+    const got = await import('../audio/drumFile').then((m) => m.readDrumFile(file)).catch(() => 'unplayable' as const);
+    if (typeof got === 'string') return tell(k, PROBLEMS[got][0], PROBLEMS[got][1]);
+    keepSound(props.drums, k, got.sound, got.name);
+    tell(k, got.cut ? 'ITS FIRST 5 S' : '', `${got.name} in slot ${k + 1}${got.cut ? ', its first 5 seconds' : ''}`);
+    emit('chosen', k);
+    count('tool/drum_file');
+}
+function pickFile(k: number) {
+    pickFor = k;
+    openList.value = null;
+    fileEl.value?.click();
+}
+function filePicked(e: Event) {
+    const el = e.target as HTMLInputElement;
+    takeFile(pickFor, el.files?.[0]);
+    el.value = ''; // (the same file can be picked again)
+}
+const aFile = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
+function dragOver(e: DragEvent, k: number) {
+    if (!aFile(e) || hands.value[k] != null) return;
+    over.value = k;
+    e.preventDefault();
+    e.dataTransfer!.dropEffect = 'copy';
+}
+const dragOut = (e: DragEvent) => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) over.value = null; };
+function dropped(e: DragEvent, k: number) {
+    over.value = null;
+    if (aFile(e)) takeFile(k, e.dataTransfer!.files[0]);
+}
+function guard(e: DragEvent) {
+    if (!aFile(e) || (e.target as HTMLElement)?.matches?.('input[type="file"]')) return;
+    if (e.type === 'dragover' && !e.defaultPrevented) e.dataTransfer!.dropEffect = 'none';
+    e.preventDefault();
+}
+onMounted(() => { for (const t of ['dragover', 'drop'] as const) window.addEventListener(t, guard); });
+onBeforeUnmount(() => { clearTimeout(noteTimer); for (const t of ['dragover', 'drop'] as const) window.removeEventListener(t, guard); });
+
 // Upwards where below it would be cut off, by the window or a card or page that clips, and no
 // taller than the room on its side (item 74, note 13: the 4th slot's list on an iPad ran 39 px
 // past the frame's bottom)
@@ -389,6 +452,24 @@ useLayer(() => (openList.value == null ? 0 : openList.value + 1), () => listEl.v
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* Your own file: the list's whole width, a dashed place to put it */
+.dsl-file {
+    grid-column: 1 / -1;
+    padding: 6px;
+    border: 1px dashed hsl(var(--h) 80% 60% / .7);
+    background: none;
+    text-align: center;
+}
+
+.dsl-pick {
+    display: none;
+}
+
+/* A file held over a slot */
+.dsl.over .dsl-screen {
+    box-shadow: inset 0 0 0 2px hsl(var(--h) 85% 66%);
 }
 
 .dsl-opt:hover,

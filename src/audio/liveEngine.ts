@@ -1785,7 +1785,7 @@ export function useLiveEngine(s: LiveEngineSettings) {
 	// Chop END
 
 	// Ambient sounds START
-	// Rain, waves, crickets, wind and thunder (the plan's item 82, src/audio/ambience.ts): those on
+	// Rain, waves, coyotes, a train... (the plan's items 82 and 118, src/audio/ambience.ts): those on
 	// in the pattern playing, faded in and out at its bar lines, straight to masterGain: round every
 	// pedal and Chop, silent while an instrument is soloed. One that's off isn't in the graph. They
 	// start with Play and stop with it; switched on while stopped, one is heard for two seconds.

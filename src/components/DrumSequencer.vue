@@ -1328,7 +1328,7 @@ loadDrumKit().then((k) => { drumKit.value = k; }).catch(() => { });
 const drumHues = computed(() => drums.slots.map((_, k) => soundHue(slotSound(drums, k))));
 // (the drummer's three are its own: item 106)
 const drumNames = computed(() => drums.slots.map((_, k) => (drums.drummer.on && drummerPart(k) != null ? PART_NAMES[drummerPart(k)!]! : soundName(slotSound(drums, k), projectSounds(drums)))));
-const drumSources = computed(() => drums.slots.map((_, k) => { if (drums.drummer.on && drummerPart(k) != null) return 'Drummer'; const ref = slotSound(drums, k); return ref.startsWith('kit:') ? 'Kit' : ref.startsWith('made:') ? 'Synth' : 'Kept'; }));
+const drumSources = computed(() => drums.slots.map((_, k) => { if (drums.drummer.on && drummerPart(k) != null) return 'Drummer'; const ref = slotSound(drums, k); return ref.startsWith('kit:') ? 'Kit' : ref.startsWith('made:') ? 'Synth' : drums.kept.find((x) => x.id === ref)?.file ? 'File' : 'Kept'; }));
 // A Homemade song's own hits (item 90, madeHits.ts): rendered as the song gets them, silent until then (a
 // moment, as the kit's are); a render that fails is asked for again by the next export or song
 async function renderMadeHits() {

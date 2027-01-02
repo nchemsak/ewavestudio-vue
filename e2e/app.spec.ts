@@ -14282,6 +14282,93 @@ test('item 68: the Crack beside the Snare, heard, in a slot\'s list and the MIDI
 	expect(midiNoteOns(midi, 0x99).filter(([n]) => n === 40)).toHaveLength(1);
 });
 
+/** A sound file: silence, then a hit of `hz` that dies away over `seconds` */
+function hitFile(hz: number, seconds: number, { before = 0.5, fall = 12, amp = 0.2 } = {}) {
+	const sr = 44100, n = Math.round((before + seconds) * sr), b = Buffer.alloc(44 + n * 2);
+	b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+	b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+	for (let i = Math.round(before * sr); i < n; i++) { const t = i / sr - before; b.writeInt16LE(Math.round(Math.sin(2 * Math.PI * hz * t) * amp * Math.exp(-t * fall) * 32767), 44 + i * 2); }
+	return b;
+}
+test('item 118: your own file in a Drums slot, picked or dropped: heard, in the song, one undo step, named after the file; what can\'t be used is said on the slot', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 1000 });
+	await showKey(page, 'Drums').click();
+	await openPart(page, 'Sound');
+	await page.waitForTimeout(SETTLED);
+	const slot = (k: number) => page.getByRole('group', { name: `Drum slot ${k}`, exact: true }), list = (k: number) => page.getByRole('listbox', { name: `Slot ${k} sound` });
+	const heard = () => page.evaluate(() => (window as any).__peakOver(300) as Promise<number>);
+	const pick = async (k: number, file: { name: string; mimeType: string; buffer: Buffer }) => {
+		await slot(k).getByRole('button', { name: new RegExp(`^Slot ${k} sound:`) }).click();
+		const own = list(k).getByRole('option').first();
+		await expect(own).toHaveText('Your own file…');
+		const [chooser] = await Promise.all([page.waitForEvent('filechooser'), own.click()]);
+		expect(chooser.isMultiple()).toBe(false);
+		await chooser.setFiles(file);
+	};
+	const wav = (name: string, buffer: Buffer) => ({ name, mimeType: 'audio/wav', buffer });
+	await pick(2, wav('Oak_door.wav', hitFile(300, 0.6)));
+	await expect(slot(2).getByRole('button', { name: 'Hear slot 2: Oak door' })).toBeVisible();
+	expect(await heard()).toBeGreaterThan(0.02);
+	await expect(list(2)).toBeHidden();
+	await expect(spoken(page)).toHaveText('Oak door in slot 2');
+	expect(await page.evaluate(() => (window as any).__counted)).toContain('tool/drum_file');
+	await expect(page.locator('.step-card')).toContainText('File'); // (where it's from, on its row)
+	await page.waitForTimeout(SETTLED);
+	// Dropped on a slot: one that goes on too long is cut to its first 5 seconds
+	const drop = (k: number | null, name: string, b: Buffer) => page.evaluate(({ k, name, b64 }) => {
+		const data = new DataTransfer();
+		data.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], name, { type: 'audio/wav' }));
+		const at = k ? document.querySelectorAll('.ds-sound .dsl')[k - 1]!.querySelector('.dsl-screen')! : document.querySelector('.ds-instruments')!;
+		const send = (type: string) => { const e = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }); at.dispatchEvent(e); return e.defaultPrevented; };
+		const over = send('dragover');
+		return new Promise<unknown[]>((done) => requestAnimationFrame(() => { const words = at.textContent!.trim(); done([over, words, send('drop')]); }));
+	}, { k, name, b64: b.toString('base64') });
+	expect(await drop(4, 'Long tone.wav', hitFile(220, 7, { before: 0, fall: 0.1 }))).toEqual([true, 'DROP IT HERE', true]);
+	await expect(slot(4).getByRole('button', { name: 'Hear slot 4: Long tone' })).toBeVisible();
+	await expect(slot(4)).toContainText('ITS FIRST 5 S');
+	await expect(slot(4)).not.toContainText('ITS FIRST 5 S', { timeout: 6000 });
+	// Beside the slots it does nothing, and the browser doesn't leave the app for it
+	expect((await drop(null, 'Elsewhere.wav', hitFile(300, 0.2)))[2]).toBe(true);
+	// What can't be used is said there, and the slot keeps its sound
+	await page.waitForTimeout(SETTLED);
+	await pick(1, { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a sound') });
+	await expect(slot(1)).toContainText("CAN'T PLAY IT");
+	await pick(1, wav('hush.wav', hitFile(300, 0.2, { amp: 0 })));
+	await expect(slot(1)).toContainText('SILENT');
+	await drop(3, 'huge.wav', Buffer.alloc(10 * 1024 * 1024 + 1));
+	await expect(slot(3)).toContainText('OVER 10 MB');
+	await expect(slot(1).getByRole('button', { name: 'Hear slot 1: Kick' })).toBeVisible();
+	// In the song: both, with their names
+	const saved = async () => JSON.parse((await downloadFromFileMenu(page, 'Download this song')).toString('utf8')).data.drums;
+	const d = await saved();
+	expect(d.kept.map((k: any) => [k.id, k.name, k.file, k.sampleRate])).toEqual([['kept:1', 'Oak door', true, 44100], ['kept:2', 'Long tone', true, 44100]]);
+	expect(d.slots.map((x: any) => x.sound)).toEqual(['kit:kick', 'kept:1', 'kit:tom', 'kept:2']);
+	expect(d.kept[1].data.length / (44100 * 2 * 4 / 3)).toBeCloseTo(5, 1);
+	// The same file again isn't kept twice
+	await drop(3, 'Oak_door.wav', hitFile(300, 0.6));
+	await expect(slot(3).getByRole('button', { name: 'Hear slot 3: Oak door' })).toBeVisible();
+	expect((await saved()).kept).toHaveLength(2);
+	// One undo step each
+	await page.waitForTimeout(SETTLED);
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(slot(3).getByRole('button', { name: 'Hear slot 3: Tom' })).toBeVisible();
+	await page.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(slot(4).getByRole('button', { name: 'Hear slot 4: Hat' })).toBeVisible();
+	await page.getByRole('button', { name: 'Redo', exact: true }).click();
+	// In every slot's list, under its own heading, to delete there
+	await slot(1).getByRole('button', { name: /^Slot 1 sound:/ }).click();
+	await expect(list(1)).toContainText('Your files');
+	await expect(list(1)).not.toContainText('Kept from Synth');
+	await list(1).getByRole('button', { name: 'Delete Oak door' }).click();
+	await expect(slot(2).getByRole('button', { name: 'Hear slot 2: Snare' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	// It plays in the song, and in an export
+	await importChanged(page, 'Own file', (x) => { x.patterns.slots[0] = null; x.drums.lane.rows = x.drums.lane.rows.map((r: any, k: number) => ({ ...r, steps: r.steps.map((_: boolean, i: number) => k === 3 && i === 0) })); });
+	await openPart(page, 'Song');
+	const files = unzip((await exportAudio(page, { bars: 1, ending: 'To loop', mix: false, stems: false, machineStems: true, midi: false, oneShot: false, normalize: false })).bytes);
+	expect(wavWindow(files[Object.keys(files).find((k) => k.endsWith('_drums.wav'))!], 0.5, 1.5).peak).toBeGreaterThan(0.02);
+});
+
 test('Keep as drum: a hit of Rhythm\'s sound in a slot and in every slot\'s list, one undo step; deleted there; saved. Bass\'s screen plays its note', async ({ page }) => {
 	await page.waitForTimeout(SETTLED);
 	await page.getByRole('button', { name: 'Keep as drum in slot 4' }).click();
@@ -21967,7 +22054,7 @@ test('item 116: in the Full view it\'s a small window: nothing behind it moves, 
 		const room = s.getBoundingClientRect(), wrong: string[] = [];
 		if (room.left < 7 || room.top < 7 || room.right > innerWidth - 7 || room.bottom > innerHeight - 7) wrong.push(`window: ${JSON.stringify(room)}`);
 		for (const e of s.querySelectorAll('button, .gh-name, .gh-neck, .gh-words, .gh-tip, .gh-title > span, text')) {
-			const r = e.getBoundingClientRect(), svg = e.closest('svg'), k = svg && e.tagName === 'text' ? svg.getBoundingClientRect().height / 320 : 1;
+			const r = e.getBoundingClientRect(), svg = e.closest('svg'), k = svg && e.tagName === 'text' ? svg.getBoundingClientRect().height / (svg as SVGSVGElement).viewBox.baseVal.height : 1;
 			if (!r.width || !r.height || !e.textContent) continue;
 			if (parseFloat(getComputedStyle(e).fontSize) * k < 9.95) wrong.push(`small: ${e.textContent}`);
 			if (r.left < room.left - 1 || r.right > room.right + 1 || r.top < room.top - 1 || r.bottom > room.bottom + 1 || e.scrollWidth > e.clientWidth + 1 && e.matches('.gh-title > span')) wrong.push(`out: ${e.textContent}`);
@@ -22010,6 +22097,50 @@ test('item 116: in the Full view it\'s a small window: nothing behind it moves, 
 	const least = (await sheet.boundingBox())!;
 	expect([least.width, least.height].map(Math.round)).toEqual([360, 264]);
 	for (const what of ['Play along', 'Chords']) { await guitarSwitch(page, what).click(); await fits(`at its smallest, ${what}`); }
+});
+
+test('item 118: a hard chord is a small shape, the strings it leaves out dimmed from end to end beside their ×; the frets are numbered under the neck, behind a capo too', async ({ page }) => {
+	await page.evaluate(() => localStorage.setItem('ewave-studio2:guitar', '{"on":true}'));
+	await page.reload();
+	await chordSong(page, 'small-shapes', 'D'); // Dm, Bb, F, C
+	await helperKey(page).click();
+	const sheet = guitarSheet(page), neck = sheet.locator('.gn-svg');
+	const shows = (name: string, next: string) => guitarShows(page, name, `Next${next}`);
+	// Each string from the lowest: dimmed, and crossed out at the neck's end
+	const strings = () => neck.evaluate((svg) => [...svg.querySelectorAll('.gn-str')].map((e) => getComputedStyle(e).opacity).join(' '));
+	const numbers = () => neck.locator('.gn-fretno').allTextContents();
+	await shows('Dm', 'B♭');
+	expect(await neck.getAttribute('aria-label')).toContain('not played, not played, open, 2, 3, 1');
+	await expect.poll(strings).toBe('0.22 0.22 1 1 1 1');
+	await expect(neck.locator('.gn-out')).toHaveCount(2);
+	expect(await numbers()).toEqual(['1', '2', '3', '4']);
+	expect(await neck.locator('.gn-fretno.mark').allTextContents()).toEqual(['3']); // (a dot is on it)
+	// Under the neck, and each under its own fret
+	const [words, board] = await neck.evaluate((svg) => [[...svg.querySelectorAll('.gn-fretno')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, top: r.top }; }), [...svg.querySelectorAll('.gn-fret')].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left, bottom: r.bottom }; })] as const);
+	for (const w of words) expect(w.top).toBeGreaterThan(board[0]!.bottom - 3);
+	words.slice(1).forEach((w, i) => { expect(w.x).toBeGreaterThan(board[i]!.x); expect(w.x).toBeLessThan(board[i + 1]!.x); });
+	// Bb: four strings, no barre over all six
+	await loopSide(page).click();
+	await openPart(page, 'Song');
+	await slotButton(page, 'B').click();
+	await expect(sheet.locator('.gh-now')).toHaveText('B♭');
+	await expect.poll(strings).toBe('0.22 0.22 1 1 1 1');
+	expect(await neck.getAttribute('aria-label')).toContain('not played, not played, open, 3, 3, 1');
+	// Play along: every string is played, and its frets have their numbers
+	await guitarSwitch(page, 'Play along').click();
+	await expect.poll(strings).toBe('1 1 1 1 1 1');
+	const hand = (await numbers()).map(Number);
+	expect(hand).toHaveLength(4);
+	expect(await neck.getAttribute('aria-label')).toContain(`Frets ${hand[0]} to ${hand[3]}`);
+	await guitarSwitch(page, 'Chords').click();
+	// The capo on: the neck's own numbers go on from it
+	await chordSong(page, 'small-shapes-capo', 'G#');
+	await guitarMore(page);
+	await sheet.getByRole('radio', { name: /^Capo \d$/ }).click();
+	await page.keyboard.press('Escape');
+	const capo = Number((await sheet.locator('.gh-title').innerText()).match(/Capo on fret (\d)/)![1]);
+	expect(capo).toBeGreaterThan(0);
+	expect(await numbers()).toEqual([1, 2, 3, 4].map((f) => String(f + capo)));
 });
 
 test('item 116: the guitar\'s window is dragged by its top edge and pulled by its corner, by the arrows too, never out of sight; it opens where it was left', async ({ page }) => {
@@ -22197,7 +22328,7 @@ test.describe('the guitar helper on a phone', () => {
 					for (const e of s.querySelectorAll('button, .gh-name, .gh-lamps, .gh-neck, .gh-part, text, span')) {
 						const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()), r = e.getBoundingClientRect();
 						if (!r.width || !r.height) continue;
-						const svg = e.closest('svg'), k = svg && e.tagName === 'text' ? svg.getBoundingClientRect().height / 320 : 1;
+						const svg = e.closest('svg'), k = svg && e.tagName === 'text' ? svg.getBoundingClientRect().height / (svg as SVGSVGElement).viewBox.baseVal.height : 1;
 						if (own && parseFloat(getComputedStyle(e).fontSize) * k < 9.95) wrong.push(`small: ${e.textContent}`);
 						if (r.left < room.left - 1 || r.right > room.right + 1 || r.top < room.top - 1 || r.bottom > room.bottom + 1) wrong.push(`out: ${e.className} ${e.textContent}`);
 					}

@@ -470,12 +470,12 @@ until then, as in most of these notes.
   marked).
 
 ## Ambient sounds
-- **Rain, waves, crickets, wind and thunder** under the song (the plan's item 82, part 2; the
+- **Rain, waves, crickets, wind, coyotes, a stream, morning birds and train tracks** under the song (the plan's items 82, part 2, and 118; the
   maintainer's note 1 after PR 200, and after the audition: "Ambient sounds: Add now … make sure
   there is a level control (right now in the examples you provided, the ambient sounds were too
   loud) and that each sound can be turned on or off for a pattern"). Not a pedal: they play round
   every pedal, Chop and the lo-fi tape, straight to the master, as weather outside the window.
-- **Each sound is on or off in each pattern**, any number together (rain with thunder), and **three
+- **Each sound is on or off in each pattern**, any number together (rain with a train), and **three
   knobs** are for all of them, MIDI-learnable: **Level**, **Near–Far** and **Breathe** (item 94, below).
   Settings in `src/lib/machines/ambience.ts`; saved as `patterns.ambience` (a list a slot) and
   `ambience` (`level`, `distance`, `breathe`), only once there's something to say (docs/projects.md).
@@ -496,28 +496,38 @@ until then, as in most of these notes.
     middle, but where its kind wants the weather far away or in and out with the bar (docs/patterns.md, "Newer sounds in
     older kinds"), so a song's own don't stay on for the next. They read "Near 40%",
     "Middle", "Swell 40%", "Off", "Dip 40%". **A phone has no knobs for them** and plays them as saved.
+- **The four of item 118** (the maintainer's note 4 after PR 233, picked by ear of nine: "New ambient sounds: Coyotes,
+  Stream, Morning birds, Train tracks. Thunder: Take it out"; `scripts/audition-ambience-233/`; turned down: a café's crowd, a city street, wolves, a campfire, a
+  steadier storm). Made in code as they're heard on that page (`src/audio/ambienceOutdoors.ts`): the coyotes' yips and the birds' phrases are those
+  very ones, written out, with a place round them (a tail of noise, echoes off the hills). Each is −23 LUFS at gain 1, as the others, and its spectrum within about 1 dB of the page's.
+  - **The train keeps the song's time.** Only its rumble is a loop; its wheels over the rail joints, *da-dum … da-dum*, are sixteen short hits, which both engines lay on
+    the beat (`trainWheel()` in `ambience.ts`: steps 1, 2, 4 and 5 of every eight; over 130 BPM, where that would be a rattle, half as often). They follow the tempo and a
+    slot's bars, and an exported loop's seam; Near–Far and Breathe turn them with the rumble.
+  - **Thunder is out of the keys**, as its two claps in 24 s follow nothing. **A song saved with it still plays it**, and only such a song shows its key, last, so it can be turned
+    off (`ambientKeys()`); its name and its loop stay. Roll a song no longer uses it.
 - **Where** (two mockups of the Full view, `scripts/audition-changes/place-full.cjs`; the
   maintainer: "A above the patterns"): **a row of the rail between Chop's and the pattern keys**
-  (`AmbienceRow.vue`): AMBIENCE, "in pattern A" in its colour, five keys with a picture each, lit in
+  (`AmbienceRow.vue`): AMBIENCE, "in pattern A" in its colour, eight keys with a picture each (five until item 118), lit in
   the LEDs' colour, and the Level. B was a strip under the lo-fi pedal in the Effects card. The rail
   is 49 px taller with it (from 1200 px it's in the Song part's right side since item 83, 58 px tall
-  since item 96); in a rail under 340 px its caption is over the keys. **The Simple view**
+  since item 96); where it has 480 px or less the keys have a line of their own under the caption and the knobs (76 px tall; a chunk of its own, fetched at start). **The Simple view**
   has them on its FX page (`AmbienceStrip.vue`, a chunk of its own), a sky-blue strip under the
   lo-fi deck (muted in Dark and Analog, as the pedals are there), big pictures in colour and the level as Stairs, as the instruments' are, with the two knobs between (the strip's name stands on end where it's beside the Just A key). On a page
   600 wide there are 5 px to spare: the knobs' words are 10 px there, not 11, since some machines (GitHub's
   among them) draw each letter a whole number of pixels wide, and at 11 px the level stood 4 px out of the
-  strip. The browser test sets the letters that way itself. **A phone
+  strip. **On a page narrower than 574 px** (a tablet upright, item 118) eight keys fill the strip, each at least 44 px wide, and **"⋯"** at its end swaps them for the two
+  knobs and the level. The browser test sets the letters that way itself. **A phone
   plays them but has no keys for them** ("Don't overload with options", item 62).
 - **When they come in**: at the bar line of the first bar whose pattern has the sound, over 0.6 s,
   and out at the first whose pattern hasn't; a pattern that has it after one that has it changes
   nothing. A key pressed while playing: at once. Stop fades them in 0.25 s. **Each starts from its
-  loop's start** each time, so the thunder comes at the start of the part it's in, not up to 24 s
+  loop's start** each time, so what a loop opens with comes at the start of the part it's in, not up to 24 s
   later. **An instrument soloed silences them.** Switched on while stopped, a sound is heard for two
   seconds (a key that does nothing you can hear would look broken).
 - **Made in code** (`src/audio/ambienceSounds.ts`, fetched the first time a pattern has one): seeded
   noise and tones shaped by filters, as the audition's (`ambience.py`), 16 to 24 s long, their ends
   crossfaded onto their starts, at 22 or 32 kHz. Each is made once, a few ms at a time, so playing
-  doesn't stutter; no sound files. City traffic, a jungle and whales would need recordings
+  doesn't stutter; no sound files. Their filters and steps are in `ambienceTools.ts`. City traffic, a jungle and whales would need recordings
   (docs/plan.md, "A bank of CC0 sounds").
 - **How loud** (`AMBIENCE_FULL` in `src/audio/ambience.ts`): each loop is −23 LUFS at gain 1. Six
   songs rolled in six styles, exported by the app, are −19.5 to −21.9 LUFS, their intros −23 to −33.
@@ -544,7 +554,7 @@ until then, as in most of these notes.
   joins its own start, Roll a song's choice; Near–Far in the middle changing nothing, Breathe with no jump from step to step); in the browser: the keys for each pattern, undo, copy,
   File → New; live, in at the bar line and out at the next pattern's, at once while playing, Solo,
   Stop, the two seconds; exported, only in its pattern's bars and the stems adding up, a loop's too, far away and dipping on the beat;
-  the Simple view's strip at seven sizes; a rolled song in Horror with one, and one without.
+  the train's wheels on the beat, live, exported and round a loop's seam ("item 118: the train…"); the Simple view's strip at seven sizes, its "⋯", thunder's key only where a song has it; a rolled song in Horror with one, and one without.
 
 ## A pattern's own pedals and mix
 - **A pattern can have pedals and a mix of its own** (the plan's item 73, the maintainer's 12
