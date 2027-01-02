@@ -40,11 +40,11 @@
                 </template>
                 <g v-for="p in ghosts" :key="`g${p.k}`" class="gn-ghost" :class="{ soon }">
                     <rect :x="p.x - 5" :y="p.y - 5" width="66" :height="p.h + 10" rx="26" />
-                    <text v-if="!p.under" :x="p.x + 28" :y="p.y + p.h / 2 + 10" text-anchor="middle">{{ p.k }}</text>
+                    <text v-if="!p.under" :x="p.x + 28" :y="p.y + p.h / 2 + number * .34" :style="{ fontSize: `${number}px` }" text-anchor="middle">{{ p.k }}</text>
                 </g>
                 <g v-for="p in fingers" :key="`k${p.k}`" class="gn-finger" :style="{ transform: `translate(${p.x}px, ${p.y}px)`, opacity: p.on ? 1 : 0 }">
                     <rect width="56" :height="p.h" rx="21" class="gn-dot" />
-                    <text x="28" :y="p.h / 2 + 11" class="gn-num">{{ p.k }}</text>
+                    <text x="28" :y="p.h / 2 + number * .34" :style="{ fontSize: `${number}px` }" class="gn-num">{{ p.k }}</text>
                 </g>
             </template>
         </svg>
@@ -72,11 +72,11 @@ const label = computed(() => (props.hand ? `Frets ${props.hand.from} to ${props.
     : props.shape ? `${props.name}: the strings from the lowest, ${shapeWords(props.shape)}${props.capo ? `, counted from the capo on fret ${props.capo}` : ''}` : props.name));
 
 // As wide as the room it has, 320 units high and the numbers' line under it, so the drawing is never stretched; on a
-// small neck the numbers are larger beside it, so they're never under 11 px. As it opens, or its window is pulled
+// small neck all its numbers are larger beside it, so they're never under 11 px. As it opens, or its window is pulled
 // larger, the fingers are at their places at once (`still`): they only slide from chord to chord
 const host = ref<HTMLElement | null>(null);
 const W = ref(1200), letters = ref(26), still = ref(true);
-const H = computed(() => 326 + letters.value);
+const H = computed(() => 326 + letters.value), number = computed(() => Math.max(32, letters.value)); // (a finger's)
 let frame = 0;
 let watcher: ResizeObserver | undefined;
 function measure() {
@@ -168,12 +168,12 @@ const fingers = computed(() => [1, 2, 3, 4].map((k) => {
 .gn-open { fill: none; stroke: #fff4dc; stroke-width: 4; }
 .gn-out { fill: none; stroke: #fff4dc; stroke-width: 4; opacity: .85; }
 .gn-dot, .gn-note.chord circle { fill: #9be3b4; }
-.gn-num { fill: #0f1a13; font-size: 32px; font-weight: 800; text-anchor: middle; }
+.gn-num { fill: #0f1a13; font-weight: 800; text-anchor: middle; }
 .gn-note circle { fill: #d3c4ab; }
 .gn-note path { fill: #0f1a13; }
 .gn-finger { transition: transform .28s cubic-bezier(.3, .8, .3, 1), opacity .2s; }
 .gn-ghost rect { fill: none; stroke: #fff4dc; stroke-width: 3; stroke-dasharray: 7 6; opacity: .5; }
-.gn-ghost text { fill: #fff4dc; font-size: 30px; font-weight: 700; opacity: .55; }
+.gn-ghost text { fill: #fff4dc; font-weight: 700; opacity: .55; }
 .gn-ghost.soon rect { opacity: 1; stroke-dasharray: none; }
 .gn-ghost.soon text { opacity: 1; }
 

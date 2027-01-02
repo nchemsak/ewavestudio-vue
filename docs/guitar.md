@@ -143,7 +143,7 @@ has to be turned on in settings". Nothing else in the app mentions it, the help 
   next place as the chord changes; a dashed ring there meanwhile, solid on the last four beats. A circle is an open string, a cross one that isn't played, **and that string is dimmed from end to end** (item 118, the maintainer's own
   addition: "Can you also indicate visually by dimming the strings that shouldn't be played?"); in Play along every string is played.
   **The frets are numbered under the neck** (item 118, note 6b after PR 234: "can you add the fret numbers either above or below the fretboard?"), in Chords and in Play
-  along: the neck's own numbers behind a capo too (on fret 1, the first is 2), those with a dot on a guitar (3, 5, 7, 9, 12) brighter, never under 11 px. It shows as many frets as the song's furthest chord needs, so it keeps still. As it opens, or is pulled larger, the
+  along: the neck's own numbers behind a capo too (on fret 1, the first is 2), those with a dot on a guitar (3, 5, 7, 9, 12) brighter; they and the fingers' numbers are never under 11 px, on the smallest phone too. It shows as many frets as the song's furthest chord needs, so it keeps still. As it opens, or is pulled larger, the
   fingers are at their places at once (item 116; they slid in from off the neck for a moment).
 - **Chords | Play along** (item 111; Solo until then, twelve frets with every note of the key, about 47 dots: "I don't quite
   understand what the Solo mode is showing. I think there is too much information"). **One place for the hand and five notes that

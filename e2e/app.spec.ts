@@ -14193,7 +14193,7 @@ test('PR 135: the new kit sounds, Tom and Hat in a fresh kit, the Sub and Dub ki
 	await expect(list).toBeVisible();
 	await expect(list.getByRole('option', { name: 'Metal', exact: true })).toHaveCount(0);
 	await expect(list.getByRole('option', { name: 'Tin hat', exact: true })).toHaveCount(0);
-	expect((await list.getByRole('option').allInnerTexts()).map((n) => n.trim())).toEqual(['Kick', 'Sub', 'Sub click', 'Round', 'Snare', 'Crack', 'Clap', 'Rim', 'Pang',
+	expect((await list.getByRole('option').allInnerTexts()).map((n) => n.trim())).toEqual(['Your own file…', 'Kick', 'Sub', 'Sub click', 'Round', 'Snare', 'Crack', 'Clap', 'Rim', 'Pang',
 		'Tom', 'Conga', 'Wood', 'Shaker', 'Hat', 'Open hat', 'Crash', 'China', 'Sizzle']);
 	await expect(list.getByRole('option', { name: 'Conga', exact: true })).toBeVisible();
 	await page.keyboard.press('Escape');
@@ -22323,7 +22323,7 @@ test.describe('the guitar helper on a phone', () => {
 			await page.setViewportSize({ width, height });
 			for (const what of ['Chords', 'Play along']) {
 				await guitarSwitch(page, what).click();
-				await expect.poll(() => guitarSheet(page).evaluate((s) => {
+				const fits = (at: string) => expect.poll(() => guitarSheet(page).evaluate((s) => {
 					const room = s.getBoundingClientRect(), wrong: string[] = [];
 					for (const e of s.querySelectorAll('button, .gh-name, .gh-lamps, .gh-neck, .gh-part, text, span')) {
 						const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()), r = e.getBoundingClientRect();
@@ -22333,7 +22333,10 @@ test.describe('the guitar helper on a phone', () => {
 						if (r.left < room.left - 1 || r.right > room.right + 1 || r.top < room.top - 1 || r.bottom > room.bottom + 1) wrong.push(`out: ${e.className} ${e.textContent}`);
 					}
 					return wrong;
-				}), `${width} × ${height}, ${what}`).toEqual([]);
+				}), at).toEqual([]);
+				await fits(`${width} × ${height}, ${what}`);
+				// At its smallest over each of the song's chords: where a finger goes next has a number too (item 118)
+				if (width === 568 && what === 'Chords') for (const part of (await guitarSheet(page).locator('.gh-part').all()).slice(0, 8)) { await part.click(); await fits(`its smallest, ${await part.textContent()}`); }
 				expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `${width} × ${height}`).toBe(true);
 			}
 		}
